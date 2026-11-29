@@ -1,0 +1,217 @@
+.cafe-page--premium    { --font-display: 'Cormorant Garamond', serif; }
+
+/* ════════════════════════════════════════════════
+   14. MOTYW: PREMIUM
+   ════════════════════════════════════════════════ */
+
+.cafe-page--premium {
+  font-family: 'Inter', system-ui, sans-serif;
+  background: var(--cream);
+  letter-spacing: 0.005em;
+}
+
+.cafe-page--premium .cp-nav {
+  padding: 1.25rem 3rem;
+  background: rgba(255,255,255,0.92);
+  backdrop-filter: blur(6px);
+  border-bottom: 1px solid var(--border);
+}
+
+.cafe-page--premium .cp-nav__link {
+  font-size: 0.8125rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  position: relative;
+  padding: 0.625rem 1rem;
+  border-radius: 0;
+}
+
+.cafe-page--premium .cp-nav__link::after {
+  content: '';
+  position: absolute;
+  left: 1rem; right: 1rem; bottom: 0.35rem;
+  height: 1px;
+  background: var(--gold);
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 0.4s cubic-bezier(0.16,1,0.3,1);
+}
+
+.cafe-page--premium .cp-nav__link:hover {
+  background: none;
+  color: var(--text-dark);
+}
+
+.cafe-page--premium .cp-nav__link:hover::after { transform: scaleX(1); }
+
+.cafe-page--premium .cp-hero {
+  padding: 6.5rem 2rem 5.5rem;
+  background: linear-gradient(180deg, var(--espresso) 0%, var(--coffee) 100%);
+}
+
+.cafe-page--premium .cp-hero__logo {
+  width: 112px; height: 112px;
+  border: 1px solid rgba(181,114,10,0.5);
+  box-shadow: 0 0 0 8px rgba(181,114,10,0.08), 0 20px 40px rgba(0,0,0,0.35);
+  animation: premium-fade-in 1s cubic-bezier(0.16,1,0.3,1);
+}
+
+.cafe-page--premium .cp-hero__name {
+  font-family: 'Cormorant Garamond', 'Playfair Display', serif;
+  font-style: normal;
+  font-weight: 600;
+  font-size: 3.375rem;
+  letter-spacing: 0.015em;
+  margin: 1.5rem 0 0.75rem;
+  animation: premium-fade-in 1.1s cubic-bezier(0.16,1,0.3,1);
+}
+
+.cafe-page--premium .cp-hero__address {
+  font-size: 0.8125rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(240,228,204,0.5);
+}
+
+.cafe-page--premium .cp-hero__status {
+  margin-top: 1.75rem;
+  border: 1px solid rgba(181,114,10,0.4);
+  background: transparent;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 0.6875rem;
+  padding: 6px 18px;
+  border-radius: 100px;
+}
+
+.cafe-page--premium .cp-main {
+  max-width: 880px;
+  gap: 4.5rem;
+  padding: 5rem 2rem 6rem;
+}
+
+.cafe-page--premium .cp-section__title {
+  font-family: 'Cormorant Garamond', 'Playfair Display', serif;
+  font-size: 2rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  margin-bottom: 2rem;
+  padding-bottom: 1rem;
+  position: relative;
+}
+
+.cafe-page--premium .cp-section__title::after {
+  content: '';
+  position: absolute;
+  left: 0; bottom: 0;
+  width: 48px; height: 2px;
+  background: var(--gold);
+}
+
+.cafe-page--premium .cp-menu-item {
+  padding: 1.5rem 0.25rem;
+  transition: padding 0.35s ease, background 0.35s ease;
+}
+
+.cafe-page--premium .cp-menu-item:hover {
+  background: rgba(181,114,10,0.035);
+  padding-left: 0.875rem;
+}
+
+.cafe-page--premium .cp-menu-item__name {
+  font-size: 1.0625rem;
+  font-weight: 500;
+}
+
+.cafe-page--premium .cp-menu-item__price {
+  font-family: 'Cormorant Garamond', 'Playfair Display', serif;
+  font-size: 1.1875rem;
+  font-weight: 600;
+  color: var(--gold);
+}
+
+.cafe-page--premium .cp-add-btn {
+  border-radius: 0;
+  border: none;
+  border-bottom: 1px solid var(--gold);
+  padding: 0.4rem 0;
+  background: none;
+  transition: letter-spacing 0.3s ease, color 0.3s ease;
+}
+
+.cafe-page--premium .cp-add-btn:hover { letter-spacing: 0.04em; background: none; color: var(--gold-hover); }
+
+.cafe-page--premium .info-card,
+.cafe-page--premium .res-table-row,
+.cafe-page--premium .rv-card,
+.cafe-page--premium .cp-team-card,
+.cafe-page--premium .res-empty-card {
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  box-shadow: 0 1px 3px rgba(17,10,4,0.03);
+  transition: box-shadow 0.4s ease, transform 0.4s ease;
+}
+
+.cafe-page--premium .info-card:hover,
+.cafe-page--premium .rv-card:hover,
+.cafe-page--premium .cp-team-card:hover {
+  box-shadow: 0 18px 40px rgba(17,10,4,0.08);
+  transform: translateY(-2px);
+}
+
+.cafe-page--premium .info-card__body,
+.cafe-page--premium .rv-card,
+.cafe-page--premium .res-table-row { padding: 1.75rem 2rem; }
+
+.cafe-page--premium .rv-summary__score,
+.cafe-page--premium .lw-value,
+.cafe-page--premium .res-empty-title,
+.cafe-page--premium .form-title,
+.cafe-page--premium .me-title {
+  font-family: 'Cormorant Garamond', 'Playfair Display', serif;
+}
+
+.cafe-page--premium .me-title { font-size: 1.75rem; font-weight: 600; }
+
+.cafe-page--premium .btn--primary {
+  border-radius: 1px;
+  background: var(--espresso);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  padding: 1rem 2rem;
+  transition: background 0.4s ease, letter-spacing 0.4s ease;
+}
+
+.cafe-page--premium .btn--primary:hover { letter-spacing: 0.14em; background: var(--coffee); }
+
+.cafe-page--premium .btn--outline-dark { border-radius: 1px; letter-spacing: 0.06em; text-transform: uppercase; font-size: 0.75rem; }
+
+.cafe-page--premium .menu-badge { border-radius: 0; letter-spacing: 0.08em; }
+
+.cafe-page--premium .cp-social-links a { border-radius: 0; letter-spacing: 0.06em; text-transform: uppercase; font-size: 0.75rem; }
+
+.cafe-page--premium .cp-gallery__item {
+  border-radius: 2px;
+  transition: transform 0.5s cubic-bezier(0.16,1,0.3,1), box-shadow 0.5s ease;
+}
+
+.cafe-page--premium .cp-gallery__item:hover { transform: translateY(-6px); box-shadow: 0 24px 48px rgba(17,10,4,0.14); }
+
+.cafe-page--premium .cp-news-card { border-radius: 2px; }
+
+.cafe-page--premium .cp-news-card__title { font-family: 'Cormorant Garamond', 'Playfair Display', serif; font-size: 1.25rem; }
+
+.cafe-page--premium .menu-editor { border-radius: 2px; }
+
+.cafe-page--premium .me-header { padding: 2.25rem 2.5rem 1.75rem; }
+
+.cafe-page--premium .cp-home-fab {
+  border-radius: 2px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-size: 0.6875rem;
+  border: 1px solid rgba(181,114,10,0.4);
+  box-shadow: 0 12px 30px rgba(0,0,0,0.18);
+}

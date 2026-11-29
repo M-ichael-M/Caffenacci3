@@ -1,0 +1,312 @@
+.cafe-page--tiles      { --font-display: 'Outfit', 'Inter', sans-serif; }
+
+/* ════════════════════════════════════════════════
+   18. MOTYW: KAFELKOWY (TILES)
+   Przebudowany od zera jako spójny dashboard:
+   jedna siatka 12-kolumnowa, stały rytm odstępów (4px/8px),
+   jedna typografia, równe wysokości, wyraźna hierarchia.
+   ════════════════════════════════════════════════ */
+
+.cafe-page--tiles {
+  --tiles-radius: 16px;
+  --tiles-radius-sm: 10px;
+  --tiles-gap: 1rem;
+  --tiles-shadow: 0 1px 2px rgba(17,10,4,0.04), 0 8px 24px rgba(17,10,4,0.06);
+  --tiles-shadow-hover: 0 4px 10px rgba(17,10,4,0.06), 0 16px 36px rgba(17,10,4,0.1);
+  font-family: 'Outfit', 'Inter', system-ui, sans-serif;
+  background: #F4F5F7;
+}
+
+.cafe-page--tiles .cp-main,
+.cafe-page--tiles .cp-hours-row,
+.cafe-page--tiles .info-row__value { color: var(--text-dark); }
+
+/* ── Typografia: jedna skala wag w całym motywie ── */
+
+.cafe-page--tiles .cp-hero__name,
+.cafe-page--tiles .cp-section__title,
+.cafe-page--tiles .rv-summary__score,
+.cafe-page--tiles .lw-value,
+.cafe-page--tiles .me-title,
+.cafe-page--tiles .cp-menu-item__name,
+.cafe-page--tiles .cp-team-card__name,
+.cafe-page--tiles .entity-card__cafe,
+.cafe-page--tiles .info-card__title {
+  font-family: 'Outfit', 'Inter', system-ui, sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* ── Nav ── */
+
+.cafe-page--tiles .cp-nav {
+  border-radius: 0 0 var(--tiles-radius) var(--tiles-radius);
+  box-shadow: var(--tiles-shadow);
+  padding: 0.875rem 1.5rem;
+  background: var(--surface);
+}
+
+.cafe-page--tiles .cp-nav__link {
+  border-radius: 10px;
+  font-weight: 500;
+  font-size: 0.8125rem;
+}
+
+/* ── Hero: panel dashboardu, nie ozdobny baner ── */
+
+.cafe-page--tiles .cp-hero {
+  margin: 1.25rem;
+  border-radius: 20px;
+  box-shadow: var(--tiles-shadow-hover);
+  text-align: start;
+  display: flex;
+  align-items: center;
+  gap: 1.75rem;
+  padding: 2.5rem 2.5rem;
+}
+
+.cafe-page--tiles .cp-hero__logo {
+  margin: 0;
+  flex-shrink: 0;
+  border-radius: 16px;
+  width: 84px;
+  height: 84px;
+  border-width: 2px;
+}
+
+.cafe-page--tiles .cp-hero__name {
+  font-size: 2rem;
+  font-weight: 700;
+  font-style: normal;
+}
+
+.cafe-page--tiles .cp-hero__status {
+  border-radius: 100px;
+  font-weight: 600;
+  font-size: 0.75rem;
+  letter-spacing: 0.02em;
+}
+
+/* ── Layout: siatka 12 kolumn ze stałym rytmem ── */
+
+.cafe-page--tiles .cp-main {
+  max-width: 1120px;
+  gap: 2.5rem;
+  padding: 2rem 1.5rem 4rem;
+}
+
+.cafe-page--tiles .cp-section__title {
+  display: block;
+  background: none;
+  border: none;
+  border-radius: 0;
+  padding: 0 0 0.25rem;
+  box-shadow: none;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text-dark);
+  margin-bottom: 1.25rem;
+}
+
+/* Menu: siatka 12-kol, wszystkie kafelki tej samej wysokości w rzędzie */
+
+.cafe-page--tiles .cp-menu-section { margin-bottom: 2rem; }
+
+.cafe-page--tiles .cp-menu-section__name {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  border-bottom: 2px solid var(--border);
+  padding-bottom: 0.625rem;
+  margin-bottom: 1rem;
+}
+
+.cafe-page--tiles .cp-menu-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--tiles-gap);
+  align-items: stretch;
+}
+
+.cafe-page--tiles .cp-menu-item {
+  flex-direction: column;
+  align-items: flex-start;
+  grid-column: auto;
+  border-radius: var(--tiles-radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  padding: 1.25rem;
+  box-shadow: var(--tiles-shadow);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.cafe-page--tiles .cp-menu-item:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--tiles-shadow-hover);
+}
+
+.cafe-page--tiles .cp-menu-item__info { width: 100%; }
+
+.cafe-page--tiles .cp-menu-item__name { font-size: 0.9375rem; }
+
+.cafe-page--tiles .cp-menu-item__price {
+  font-weight: 700;
+  font-size: 0.9375rem;
+  margin-top: 0.5rem;
+}
+
+.cafe-page--tiles .cp-add-btn,
+.cafe-page--tiles .cp-qty-stepper {
+  margin-top: 0.875rem;
+  align-self: stretch;
+  justify-content: center;
+  border-radius: 100px;
+}
+
+.cafe-page--tiles .cp-qty-stepper { justify-content: space-between; }
+
+/* Karty ogólne — jeden system promieni/cieni/paddingów */
+
+.cafe-page--tiles .info-card,
+.cafe-page--tiles .res-table-row,
+.cafe-page--tiles .rv-card,
+.cafe-page--tiles .cp-team-card,
+.cafe-page--tiles .res-empty-card,
+.cafe-page--tiles .cp-news-card,
+.cafe-page--tiles .menu-editor,
+.cafe-page--tiles .rv-summary,
+.cafe-page--tiles .entity-card {
+  border-radius: var(--tiles-radius-sm);
+  border: 1px solid var(--border);
+  box-shadow: var(--tiles-shadow);
+  background: var(--surface);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.cafe-page--tiles .info-card:hover,
+.cafe-page--tiles .rv-card:hover,
+.cafe-page--tiles .cp-team-card:hover,
+.cafe-page--tiles .cp-news-card:hover,
+.cafe-page--tiles .entity-card--clickable:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--tiles-shadow-hover);
+}
+
+.cafe-page--tiles .info-card__header { padding: 1rem 1.25rem; }
+
+.cafe-page--tiles .info-card__body,
+.cafe-page--tiles .rv-card,
+.cafe-page--tiles .res-table-row { padding: 1.375rem 1.5rem; }
+
+/* Dashboard-grid (przegląd konta) — równe wysokości kart w rzędzie */
+
+.cafe-page--tiles .dashboard-grid,
+.cafe-page--tiles .cp-info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--tiles-gap);
+  align-items: stretch;
+}
+
+.cafe-page--tiles .cp-info-grid > div {
+  border-radius: var(--tiles-radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--tiles-shadow);
+  padding: 1.375rem 1.5rem;
+}
+
+/* Zespół — spójna siatka kart równej wysokości, bez losowych rozpiętości */
+
+.cafe-page--tiles .cp-team-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--tiles-gap);
+  align-items: stretch;
+}
+
+.cafe-page--tiles .cp-team-card {
+  border-radius: var(--tiles-radius-sm);
+  padding: 1.5rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+/* Przyciski — jeden spójny język: pigułka, średnia waga */
+
+.cafe-page--tiles .btn--primary {
+  border-radius: 100px;
+  font-weight: 600;
+  font-size: 0.875rem;
+  letter-spacing: 0;
+  text-transform: none;
+  box-shadow: 0 4px 14px rgba(181,114,10,0.28);
+  padding: 0.875rem 1.75rem;
+}
+
+.cafe-page--tiles .btn--outline-dark { border-radius: 100px; font-weight: 500; }
+
+.cafe-page--tiles .cp-add-btn { border-radius: 100px; font-weight: 600; }
+
+.cafe-page--tiles .cp-qty-stepper { border-radius: 100px; }
+
+.cafe-page--tiles .menu-badge { border-radius: 6px; font-weight: 700; }
+
+.cafe-page--tiles .cp-social-links a { border-radius: 100px; font-weight: 500; }
+
+/* Galeria — siatka równych kwadratów, bez losowego rozstrzelenia rozmiarów */
+
+.cafe-page--tiles .cp-gallery__track {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--tiles-gap);
+  overflow: visible;
+  padding-bottom: 0;
+}
+
+.cafe-page--tiles .cp-gallery__item {
+  width: auto;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--tiles-radius-sm);
+  box-shadow: var(--tiles-shadow);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.cafe-page--tiles .cp-gallery__item:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--tiles-shadow-hover);
+}
+
+/* Aktualności — spójna siatka kart */
+
+.cafe-page--tiles .cp-news-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--tiles-gap);
+}
+
+.cafe-page--tiles .cp-news-card {
+  border-radius: var(--tiles-radius-sm);
+}
+
+.cafe-page--tiles .cp-news-card__title { font-size: 1rem; font-weight: 600; }
+
+/* Modal */
+
+.cafe-page--tiles .menu-editor { border-radius: 20px; }
+
+.cafe-page--tiles .me-header { padding: 1.75rem 2rem 1.25rem; }
+
+.cafe-page--tiles .me-body { padding: 1.5rem 2rem; }
+
+.cafe-page--tiles .me-footer { padding: 1.25rem 2rem; }
+
+.cafe-page--tiles .cp-home-fab {
+  border-radius: 100px;
+  box-shadow: 0 10px 26px rgba(17,10,4,0.2);
+  font-weight: 600;
+}

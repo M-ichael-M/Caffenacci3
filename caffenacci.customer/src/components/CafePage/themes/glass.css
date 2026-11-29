@@ -1,0 +1,416 @@
+.cafe-page--glass      { --font-display: 'Outfit', 'Inter', sans-serif; }
+
+/* ════════════════════════════════════════════════
+   16. MOTYW: GLASS
+   ════════════════════════════════════════════════ */
+
+.cafe-page--glass {
+  font-family: 'Outfit', 'Inter', system-ui, sans-serif;
+  background: linear-gradient(160deg, #eef2ff 0%, var(--cream) 45%, #fdf2f8 100%);
+  position: relative;
+  isolation: isolate;
+}
+
+.cafe-page--glass::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 15% 20%, rgba(181,114,10,0.3), transparent 55%),
+    radial-gradient(circle at 85% 15%, rgba(120,180,255,0.28), transparent 55%),
+    radial-gradient(circle at 75% 85%, rgba(255,140,200,0.22), transparent 55%),
+    radial-gradient(circle at 15% 85%, rgba(181,114,10,0.2), transparent 55%);
+  filter: blur(60px);
+  animation: glass-drift 22s ease-in-out infinite alternate;
+}
+
+.cafe-page--glass .cp-section__title {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.cafe-page--glass .cp-nav {
+  background: rgba(255,255,255,0.5);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid rgba(255,255,255,0.6);
+  border-top: none;
+  box-shadow: 0 8px 32px rgba(31,38,135,0.08);
+}
+
+.cafe-page--glass .cp-nav__link { border-radius: 100px; font-weight: 500; }
+
+.cafe-page--glass .cp-nav__link:hover { background: rgba(255,255,255,0.6); }
+
+.cafe-page--glass .cp-hero {
+  margin: 1.5rem 1.5rem 0;
+  border-radius: 28px;
+  background: rgba(255,255,255,0.38);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  border: 1px solid rgba(255,255,255,0.55);
+  box-shadow: 0 20px 60px rgba(31,38,135,0.14);
+  color: var(--text-dark);
+}
+
+.cafe-page--glass .cp-hero__name { color: var(--text-dark); font-weight: 600; }
+
+.cafe-page--glass .cp-hero__address { color: var(--text-muted); }
+
+.cafe-page--glass .cp-hero__logo {
+  background: rgba(255,255,255,0.55);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255,255,255,0.7);
+  box-shadow: 0 10px 30px rgba(31,38,135,0.15);
+  color: var(--gold);
+}
+
+.cafe-page--glass .cp-hero__status {
+  background: rgba(255,255,255,0.55);
+  border: 1px solid rgba(255,255,255,0.7);
+  backdrop-filter: blur(6px);
+}
+
+.cafe-page--glass .cp-hero__status--open { color: var(--success); }
+
+.cafe-page--glass .cp-hero__status--closed { color: var(--error); }
+
+/* ── Karty ogólne: info / rezerwacje / opinie / zespół / puste stany ── */
+
+.cafe-page--glass .info-card,
+.cafe-page--glass .res-table-row,
+.cafe-page--glass .rv-card,
+.cafe-page--glass .cp-team-card,
+.cafe-page--glass .res-empty-card,
+.cafe-page--glass .cp-menu-item,
+.cafe-page--glass .cp-news-card,
+.cafe-page--glass .rv-summary,
+.cafe-page--glass .cp-cart-bar,
+.cafe-page--glass .cp-hours-row--exception {
+  background: rgba(255,255,255,0.46) !important;
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  border: 1px solid rgba(255,255,255,0.6) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 8px 32px rgba(31,38,135,0.1) !important;
+  transition: transform 0.35s ease, box-shadow 0.35s ease, background 0.35s ease;
+}
+
+.cafe-page--glass .info-card:hover,
+.cafe-page--glass .rv-card:hover,
+.cafe-page--glass .cp-team-card:hover,
+.cafe-page--glass .cp-menu-item:hover {
+  background: rgba(255,255,255,0.62) !important;
+  transform: translateY(-3px);
+  box-shadow: 0 16px 44px rgba(31,38,135,0.16) !important;
+}
+
+.cafe-page--glass .cp-menu-items { gap: 0.875rem; }
+
+.cafe-page--glass .cp-menu-item { padding: 1.125rem 1.375rem; margin-bottom: 0; }
+
+/* ── Pasek koszyka (sticky) — szkło zamiast espresso ── */
+
+.cafe-page--glass .cp-cart-bar {
+  background: rgba(255,255,255,0.6) !important;
+  border-radius: 100px !important;
+  color: var(--text-dark);
+  padding: 0.75rem 0.75rem 0.75rem 1.375rem;
+}
+
+.cafe-page--glass .cp-cart-bar .btn--primary { margin-top: 0; }
+
+/* ── Modal zamówienia / rezerwacji / logowania — jedna spójna tafla szkła ──
+   Header/body/footer muszą wyglądać jak WARSTWY TEGO SAMEGO szkła, a nie
+   trzy różne odcienie — stąd ta sama przezroczystość i blur wszędzie,
+   rozdzielone tylko cienką linią zamiast zmianą tła. */
+
+/* Overlay pod modalem: w bazowym CSS jest espresso 60% — na tym ciemnym
+   tle każde szkło "widzi" ciemność przez siebie i wychodzi szare zamiast
+   jasnego, mlecznego liquid glass. W Glass rozjaśniamy overlay, żeby modal
+   miał jasne, kolorowe tło do prześwitywania — tak jak w iOS/macOS. */
+
+.cafe-page--glass .menu-editor-overlay {
+  background: rgba(220, 225, 245, 0.55);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.cafe-page--glass .menu-editor {
+  background: rgba(255,255,255,0.72) !important;
+  backdrop-filter: blur(34px) saturate(200%);
+  -webkit-backdrop-filter: blur(34px) saturate(200%);
+  border: 1px solid rgba(255,255,255,0.85);
+  box-shadow:
+    0 30px 80px rgba(31,38,135,0.22),
+    inset 0 1px 0 rgba(255,255,255,0.9),
+    inset 0 0 60px rgba(255,255,255,0.4) !important;
+  position: relative;
+}
+
+/* Delikatna kolorowa poświata na krawędziach — typowy akcent liquid glass */
+
+.cafe-page--glass .menu-editor::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(circle at 0% 0%, rgba(181,114,10,0.12), transparent 45%),
+    radial-gradient(circle at 100% 100%, rgba(120,180,255,0.12), transparent 45%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.cafe-page--glass .me-header,
+.cafe-page--glass .me-body,
+.cafe-page--glass .me-footer { position: relative; z-index: 1; }
+
+.cafe-page--glass .me-header {
+  background: rgba(255,255,255,0.25);
+  border-bottom: 1px solid rgba(255,255,255,0.4);
+}
+
+.cafe-page--glass .me-eyebrow { color: var(--gold); }
+
+.cafe-page--glass .me-title { color: var(--text-dark); }
+
+.cafe-page--glass .me-close {
+  background: rgba(255,255,255,0.3);
+  border: 1px solid rgba(17,10,4,0.15);
+  color: var(--text-muted);
+}
+
+.cafe-page--glass .me-close:hover { border-color: rgba(17,10,4,0.3); color: var(--text-dark); background: rgba(255,255,255,0.5); }
+
+.cafe-page--glass .me-footer {
+  background: rgba(255,255,255,0.12);
+  border-top: 1px solid rgba(255,255,255,0.4);
+}
+
+.cafe-page--glass .me-body { background: transparent; }
+
+.cafe-page--glass .me-label { color: var(--text-muted); }
+
+.cafe-page--glass .me-input {
+  color: var(--text-dark);
+  border-bottom: 1.5px solid rgba(255,255,255,0.6);
+  background: transparent;
+}
+
+.cafe-page--glass .me-input::placeholder { color: var(--text-muted); opacity: 0.55; }
+
+.cafe-page--glass .me-input:focus { border-bottom-color: var(--gold); }
+
+.cafe-page--glass select.me-input { background: rgba(255,255,255,0.3); border-radius: 8px; padding: 0.5rem 0.625rem; border-bottom: 1px solid rgba(255,255,255,0.6); }
+
+.cafe-page--glass .ord-item-row { color: var(--text-body); }
+
+.cafe-page--glass .ord-item-row__qty { color: var(--gold); }
+
+.cafe-page--glass .ord-item-row__price { color: var(--text-muted); }
+
+/* ── Podsumowanie opinii — pasek z rv-summary, teraz szklany (patrz wyżej) ── */
+
+.cafe-page--glass .rv-summary { padding: 1.5rem 1.75rem; }
+
+/* ── Godziny otwarcia ── */
+
+.cafe-page--glass .cp-hours-row {
+  border-radius: 12px;
+  padding: 0.5rem 0.875rem;
+}
+
+.cafe-page--glass .cp-hours-row--today {
+  background: rgba(255,255,255,0.4);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255,255,255,0.55);
+}
+
+.cafe-page--glass .cp-hours-row--exception {
+  border-radius: 12px !important;
+  padding: 0.5rem 0.875rem !important;
+}
+
+.cafe-page--glass .cp-hours-upcoming {
+  border-top: 1px solid rgba(255,255,255,0.5);
+}
+
+/* ── Kontakt i lokalizacja — szklane ramki ── */
+
+.cafe-page--glass .cp-info-grid > div {
+  background: rgba(255,255,255,0.42);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  border: 1px solid rgba(255,255,255,0.6);
+  border-radius: 18px;
+  padding: 1.375rem 1.5rem;
+  box-shadow: 0 8px 28px rgba(31,38,135,0.09);
+}
+
+.cafe-page--glass .cp-location-map {
+  border-radius: 12px;
+  border: 1px solid rgba(255,255,255,0.6);
+}
+
+.cafe-page--glass .btn--primary {
+  border-radius: 100px;
+  background: rgba(255,255,255,0.55);
+  backdrop-filter: blur(10px);
+  color: var(--text-dark);
+  border: 1px solid rgba(255,255,255,0.7);
+  box-shadow: 0 8px 24px rgba(31,38,135,0.14);
+}
+
+.cafe-page--glass .btn--primary:hover { background: rgba(255,255,255,0.75); color: var(--text-dark); }
+
+.cafe-page--glass .btn--outline-dark { border-radius: 100px; background: rgba(255,255,255,0.3); backdrop-filter: blur(8px); }
+
+.cafe-page--glass .cp-add-btn { border-radius: 100px; background: rgba(255,255,255,0.4); backdrop-filter: blur(8px); }
+
+.cafe-page--glass .cp-qty-stepper { border-radius: 100px; background: rgba(255,255,255,0.4); backdrop-filter: blur(8px); border-color: rgba(255,255,255,0.6); }
+
+.cafe-page--glass .menu-badge { backdrop-filter: blur(6px); }
+
+.cafe-page--glass .cp-social-links a {
+  background: rgba(255,255,255,0.4);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255,255,255,0.6);
+}
+
+/* ── Przycisk "Dodaj do zamówienia" i stepper — pełne liquid glass ── */
+
+.cafe-page--glass .cp-add-btn {
+  border-radius: 100px;
+  background: rgba(255,255,255,0.4);
+  backdrop-filter: blur(10px) saturate(160%);
+  -webkit-backdrop-filter: blur(10px) saturate(160%);
+  border: 1px solid rgba(255,255,255,0.65);
+  color: var(--text-dark);
+  box-shadow: 0 4px 16px rgba(31,38,135,0.1);
+}
+
+.cafe-page--glass .cp-add-btn:hover {
+  background: rgba(255,255,255,0.6);
+  color: var(--text-dark);
+  box-shadow: 0 6px 20px rgba(31,38,135,0.16);
+}
+
+.cafe-page--glass .cp-qty-stepper {
+  border-radius: 100px;
+  background: rgba(255,255,255,0.4);
+  backdrop-filter: blur(10px) saturate(160%);
+  -webkit-backdrop-filter: blur(10px) saturate(160%);
+  border: 1px solid rgba(255,255,255,0.65);
+}
+
+.cafe-page--glass .cp-qty-stepper button {
+  background: rgba(255,255,255,0.5);
+  color: var(--text-dark);
+}
+
+/* ── Formularz logowania / rejestracji wewnątrz modala — liquid glass ──
+   LoginForm/RegisterForm/AccountHome używają klas z index.css (.form-*,
+   .field__*, .checkbox-field__*), zaprojektowanych dla jasnego tła poza
+   motywami kawiarni. Wewnątrz .cafe-page--glass trzeba je nadpisać, inaczej
+   modal wygląda jak zwykły biały formularz zamiast reszty stylu. ── */
+
+.cafe-page--glass .form-title,
+.cafe-page--glass .rv-summary__score,
+.cafe-page--glass .res-empty-title {
+  color: var(--text-dark);
+  font-weight: 600;
+}
+
+.cafe-page--glass .form-subtitle,
+.cafe-page--glass .form-note,
+.cafe-page--glass .field__label,
+.cafe-page--glass .form-section__label,
+.cafe-page--glass .form-switch,
+.cafe-page--glass .checkbox-field__label,
+.cafe-page--glass .field__hint {
+  color: var(--text-muted);
+}
+
+.cafe-page--glass .form-section + .form-section {
+  border-top-color: rgba(255,255,255,0.5);
+}
+
+.cafe-page--glass .field__input {
+  color: var(--text-dark);
+  border-bottom: 1.5px solid rgba(255,255,255,0.6);
+  background: transparent;
+}
+
+.cafe-page--glass .field__input::placeholder { color: var(--text-muted); opacity: 0.6; }
+
+.cafe-page--glass .field__input:focus { border-bottom-color: var(--gold); }
+
+.cafe-page--glass .field__input--error { border-bottom-color: var(--error) !important; }
+
+.cafe-page--glass .checkbox-field__input {
+  border: 1.5px solid rgba(255,255,255,0.7);
+  background: rgba(255,255,255,0.3);
+}
+
+.cafe-page--glass .checkbox-field__input:checked {
+  background: var(--gold);
+  border-color: var(--gold);
+}
+
+.cafe-page--glass .checkbox-field__input:checked::after { border-color: #fff; }
+
+.cafe-page--glass .link,
+.cafe-page--glass .link-btn { color: var(--gold); }
+
+.cafe-page--glass .link:hover,
+.cafe-page--glass .link-btn:hover { color: var(--gold-hover); }
+
+.cafe-page--glass .form-error {
+  background: rgba(255,255,255,0.4);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(184,50,50,0.35);
+}
+
+.cafe-page--glass .form-success {
+  background: rgba(255,255,255,0.4);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(46,125,50,0.3);
+}
+
+/* Formularz logowania nie ma własnej karty — modal (.menu-editor) już
+   dostaje pełne szkło wyżej, więc treść formularza dziedziczy tło. */
+
+.cafe-page--glass .form-wrapper { color: var(--text-dark); }
+
+/* ── Galeria — szklane ramki wokół zdjęć ── */
+
+.cafe-page--glass .cp-gallery__item {
+  background: rgba(255,255,255,0.35);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255,255,255,0.6);
+  border-radius: 16px;
+  padding: 6px;
+  box-shadow: 0 8px 26px rgba(31,38,135,0.1);
+}
+
+.cafe-page--glass .cp-gallery__item img {
+  border-radius: 11px;
+}
+
+.cafe-page--glass .cp-gallery__item:hover {
+  background: rgba(255,255,255,0.5);
+  box-shadow: 0 14px 36px rgba(31,38,135,0.18);
+}
+
+.cafe-page--glass .cp-home-fab {
+  background: rgba(255,255,255,0.55);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  color: var(--text-dark);
+  border: 1px solid rgba(255,255,255,0.7);
+  box-shadow: 0 10px 30px rgba(31,38,135,0.18);
+}

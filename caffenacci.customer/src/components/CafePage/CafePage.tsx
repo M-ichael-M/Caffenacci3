@@ -31,6 +31,7 @@ import LanguageSwitcher from './LanguageSwitcher'
 import type { TFunction } from '../../i18n/system'
 import { nowInTz, todayInTz, addDays, dowOf, fromMinutes, hoursOn, sessionsFor, offsetLabel, differsFromBrowser } from '../../utils/cafeTime'
 import { useCafeHead } from '../../seo/useCafeHead'
+import { useThemeStyles } from './themeStyles'
 
 const LoyaltyWidget = lazy(() => import('./LoyaltyWidget'))
 const AuthModal     = lazy(() => import('./AuthModal'))
@@ -284,6 +285,8 @@ export default function CafePage({ identifier, mode = 'public', previewToken }: 
     if (data?.template) loadThemeFonts(data.template)
   }, [data?.template])
 
+  const themeReady = useThemeStyles(data?.template)
+
   // W trybie podglądu logowanie/rejestracja są całkowicie wyłączone — to ma
   // być wyłącznie podgląd wizualny, bez możliwości wykonania jakiejkolwiek
   // akcji wymagającej kontaktu z serwerem (zamówienia, rezerwacje, opinie).
@@ -311,7 +314,7 @@ export default function CafePage({ identifier, mode = 'public', previewToken }: 
     setAuth(null)
   }
 
-  if (loading) {
+  if (loading || (data && !themeReady)) {
     return (
       <div className="loading-state" style={{ minHeight: '100vh' }}>
         <div className="loading-spinner" />

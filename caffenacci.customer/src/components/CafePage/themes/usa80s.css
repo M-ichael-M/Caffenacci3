@@ -1,0 +1,228 @@
+.cafe-page--usa80s     { --font-display: 'Bungee', 'Inter', sans-serif; }
+
+/* ════════════════════════════════════════════════
+   8. MOTYW: USA '80s
+   ════════════════════════════════════════════════ */
+
+.cafe-page--usa80s {
+  font-family: 'Inter', system-ui, sans-serif;
+  background: var(--cream);
+}
+
+.cafe-page--usa80s .cp-nav {
+  background: var(--espresso);
+  border-bottom: 3px solid var(--gold);
+}
+
+.cafe-page--usa80s .cp-nav__link { color: rgba(240,228,204,0.75); text-transform: uppercase; font-weight: 700; font-size: 0.75rem; letter-spacing: 0.05em; }
+
+.cafe-page--usa80s .cp-nav__link:hover { color: var(--espresso); background: var(--gold); }
+
+.cafe-page--usa80s .cp-account span { color: var(--parchment); }
+
+.cafe-page--usa80s .cp-hero {
+  background: linear-gradient(180deg, var(--coffee) 0%, var(--espresso) 60%);
+}
+
+.cafe-page--usa80s .cp-hero::before {
+  content: '';
+  position: absolute;
+  top: 12%;
+  left: 50%;
+  width: 170px; height: 170px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: repeating-linear-gradient(var(--gold-hover) 0 8%, var(--gold) 8% 16%);
+  box-shadow: 0 0 40px rgba(181,114,10,0.6);
+  z-index: 0;
+  opacity: 0.9;
+}
+
+.cafe-page--usa80s .cp-hero::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; bottom: -5%;
+  height: 55%;
+  background-image:
+    linear-gradient(var(--gold) 1px, transparent 1px),
+    linear-gradient(90deg, var(--gold) 1px, transparent 1px);
+  background-size: 44px 44px;
+  opacity: 0.3;
+  transform: perspective(220px) rotateX(58deg);
+  transform-origin: bottom;
+  animation: retro-grid-move 6s linear infinite;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.cafe-page--usa80s .cp-hero__logo,
+.cafe-page--usa80s .cp-hero__name,
+.cafe-page--usa80s .cp-hero__address,
+.cafe-page--usa80s .cp-hero__status { position: relative; z-index: 2; }
+
+.cafe-page--usa80s .cp-hero__logo { border-radius: 8px; border: 3px solid var(--gold); }
+
+.cafe-page--usa80s .cp-hero__name {
+  font-family: 'Bungee', 'Inter', sans-serif;
+  text-transform: uppercase;
+  font-size: 2.25rem;
+  letter-spacing: 0.02em;
+  color: var(--gold);
+  text-shadow: 0 0 6px rgba(181,114,10,0.85), 0 0 20px rgba(181,114,10,0.5), 3px 3px 0 var(--espresso);
+  animation: neon-flicker 4s infinite;
+}
+
+.cafe-page--usa80s .cp-section__title {
+  font-family: 'Bungee', 'Inter', sans-serif;
+  text-transform: uppercase;
+  font-size: 1.125rem;
+  letter-spacing: 0.03em;
+  color: var(--text-dark);
+}
+
+.cafe-page--usa80s .info-card,
+.cafe-page--usa80s .res-empty-card,
+.cafe-page--usa80s .res-table-row,
+.cafe-page--usa80s .rv-card,
+.cafe-page--usa80s .cp-team-card {
+  border: 3px solid var(--espresso);
+  border-radius: 2px;
+  box-shadow: 6px 6px 0 var(--gold);
+}
+
+.cafe-page--usa80s .info-card__body,
+.cafe-page--usa80s .rv-card,
+.cafe-page--usa80s .cp-team-card {
+  padding: 1.375rem 1.5rem;
+}
+
+.cafe-page--usa80s .cp-menu-items { gap: 1rem; }
+
+.cafe-page--usa80s .cp-menu-item {
+  border: 3px solid var(--espresso);
+  border-radius: 2px;
+  box-shadow: 6px 6px 0 var(--gold);
+  padding: 1.125rem 1.375rem;
+  margin-bottom: 0.375rem;
+  flex-wrap: wrap;
+  row-gap: 0.75rem;
+}
+
+.cafe-page--usa80s .cp-add-btn,
+.cafe-page--usa80s .cp-qty-stepper {
+  flex-shrink: 0;
+  margin-inline-start: auto;
+}
+
+.cafe-page--usa80s .btn--primary {
+  background: var(--gold);
+  color: var(--espresso);
+  border: 3px solid var(--espresso);
+  border-radius: 0;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  box-shadow: 5px 5px 0 var(--espresso);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.cafe-page--usa80s .btn--primary:hover {
+  background: var(--gold-hover);
+  color: var(--espresso);
+  transform: translate(-2px, -2px);
+  box-shadow: 7px 7px 0 var(--espresso);
+}
+
+.cafe-page--usa80s .btn--primary:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--espresso); }
+
+.cafe-page--usa80s .btn--outline-dark {
+  border: 2.5px solid var(--espresso);
+  border-radius: 0;
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: 0.8125rem;
+}
+
+/* Pasek koszyka: bez zaokrągleń, w stylu reszty motywu */
+
+.cafe-page--usa80s .cp-cart-bar {
+  border-radius: 0;
+  border: 3px solid var(--espresso);
+  box-shadow: 6px 6px 0 var(--gold);
+  padding: 0.75rem 0.875rem 0.75rem 1.25rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  font-weight: 800;
+}
+
+/* Przycisk w pasku: bez własnego cienia, który wystawał poza ramkę */
+
+.cafe-page--usa80s .cp-cart-bar .btn--primary {
+  margin-top: 0;
+  box-shadow: none;
+  border: 3px solid var(--gold);
+}
+
+.cafe-page--usa80s .cp-cart-bar .btn--primary:hover {
+  transform: none;
+  box-shadow: none;
+  background: var(--gold-hover);
+}
+
+.cafe-page--usa80s .cp-cart-bar .btn--primary:active {
+  transform: none;
+  box-shadow: none;
+}
+
+.cafe-page--usa80s .cp-add-btn { border-radius: 0; border-width: 2px; font-weight: 700; text-transform: uppercase; }
+
+.cafe-page--usa80s .cp-qty-stepper { border-radius: 0; border-width: 2px; }
+
+.cafe-page--usa80s .cp-qty-stepper button { border-radius: 0; }
+
+.cafe-page--usa80s .menu-badge { border-radius: 0; font-weight: 800; }
+
+.cafe-page--usa80s .cp-hero__status { border-radius: 0; font-weight: 800; text-transform: uppercase; }
+
+.cafe-page--usa80s .cp-social-links a { border: 2px solid var(--espresso); border-radius: 0; font-weight: 700; text-transform: uppercase; }
+
+.cafe-page--usa80s .cp-social-links a:hover { background: var(--gold); }
+
+.cafe-page--usa80s .menu-editor { border: 3px solid var(--espresso); border-radius: 4px; box-shadow: 10px 10px 0 var(--gold); }
+
+.cafe-page--usa80s .me-title { font-family: 'Bungee', sans-serif; font-size: 1.125rem; text-transform: uppercase; }
+
+.cafe-page--usa80s .cp-home-fab {
+  background: var(--gold);
+  color: var(--espresso);
+  border: 3px solid var(--espresso);
+  border-radius: 0;
+  text-transform: uppercase;
+  font-weight: 800;
+  box-shadow: 5px 5px 0 var(--espresso);
+}
+
+.cafe-page--usa80s .cp-home-fab:hover { box-shadow: 7px 7px 0 var(--espresso); transform: translate(-2px,-2px); }
+
+/* USA80s */
+
+.cafe-page--usa80s .cp-gallery__item {
+  border: 3px solid var(--espresso);
+  border-radius: 2px;
+  box-shadow: 5px 5px 0 var(--gold);
+}
+
+.cafe-page--usa80s .cp-gallery__item:hover {
+  transform: translate(-3px, -3px);
+  box-shadow: 8px 8px 0 var(--gold);
+}
+
+.cafe-page--usa80s .cp-news-card {
+  border: 3px solid var(--espresso);
+  border-radius: 2px;
+  box-shadow: 6px 6px 0 var(--gold);
+}
+
+.cafe-page--usa80s .cp-news-card:hover { transform: translate(-3px,-3px); box-shadow: 9px 9px 0 var(--gold); }
+
+.cafe-page--usa80s .cp-news-card__title { font-family: 'Bungee', sans-serif; font-size: 0.9375rem; text-transform: uppercase; }

@@ -1,0 +1,562 @@
+.cafe-page--futuristic { --font-display: 'Orbitron', 'Outfit', sans-serif; }
+
+/* ════════════════════════════════════════════════
+   17. MOTYW: FUTURYSTYCZNY
+   Panel sterowania z roku 2100 — HUD / cyberpunk / hologramy.
+   Paleta pozostaje z wybranego zestawu (--gold / --espresso),
+   ale całość zbudowana jest jak interfejs statku kosmicznego:
+   cienkie linie, narożniki-uchwyty, skanowanie, dane numeryczne.
+   ════════════════════════════════════════════════ */
+
+.cafe-page--futuristic {
+  font-family: 'Outfit', 'Inter', system-ui, sans-serif;
+  background: #050608;
+  color: var(--parchment);
+  position: relative;
+  isolation: isolate;
+}
+
+.cafe-page--futuristic .cp-main,
+.cafe-page--futuristic .info-row__value,
+.cafe-page--futuristic .cp-hours-row { color: var(--parchment); }
+
+/* Tło: siatka HUD + delikatny skan poziomy */
+
+.cafe-page--futuristic::before {
+  content: '';
+  position: fixed; inset: 0; z-index: -2; pointer-events: none;
+  background-color: #050608;
+  background-image:
+    linear-gradient(rgba(181,114,10,0.09) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(181,114,10,0.09) 1px, transparent 1px);
+  background-size: 38px 38px;
+  -webkit-mask-image: radial-gradient(ellipse 85% 70% at 50% 0%, black 35%, transparent 100%);
+  mask-image: radial-gradient(ellipse 85% 70% at 50% 0%, black 35%, transparent 100%);
+}
+
+.cafe-page--futuristic::after {
+  content: '';
+  position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(181,114,10,0.025) 0px,
+    rgba(181,114,10,0.025) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  opacity: 0.6;
+}
+
+/* ── Typografia HUD: nagłówki Orbitron, dane/etykiety Space Mono ── */
+
+.cafe-page--futuristic .cp-hero__name,
+.cafe-page--futuristic .cp-section__title,
+.cafe-page--futuristic .me-title,
+.cafe-page--futuristic .rv-summary__score,
+.cafe-page--futuristic .lw-value {
+  font-family: 'Orbitron', 'Outfit', sans-serif;
+}
+
+.cafe-page--futuristic .cp-hero__address,
+.cafe-page--futuristic .cp-account span,
+.cafe-page--futuristic .me-label,
+.cafe-page--futuristic .field__label,
+.cafe-page--futuristic .lw-label,
+.cafe-page--futuristic .cp-menu-item__price,
+.cafe-page--futuristic .cp-hero__status,
+.cafe-page--futuristic .status-badge,
+.cafe-page--futuristic .cp-news-card__date {
+  font-family: 'Space Mono', monospace;
+}
+
+/* ── Nav: bezramkowy pasek z linią-skanerem na dole ── */
+
+.cafe-page--futuristic .cp-nav {
+  background: rgba(5,6,8,0.82);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(181,114,10,0.28);
+  position: sticky;
+  padding: 0.75rem 1.75rem;
+  overflow: hidden;
+}
+
+.cafe-page--futuristic .cp-nav::after {
+  content: '';
+  position: absolute; left: 0; width: 40%; bottom: -1px; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  animation: fut-scanline 5s linear infinite;
+  opacity: 0.8;
+  pointer-events: none;
+}
+
+.cafe-page--futuristic .cp-nav__link {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: rgba(240,228,204,0.55);
+  border-radius: 2px;
+}
+
+.cafe-page--futuristic .cp-nav__link:hover {
+  color: var(--gold);
+  background: rgba(181,114,10,0.1);
+  text-shadow: 0 0 8px rgba(181,114,10,0.6);
+}
+
+.cafe-page--futuristic .cp-account span { color: rgba(240,228,204,0.6); font-size: 0.75rem; }
+
+/* ── Hero: panel HUD z narożnikami-uchwytami i danymi statusu ── */
+
+.cafe-page--futuristic .cp-hero {
+  background: radial-gradient(ellipse at 50% -20%, rgba(181,114,10,0.16), transparent 60%), #050608;
+  border-bottom: 1px solid rgba(181,114,10,0.3);
+  padding: 4rem 2rem 3rem;
+  text-align: start;
+  display: flex;
+  align-items: center;
+  gap: 2.25rem;
+  max-width: 1080px;
+  margin: 0 auto;
+}
+
+.cafe-page--futuristic .cp-hero::before,
+.cafe-page--futuristic .cp-hero::after {
+  content: '';
+  position: absolute;
+  width: 26px; height: 26px;
+  border: 2px solid var(--gold);
+  opacity: 0.75;
+  z-index: 2;
+}
+
+.cafe-page--futuristic .cp-hero::before { top: 18px; left: 18px; border-right: none; border-bottom: none; }
+
+.cafe-page--futuristic .cp-hero::after  { bottom: 18px; right: 18px; border-left: none; border-top: none; }
+
+.cafe-page--futuristic .cp-hero__logo {
+  flex-shrink: 0;
+  margin: 0;
+  border-radius: 4px;
+  border: 1px solid var(--gold);
+  box-shadow: 0 0 0 1px rgba(181,114,10,0.2), 0 0 22px rgba(181,114,10,0.35);
+  position: relative;
+}
+
+.cafe-page--futuristic .cp-hero__name {
+  font-weight: 700;
+  font-size: 2rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--parchment);
+  position: relative;
+  display: inline-block;
+}
+
+.cafe-page--futuristic .cp-hero__name::after {
+  content: '';
+  display: block;
+  width: 100%;
+  height: 2px;
+  margin-top: 0.5rem;
+  background: linear-gradient(90deg, var(--gold), transparent 75%);
+  box-shadow: 0 0 8px rgba(181,114,10,0.6);
+}
+
+.cafe-page--futuristic .cp-hero__address {
+  color: rgba(240,228,204,0.45);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  margin-top: 0.75rem;
+  display: block;
+}
+
+.cafe-page--futuristic .cp-hero__address::before { content: '// '; color: var(--gold); }
+
+.cafe-page--futuristic .cp-hero__status {
+  margin-top: 1.125rem;
+  border: 1px solid var(--gold);
+  border-radius: 2px;
+  background: rgba(181,114,10,0.08);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-size: 0.6875rem;
+  padding: 5px 14px 5px 26px;
+  position: relative;
+}
+
+.cafe-page--futuristic .cp-hero__status::before {
+  content: '';
+  position: absolute;
+  left: 11px; top: 50%;
+  width: 6px; height: 6px;
+  transform: translateY(-50%);
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 8px currentColor;
+  animation: fut-blip 1.8s ease-in-out infinite;
+}
+
+.cafe-page--futuristic .cp-hero__status--open   { color: #8FE39A; }
+
+.cafe-page--futuristic .cp-hero__status--closed { color: #F0A0A0; }
+
+/* ── Sekcje: nagłówki z indeksem numerycznym (styl konsoli) ── */
+
+.cafe-page--futuristic .cp-main { max-width: 1080px; }
+
+.cafe-page--futuristic .cp-section__title {
+  color: var(--parchment);
+  font-weight: 700;
+  font-size: 1.125rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding-bottom: 0.75rem;
+  margin-bottom: 1.5rem;
+  border-bottom: 1px solid rgba(181,114,10,0.3);
+}
+
+.cafe-page--futuristic .cp-section__title::before {
+  content: '';
+  width: 9px; height: 9px;
+  background: var(--gold);
+  box-shadow: 0 0 8px rgba(181,114,10,0.8);
+  flex-shrink: 0;
+}
+
+/* ── Panele: karty jako moduły konsoli, narożniki ścięte ──
+   clip-path tylko na kartach z hojnym, stałym paddingiem — na modalu
+   i pasku koszyka (własne nagłówki/stopki blisko krawędzi) ścinanie
+   rogów mogłoby obcinać tekst, więc dostają tylko prosty border. */
+
+.cafe-page--futuristic .info-card,
+.cafe-page--futuristic .res-table-row,
+.cafe-page--futuristic .rv-card,
+.cafe-page--futuristic .cp-team-card,
+.cafe-page--futuristic .res-empty-card,
+.cafe-page--futuristic .cp-menu-item,
+.cafe-page--futuristic .cp-news-card,
+.cafe-page--futuristic .rv-summary {
+  background: rgba(181,114,10,0.04);
+  border: 1px solid rgba(181,114,10,0.32);
+  border-radius: 3px;
+  clip-path: polygon(0 10px, 10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
+  color: var(--parchment);
+  position: relative;
+  transition: box-shadow 0.3s ease, border-color 0.3s ease, background 0.3s ease;
+}
+
+.cafe-page--futuristic .menu-editor,
+.cafe-page--futuristic .cp-cart-bar {
+  background: rgba(181,114,10,0.04);
+  border: 1px solid rgba(181,114,10,0.32);
+  border-radius: 6px;
+  color: var(--parchment);
+  position: relative;
+}
+
+.cafe-page--futuristic .info-card:hover,
+.cafe-page--futuristic .rv-card:hover,
+.cafe-page--futuristic .cp-team-card:hover,
+.cafe-page--futuristic .cp-menu-item:hover {
+  border-color: var(--gold);
+  background: rgba(181,114,10,0.08);
+  box-shadow: 0 0 26px rgba(181,114,10,0.22), inset 0 0 24px rgba(181,114,10,0.05);
+}
+
+.cafe-page--futuristic .cp-menu-items { gap: 0.875rem; }
+
+.cafe-page--futuristic .cp-menu-item { padding: 1.125rem 1.375rem; margin-bottom: 0; }
+
+.cafe-page--futuristic .cp-menu-item__name,
+.cafe-page--futuristic .rv-card__nick,
+.cafe-page--futuristic .cp-team-card__name,
+.cafe-page--futuristic .res-empty-title,
+.cafe-page--futuristic .rv-summary__score { color: var(--parchment); font-weight: 600; }
+
+.cafe-page--futuristic .cp-menu-item__desc,
+.cafe-page--futuristic .rv-card__comment,
+.cafe-page--futuristic .cp-team-card__bio,
+.cafe-page--futuristic .cp-muted-note,
+.cafe-page--futuristic .rv-summary__count,
+.cafe-page--futuristic .rv-card__date,
+.cafe-page--futuristic .res-empty-sub,
+.cafe-page--futuristic .form-subtitle,
+.cafe-page--futuristic .form-switch,
+.cafe-page--futuristic .checkbox-field__label,
+.cafe-page--futuristic .lw-hint { color: rgba(240,228,204,0.5); }
+
+.cafe-page--futuristic .cp-menu-item__price,
+.cafe-page--futuristic .lw-value,
+.cafe-page--futuristic .lw-reward-name { color: var(--gold); text-shadow: 0 0 6px rgba(181,114,10,0.4); }
+
+.cafe-page--futuristic .me-label,
+.cafe-page--futuristic .field__label,
+.cafe-page--futuristic .lw-label { color: rgba(181,114,10,0.85); }
+
+.cafe-page--futuristic .me-input,
+.cafe-page--futuristic .field__input {
+  color: var(--parchment);
+  border-bottom-color: rgba(181,114,10,0.4);
+  color-scheme: dark;
+  font-family: 'Space Mono', monospace;
+}
+
+.cafe-page--futuristic .me-input::placeholder,
+.cafe-page--futuristic .field__input::placeholder { color: rgba(240,228,204,0.28); }
+
+.cafe-page--futuristic .me-input:focus,
+.cafe-page--futuristic .field__input:focus { border-bottom-color: var(--gold); }
+
+.cafe-page--futuristic .checkbox-field__input { border-color: rgba(181,114,10,0.5); border-radius: 2px; }
+
+.cafe-page--futuristic .cp-slot-btn {
+  color: var(--parchment);
+  border: 1px solid rgba(181,114,10,0.4);
+  border-radius: 2px;
+  background: rgba(181,114,10,0.04);
+  font-family: 'Space Mono', monospace;
+}
+
+.cafe-page--futuristic .cp-slot-btn:hover:not(:disabled):not(.cp-slot-btn--selected) {
+  border-color: var(--gold); color: var(--gold);
+}
+
+.cafe-page--futuristic .cp-slot-btn--selected {
+  background: var(--gold); color: #050608; box-shadow: 0 0 14px rgba(181,114,10,0.7);
+  border-color: var(--gold);
+}
+
+.cafe-page--futuristic .cp-slot-btn--unavailable { opacity: 0.3; }
+
+/* ── Przyciski: techniczny kontur ── */
+
+.cafe-page--futuristic .btn--primary {
+  background: transparent;
+  border: 1px solid var(--gold);
+  border-radius: 2px;
+  color: var(--gold);
+  font-family: 'Space Mono', monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  box-shadow: 0 0 14px rgba(181,114,10,0.3), inset 0 0 10px rgba(181,114,10,0.08);
+  position: relative;
+}
+
+.cafe-page--futuristic .btn--primary:hover {
+  background: var(--gold);
+  color: #050608;
+  box-shadow: 0 0 26px rgba(181,114,10,0.75);
+}
+
+.cafe-page--futuristic .btn--outline-dark {
+  border: 1px solid rgba(181,114,10,0.4);
+  border-radius: 2px;
+  color: rgba(240,228,204,0.7);
+  font-family: 'Space Mono', monospace;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+}
+
+.cafe-page--futuristic .btn--outline-dark:hover { border-color: var(--gold); color: var(--gold); }
+
+.cafe-page--futuristic .cp-add-btn {
+  border-radius: 2px;
+  font-family: 'Space Mono', monospace;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+}
+
+.cafe-page--futuristic .cp-qty-stepper { border-radius: 2px; }
+
+.cafe-page--futuristic .cp-qty-stepper button { border-radius: 2px; }
+
+.cafe-page--futuristic .menu-badge {
+  border-radius: 2px;
+  box-shadow: 0 0 6px rgba(181,114,10,0.4);
+  font-family: 'Space Mono', monospace;
+}
+
+.cafe-page--futuristic .cp-social-links a {
+  border: 1px solid rgba(181,114,10,0.4);
+  border-radius: 2px;
+  color: var(--parchment);
+  font-family: 'Space Mono', monospace;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+}
+
+.cafe-page--futuristic .cp-social-links a:hover { border-color: var(--gold); color: var(--gold); box-shadow: 0 0 10px rgba(181,114,10,0.5); }
+
+/* ── Godziny / kontakt / lokalizacja ── */
+
+.cafe-page--futuristic .cp-hours-row { border-radius: 2px; }
+
+.cafe-page--futuristic .cp-hours-row--exception {
+  background: rgba(181,114,10,0.08);
+  border: 1px solid rgba(181,114,10,0.4);
+}
+
+.cafe-page--futuristic .cp-info-grid > div {
+  background: rgba(181,114,10,0.04);
+  border: 1px solid rgba(181,114,10,0.3);
+  border-radius: 3px;
+  padding: 1.25rem 1.5rem;
+}
+
+.cafe-page--futuristic .cp-location-map {
+  border: 1px solid rgba(181,114,10,0.35);
+  filter: grayscale(0.3) contrast(1.05) brightness(0.9);
+}
+
+/* ── Galeria: monitor-style ── */
+
+.cafe-page--futuristic .cp-gallery__item {
+  border: 1px solid rgba(181,114,10,0.4);
+  border-radius: 3px;
+  box-shadow: 0 0 16px rgba(181,114,10,0.15);
+}
+
+.cafe-page--futuristic .cp-gallery__item:hover { border-color: var(--gold); box-shadow: 0 0 30px rgba(181,114,10,0.55); }
+
+/* ── Modal ── */
+
+.cafe-page--futuristic .menu-editor {
+  background: #08090c;
+  border: 1px solid rgba(181,114,10,0.3);
+}
+
+.cafe-page--futuristic .me-header {
+  background: #050608;
+  border-bottom: 1px solid rgba(181,114,10,0.35);
+}
+
+.cafe-page--futuristic .me-eyebrow { color: var(--gold); font-family: 'Space Mono', monospace; }
+
+.cafe-page--futuristic .me-title {
+  color: var(--parchment);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.cafe-page--futuristic .me-close {
+  border: 1px solid rgba(181,114,10,0.4);
+  color: rgba(240,228,204,0.6);
+}
+
+.cafe-page--futuristic .me-close:hover { border-color: var(--gold); color: var(--gold); }
+
+.cafe-page--futuristic .me-footer { background: rgba(181,114,10,0.03); border-top-color: rgba(181,114,10,0.25); }
+
+/* ── Formularz logowania / rejestracji wewnątrz modala *
+   z index.css, stylowanych domyślnie dla jasnego tła — na ciemnym module
+   HUD trzeba je nadpisać w całości, inaczej tekst ginie na czarnym tle. */
+
+.cafe-page--futuristic .form-title {
+  color: var(--gold);
+  font-family: 'Orbitron', 'Outfit', sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 1.375rem;
+  font-weight: 700;
+  text-shadow: 0 0 10px rgba(181,114,10,0.5);
+}
+
+.cafe-page--futuristic .form-subtitle,
+.cafe-page--futuristic .form-note,
+.cafe-page--futuristic .form-switch,
+.cafe-page--futuristic .field__hint {
+  color: rgba(240,228,204,0.45);
+  font-family: 'Space Mono', monospace;
+  font-size: 0.75rem;
+}
+
+.cafe-page--futuristic .form-section__label,
+.cafe-page--futuristic .checkbox-field__label {
+  color: rgba(181,114,10,0.85);
+  font-family: 'Space Mono', monospace;
+}
+
+.cafe-page--futuristic .form-section + .form-section {
+  border-top-color: rgba(181,114,10,0.25);
+}
+
+.cafe-page--futuristic .field__input {
+  color: var(--parchment);
+  border-bottom: 1.5px solid rgba(181,114,10,0.4);
+  background: transparent;
+  font-family: 'Space Mono', monospace;
+  color-scheme: dark;
+}
+
+.cafe-page--futuristic .field__input::placeholder { color: rgba(240,228,204,0.25); }
+
+.cafe-page--futuristic .field__input:focus { border-bottom-color: var(--gold); }
+
+.cafe-page--futuristic .field__input--error { border-bottom-color: #F0A0A0 !important; }
+
+.cafe-page--futuristic .field__error { color: #F0A0A0; font-family: 'Space Mono', monospace; font-size: 0.7rem; }
+
+.cafe-page--futuristic .checkbox-field__input {
+  border: 1.5px solid rgba(181,114,10,0.5);
+  border-radius: 2px;
+  background: transparent;
+}
+
+.cafe-page--futuristic .checkbox-field__input:checked {
+  background: var(--gold);
+  border-color: var(--gold);
+}
+
+.cafe-page--futuristic .checkbox-field__input:checked::after { border-color: #050608; }
+
+.cafe-page--futuristic .link,
+.cafe-page--futuristic .link-btn { color: var(--gold); }
+
+.cafe-page--futuristic .link:hover,
+.cafe-page--futuristic .link-btn:hover { color: var(--gold-hover); }
+
+.cafe-page--futuristic .form-error {
+  background: rgba(240,160,160,0.08);
+  border: 1px solid rgba(240,160,160,0.35);
+  color: #F0A0A0;
+  border-radius: 2px;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.8125rem;
+}
+
+.cafe-page--futuristic .form-success {
+  background: rgba(143,227,154,0.08);
+  border: 1px solid rgba(143,227,154,0.35);
+  color: #8FE39A;
+  border-radius: 2px;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.8125rem;
+}
+
+/* ── FAB ── */
+
+.cafe-page--futuristic .cp-home-fab {
+  background: #08090c;
+  border: 1px solid var(--gold);
+  border-radius: 2px;
+  color: var(--gold);
+  font-family: 'Space Mono', monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  box-shadow: 0 0 18px rgba(181,114,10,0.5);
+}
+
+.cafe-page--futuristic .cp-inline-icon { color: var(--gold); }
+
+.cafe-page--futuristic .cp-lang{border-color:rgba(181,114,10,.4)}
+
+.cafe-page--futuristic .cp-lang button{color:var(--parchment)}
+
+.cafe-page--futuristic .cp-lang button[aria-pressed="true"]{color:var(--espresso)}

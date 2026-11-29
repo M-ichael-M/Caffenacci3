@@ -1,0 +1,99 @@
+/* ════════════════════════════════════════════════
+   5. MOTYW: CLASSIC
+   ════════════════════════════════════════════════ */
+
+.cafe-page--classic .cp-hero {
+  border-bottom: 6px double var(--gold);
+}
+
+.cafe-page--classic .cp-hero__logo {
+  box-shadow: 0 0 0 3px var(--espresso), 0 0 0 6px rgba(181,114,10,0.55);
+}
+
+.cafe-page--classic .cp-nav {
+  font-family: 'Playfair Display', serif;
+}
+
+.cafe-page--classic .cp-nav__brand,
+.cafe-page--classic .top-bar__brand {
+  font-style: italic;
+}
+
+.cafe-page--classic .cp-section__title {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  color: var(--text-dark);
+}
+
+.cafe-page--classic .cp-section__title::before,
+.cafe-page--classic .cp-section__title::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--border) 30%, var(--border) 70%, transparent);
+}
+
+.cafe-page--classic .cp-main > section {
+  position: relative;
+}
+
+.cafe-page--classic .cp-main > section + section {
+  padding-top: 2rem;
+  border-top: 1px solid var(--border);
+}
+
+.cafe-page--classic .cp-main > section + section::before {
+  content: '❖';
+  position: absolute;
+  top: -0.7em;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--cream);
+  color: var(--gold);
+  padding: 0 0.75rem;
+  font-size: 0.75rem;
+}
+
+.cafe-page--classic .info-card,
+.cafe-page--classic .res-empty-card,
+.cafe-page--classic .res-table-row,
+.cafe-page--classic .rv-card,
+.cafe-page--classic .cp-team-card {
+  border-radius: 4px;
+  box-shadow: 0 2px 10px rgba(17,10,4,0.05);
+}
+
+.cafe-page--classic .btn--primary {
+  border-radius: 3px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  font-size: 0.8125rem;
+}
+
+.cafe-page--classic .menu-editor {
+  border-radius: 4px;
+}
+
+.cafe-page--classic .me-title { font-style: italic; }
+
+/* Classic */
+
+.cafe-page--classic .cp-gallery__item {
+  border-radius: 3px;
+  border: 6px solid var(--surface);
+  box-shadow: 0 4px 14px rgba(17,10,4,0.16);
+}
+
+.cafe-page--classic .cp-gallery__item:nth-child(odd)  { transform: rotate(-1.2deg); }
+
+.cafe-page--classic .cp-gallery__item:nth-child(even) { transform: rotate(1.2deg); }
+
+.cafe-page--classic .cp-gallery__item:hover { transform: rotate(0deg) translateY(-4px) scale(1.03); }
+
+/* ── Dotknięcia per-motyw (mirror istniejących kart) ────────────────── */
+
+.cafe-page--classic .cp-news-card {
+  border-radius: 4px;
+  box-shadow: 0 2px 10px rgba(17,10,4,0.05);
+}
