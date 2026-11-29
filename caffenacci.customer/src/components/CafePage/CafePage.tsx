@@ -87,7 +87,6 @@ interface PublicSiteData {
   contact_phone: string | null
   description: string | null
   logo_url: string | null
-  google_maps_url?: string | null
   price_range?: string | null
   serves_cuisine?: string[] | null
   payment_methods?: string[] | null
@@ -578,8 +577,8 @@ function CafeContent({
         {data.loyalty_enabled && (
           <section id="cp-loyalty">
             <h2 className="cp-section__title">{t('section.loyalty')}</h2>
-            <LazyOnVisible placeholder={<p className="cp-muted-note" style={{ minHeight: 160 }}>Ładowanie…</p>}>
-              <Suspense fallback={<p className="cp-muted-note" style={{ minHeight: 160 }}>Ładowanie…</p>}>
+            <LazyOnVisible placeholder={<p className="cp-muted-note" style={{ minHeight: 160 }}>{t('loading')}</p>}>
+              <Suspense fallback={<p className="cp-muted-note" style={{ minHeight: 160 }}>{t('loading')}</p>}>
                 <LoyaltyWidget
                   cafeId={data.cafe_id}
                   mode={data.loyalty_mode as 'points' | 'stamps'}
