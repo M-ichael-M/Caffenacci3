@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.security import decode_access_token
+from app.core.time import utcnow
 from app.models.cafe import Cafe
 from app.models.billing import Subscription
 from app.models.promo import PromoCode, PromoRedemption
@@ -46,7 +47,7 @@ def _sync_subscription(sub: Subscription, db: Session) -> None:
     jeśli aplikacja długo nie była otwierana) już minął i — dla płatnej
     subskrypcji bez zaplanowanego anulowania — symuluje automatyczne
     odnowienie co 30 dni. Zapisuje zmiany w bazie."""
-    now = datetime.utcnow()
+    now = utcnow()
     if now < sub.period_end:
         return
 
@@ -97,7 +98,7 @@ def _get_effective_subscription(cafe_id: str, db: Session, *, sync: bool = False
         # GET-owi potrzebny jest efektywny okres, ale odczyt nie powinien
         # modyfikować ORM ani zatwierdzać zmian w bazie.
         start, end = sub.period_start, sub.period_end
-        now = datetime.utcnow()
+        now = utcnow()
         while now >= end:
             start = end
             end = start + timedelta(days=SUBSCRIPTION_PERIOD_DAYS)
@@ -116,7 +117,7 @@ def _to_status_out(sub: Subscription | None, cafe: Cafe) -> SubscriptionStatusOu
     if not sub:
         return SubscriptionStatusOut(status="none", **extra)
 
-    now = datetime.utcnow()
+    now = utcnow()
 
     if now >= sub.period_end:
         return SubscriptionStatusOut(
@@ -157,7 +158,7 @@ def has_active_access(cafe_id: str, db: Session) -> bool:
     sub = _get_effective_subscription(cafe_id, db)
     if not sub:
         return False
-    return datetime.utcnow() < sub.period_end
+    return utcnow() < sub.period_end
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -184,7 +185,7 @@ def subscribe(
     db:           Session = Depends(get_db),
 ):
     existing = _get_effective_subscription(current_cafe.id, db, sync=True)
-    now = datetime.utcnow()
+    now = utcnow()
     if existing and now < existing.period_end:
         raise HTTPException(400, detail="Masz już aktywny dostęp — nie można aktywować kolejnej subskrypcji.")
 
@@ -230,7 +231,7 @@ def redeem_promo(
 ):
     code = payload.code.strip().upper()
     existing = _get_effective_subscription(current_cafe.id, db, sync=True)
-    now = datetime.utcnow()
+    now = utcnow()
     if existing and now < existing.period_end:
         raise HTTPException(400, detail="Masz już aktywny dostęp — nie można aktywować kodu promocyjnego.")
 
@@ -323,7 +324,7 @@ def cancel_subscription(
     db:           Session = Depends(get_db),
 ):
     sub = _get_effective_subscription(current_cafe.id, db, sync=True)
-    now = datetime.utcnow()
+    now = utcnow()
     if not sub or sub.kind != "subscription" or now >= sub.period_end:
         raise HTTPException(400, detail="Brak aktywnej subskrypcji do anulowania.")
     if sub.cancel_at_period_end:
@@ -349,7 +350,7 @@ def resume_subscription(
     db:           Session = Depends(get_db),
 ):
     sub = _get_effective_subscription(current_cafe.id, db, sync=True)
-    now = datetime.utcnow()
+    now = utcnow()
     if not sub or sub.kind != "subscription" or now >= sub.period_end or not sub.cancel_at_period_end:
         raise HTTPException(400, detail="Brak zaplanowanego anulowania do cofnięcia.")
 

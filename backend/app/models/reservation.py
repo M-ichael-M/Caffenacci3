@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from app.core.time import utcnow
 
 from sqlalchemy import (
     Column, String, Integer, Boolean, DateTime,
@@ -111,7 +111,7 @@ class Reservation(Base):
     owner_note    = Column(Text, nullable=True)   # wiadomość do klienta przy akceptacji/odrzuceniu
     cancelled_by  = Column(String(10), nullable=True)   # "owner" | "client" | None (np. wygasła automatycznie)
 
-    created_at    = Column(DateTime, nullable=False, default=datetime.utcnow)
-    updated_at    = Column(DateTime, nullable=True, onupdate=datetime.utcnow)
+    created_at    = Column(DateTime, nullable=False, default=utcnow)
+    updated_at    = Column(DateTime, nullable=True, onupdate=utcnow)
 
     table = relationship("CafeTable", back_populates="reservations")

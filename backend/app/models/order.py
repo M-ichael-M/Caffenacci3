@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from app.core.time import utcnow
 
 from sqlalchemy import (
     Column, String, Integer, Boolean, DateTime,
@@ -66,8 +66,8 @@ class Order(Base):
     status       = Column(SAEnum(OrderStatus, name="OrderStatus"), nullable=False, default=OrderStatus.pending)
     cancelled_by = Column(String(10), nullable=True)  # "owner" | "client"
 
-    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
-    updated_at = Column(DateTime, nullable=True, onupdate=datetime.utcnow)
+    created_at = Column(DateTime, nullable=False, default=utcnow)
+    updated_at = Column(DateTime, nullable=True, onupdate=utcnow)
 
     items = relationship(
         "OrderItem", back_populates="order",

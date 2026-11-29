@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from app.core.time import utcnow
 
 from sqlalchemy import (
     Boolean, CheckConstraint, Column, DateTime, ForeignKey, Integer, String, UniqueConstraint,
@@ -25,7 +25,7 @@ class PromoCode(Base):
     uses_count = Column(Integer, nullable=False, default=0, server_default="0")
     expires_at = Column(DateTime, nullable=True)
     is_active  = Column(Boolean, nullable=False, default=True)
-    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    created_at = Column(DateTime, nullable=False, default=utcnow)
 
 
 class PromoRedemption(Base):
@@ -39,4 +39,4 @@ class PromoRedemption(Base):
     id          = Column(ID, primary_key=True, default=lambda: str(uuid.uuid4()))
     promo_id    = Column(ID, ForeignKey("promo_codes.id", ondelete="CASCADE"), nullable=False, index=True)
     cafe_id     = Column(ID, ForeignKey("cafes.id", ondelete="CASCADE"), nullable=False, index=True)
-    redeemed_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    redeemed_at = Column(DateTime, nullable=False, default=utcnow)

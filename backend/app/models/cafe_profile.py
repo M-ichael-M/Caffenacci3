@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from app.core.time import utcnow
 
 from sqlalchemy import (
     Column, String, Integer, Boolean, DateTime,
@@ -41,8 +41,8 @@ class CafeProfile(Base):
     # zanim logo zostanie wgrane.
     logo_path = Column(String(500), nullable=True)  # ścieżka względna w /uploads
 
-    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
-    updated_at = Column(DateTime, nullable=True, onupdate=datetime.utcnow)
+    created_at = Column(DateTime, nullable=False, default=utcnow)
+    updated_at = Column(DateTime, nullable=True, onupdate=utcnow)
 
     weekly_hours = relationship(
         "ProfileWeeklyHours", back_populates="profile",
@@ -78,8 +78,8 @@ class CafeProfile(Base):
     # tylko globalny przełącznik widoczności galerii na wizytówce/stronie.
     gallery_visible = Column(Boolean, nullable=False, default=False)
 
-    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
-    updated_at = Column(DateTime, nullable=True, onupdate=datetime.utcnow)
+    created_at = Column(DateTime, nullable=False, default=utcnow)
+    updated_at = Column(DateTime, nullable=True, onupdate=utcnow)
 
 
 # ── Plan tygodniowy godzin otwarcia ────────────────────────────────────────

@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.core.database import SessionLocal, engine
 from app.core.cafe_time import cafe_today, cafe_tz_names, zone
+from app.core.time import utcnow
 from app.models.order import Order, OrderStatus
 from app.models.reservation import Reservation, ReservationStatus
 from app.core import analytics as analytics_svc
@@ -28,7 +29,7 @@ def expire_stale_entries(db: Session) -> tuple[int, int]:
 
     tzs = cafe_tz_names({x.cafe_id for x in [*orders, *reservations]}, db)
     today = {cid: cafe_today(zone(name)).isoformat() for cid, name in tzs.items()}
-    now = datetime.utcnow()
+    now = utcnow()
 
     n_orders = n_res = 0
     for order in orders:

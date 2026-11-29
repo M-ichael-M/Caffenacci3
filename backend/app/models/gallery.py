@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from app.core.time import utcnow
 
 from sqlalchemy import Column, String, Integer, DateTime, ForeignKey
 from app.core.types import ID
@@ -29,4 +29,4 @@ class CafeGalleryImage(Base):
     position   = Column(Integer, nullable=False, default=0)
     width = Column(Integer, nullable=True)
     height = Column(Integer, nullable=True)
-    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    created_at = Column(DateTime, nullable=False, default=utcnow)

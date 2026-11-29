@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from app.core.time import utcnow
 
 from sqlalchemy import Column, String, Integer, Text, DateTime, ForeignKey, UniqueConstraint, Index
 from app.core.types import ID
@@ -26,7 +26,7 @@ class Review(Base):
     # zacznie być wypełniane.
     client_id = Column(ID, nullable=True)
 
-    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    created_at = Column(DateTime, nullable=False, default=utcnow)
 
     __table_args__ = (
         UniqueConstraint("cafe_id", "client_id", name="uq_review_cafe_client"),

@@ -19,10 +19,10 @@ import json
 import re
 import secrets
 import unicodedata
-from datetime import datetime
-
 from fastapi import HTTPException
 from sqlalchemy import func
+
+from app.core.time import utcnow
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.languages import (
@@ -370,7 +370,7 @@ def apply_uploaded_translation(cafe_id: str, s: CafeLanguageSettings, raw: bytes
     tr.package_version = pkg.version
     tr.source_hash = pkg.source_hash
     tr.entries = json.dumps(entries, ensure_ascii=False)
-    tr.uploaded_at = datetime.utcnow()
+    tr.uploaded_at = utcnow()
     db.commit()
 
 

@@ -18,6 +18,7 @@ from app.core.opening_hours import (
     get_hour_exception, sessions_for,
 )
 from app.core.security import decode_access_token
+from app.core.time import utcnow
 from app.core.employee_access import get_current_cafe_id
 from app.core.pagination import DATE_PATTERN, LIST_LIMIT, check_date_range, fetch_page
 
@@ -503,7 +504,7 @@ def cancel_reservation_as_client(
 
     r.status       = ReservationStatus.cancelled
     r.cancelled_by = "client"
-    r.updated_at   = datetime.utcnow()
+    r.updated_at   = utcnow()
     db.commit()
     db.refresh(r)
     return _reservation_to_out(r)
@@ -627,7 +628,7 @@ def update_reservation_status(
 
     r.status     = payload.status
     r.owner_note = payload.owner_note
-    r.updated_at = datetime.utcnow()
+    r.updated_at = utcnow()
 
     db.commit()
     db.refresh(r)
@@ -713,7 +714,7 @@ def delete_reservation(
             r.status       = ReservationStatus.cancelled
             r.cancelled_by = "owner"
             r.owner_note   = "Rezerwacja została anulowana przez kawiarnię."
-            r.updated_at   = datetime.utcnow()
+            r.updated_at   = utcnow()
             db.commit()
         return
 

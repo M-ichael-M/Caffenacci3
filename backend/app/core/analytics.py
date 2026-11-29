@@ -18,6 +18,7 @@ from sqlalchemy import delete, distinct, func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.core.time import utcnow
 from app.core.access import is_site_live
 from app.core.currency import round_money
 from app.core.languages import DEFAULT_TIME_ZONE
@@ -150,7 +151,7 @@ def record(
 ) -> None:
     if not ua or BOT_RE.search(ua):
         return
-    now = datetime.utcnow()
+    now = utcnow()
     day = local_day(tz_name, now)
     vh = visitor_hash(cafe_id, day, ip, ua)
     if rate_limited(vh):
@@ -198,7 +199,7 @@ def record(
 # ── Retencja ───────────────────────────────────────────────────────────────
 
 def purge(db: Session) -> tuple[int, int]:
-    today = datetime.utcnow().date()
+    today = utcnow().date()
     v = db.execute(delete(AnalyticsVisitorDay).where(
         AnalyticsVisitorDay.day < (today - timedelta(days=VISITOR_RETENTION_DAYS)).isoformat()))
     d = db.execute(delete(AnalyticsDaily).where(

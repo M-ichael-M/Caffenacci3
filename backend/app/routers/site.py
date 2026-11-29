@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.core.database import get_db
 from app.core.access import is_site_live, live_cafe_ids
 from app.core.security import decode_access_token
+from app.core.time import utcnow
 from app.core.slugs import generate_unique_slug, resolve_slug, slugify
 from app.core.page_cache import invalidate_cafe
 from app.core.cache_purge import purge_urls, cafe_page_urls
@@ -143,7 +144,7 @@ def save_settings(
     s.custom_palette_colors = (
         json.dumps(payload.custom_palette) if payload.palette == "custom" else None
     )
-    s.updated_at = datetime.utcnow()
+    s.updated_at = utcnow()
     db.commit()
     db.refresh(s)
     invalidate_cafe(current_cafe.id)
@@ -202,7 +203,7 @@ def publish_site(
         raise HTTPException(400, detail="Nie można opublikować strony — " + " ".join(reasons))
 
     site.is_published = True
-    site.published_at = datetime.utcnow()
+    site.published_at = utcnow()
     db.commit()
     db.refresh(site)
     invalidate_cafe(current_cafe.id)

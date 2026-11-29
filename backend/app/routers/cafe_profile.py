@@ -19,6 +19,7 @@ from app.core.og_image import ensure_og_image, og_file_response
 from app.core.database import get_db
 from app.core.cafe_time import cafe_tz, cafe_today
 from app.core.security import decode_access_token
+from app.core.time import utcnow
 from app.core.slugs import apply_slug_change
 from app.core.page_cache import invalidate_cafe
 from app.core.cache_purge import purge_urls, cafe_page_urls
@@ -262,7 +263,7 @@ def save_profile(
             )
     profile.gallery_visible = payload.gallery_visible
 
-    profile.updated_at            = datetime.utcnow()
+    profile.updated_at            = utcnow()
 
     # Godziny tygodniowe — replace-all
     db.query(ProfileWeeklyHours).filter(ProfileWeeklyHours.profile_id == profile.id).delete()
@@ -369,7 +370,7 @@ async def upload_logo(
     await save_image_variants_async(raw, base, UPLOAD_DIR, LOGO_TIERS, keep_alpha=True)
 
     profile.logo_path  = base
-    profile.updated_at = datetime.utcnow()
+    profile.updated_at = utcnow()
     db.commit()
     delete_image_files(UPLOAD_DIR, old_path)      # dopiero po commicie
     invalidate_cafe(current_cafe.id)
@@ -388,7 +389,7 @@ def delete_logo(
     if profile.logo_path:
         old_path = profile.logo_path
         profile.logo_path  = None
-        profile.updated_at = datetime.utcnow()
+        profile.updated_at = utcnow()
         db.commit()
         delete_image_files(UPLOAD_DIR, old_path)
         invalidate_cafe(current_cafe.id)
@@ -560,7 +561,7 @@ def set_hour_exception(
         )
         db.add(existing)
 
-    profile.updated_at = datetime.utcnow()
+    profile.updated_at = utcnow()
     db.commit()
     db.refresh(existing)
     invalidate_cafe(current_cafe.id)
@@ -580,7 +581,7 @@ def delete_hour_exception(
     if not existing:
         raise HTTPException(404, detail="Wyjątek dla tej daty nie istnieje.")
     db.delete(existing)
-    profile.updated_at = datetime.utcnow()
+    profile.updated_at = utcnow()
     db.commit()
     invalidate_cafe(current_cafe.id)
     purge_urls(cafe_page_urls(current_cafe.slug, app_settings.PUBLIC_SITE_URL))

@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from app.core.time import utcnow
 
 from sqlalchemy import Column, String, Boolean, DateTime
 from app.core.types import ID
@@ -35,4 +35,4 @@ class Client(Base):
     # ręcznie przy kasie). Nigdy nie ujawnia się poprzez niego `id` klienta.
     loyalty_code = Column(String(8), nullable=False, unique=True, index=True)
 
-    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    created_at = Column(DateTime, nullable=False, default=utcnow)

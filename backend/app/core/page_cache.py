@@ -4,8 +4,8 @@ import threading
 import time
 import logging
 from collections import OrderedDict
-from datetime import datetime
 from app.core.config import settings
+from app.core.time import utcnow
 
 from sqlalchemy import event, update
 from sqlalchemy.orm import Session
@@ -71,7 +71,7 @@ def touch_cafe(cafe_id: str) -> None:
     try:
         with engine.begin() as conn:
             conn.execute(update(CafeSite).where(CafeSite.cafe_id == cafe_id)
-                         .values(updated_at=datetime.utcnow()))
+                         .values(updated_at=utcnow()))
     except Exception:
         log.exception("touch_cafe failed: %s", cafe_id)
 
@@ -85,11 +85,10 @@ def invalidate_cafe(cafe_id: str, *, touch: bool = True) -> None:
 
 
 # ── Siatka bezpieczeństwa: automatyczne unieważnianie po commicie ──────────
-# Każda zmiana obiektu z kolumną `cafe_id` (profil, galeria, opinie, newsy,
-# ustawienia stron/zamówień/rezerwacji/lojalności, publikacja) albo samej
-# Cafe unieważnia cache tej kawiarni po udanym commicie — bez ręcznego
-# wołania w każdym routerze. Nie obejmuje tabel BEZ cafe_id (np. MenuItem,
-# nagrody lojalnościowe) — tam wołamy invalidate_cafe jawnie.
+# Zmiany publicznych modeli (profil, galeria, opinie, newsy, konfiguracja strony)
+# oraz samej Cafe unieważniają cache po udanym commicie. Modele operacyjne,
+# takie jak zamówienia, rezerwacje i transakcje lojalnościowe, są pomijane.
+# Tabele bez cafe_id wymagają jawnego invalidate_cafe w routerach.
 
 _PENDING = "caffenacci_pending_cafe_ids"
 _TOUCH = "caffenacci_pending_touch"
@@ -101,11 +100,20 @@ def _collect_cafe_ids(session, flush_context, instances):
     ids = session.info.setdefault(_PENDING, set())
     touch_ids = session.info.setdefault(_TOUCH, set())
     for obj in (*session.new, *session.dirty, *session.deleted):
-        cid = obj.id if isinstance(obj, Cafe) else getattr(obj, "cafe_id", None)
+        # Tylko modele wpływające na publiczną stronę powinny unieważniać jej
+        # cache. Zamówienia, rezerwacje i transakcje lojalnościowe mają cafe_id,
+        # ale ich zmiany nie zmieniają publicznej treści.
+        if isinstance(obj, Cafe):
+            cid = obj.id
+        elif isinstance(obj, _PUBLIC):
+            cid = getattr(obj, "cafe_id", None)
+            if isinstance(cid, str):
+                touch_ids.add(cid)
+        else:
+            continue
+
         if isinstance(cid, str):
             ids.add(cid)
-            if isinstance(obj, _PUBLIC):
-                touch_ids.add(cid)
 
 
 @event.listens_for(Session, "after_commit")

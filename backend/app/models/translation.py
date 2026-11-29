@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from app.core.time import utcnow
 
 from sqlalchemy import (
     BigInteger, Boolean, Column, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint,
@@ -30,7 +30,7 @@ class CafeLanguageSettings(Base):
     # (server_default), a każdy NOWY wiersz tworzony kodem domyślnie jest niepotwierdzony.
     region_confirmed = Column(Boolean, nullable=False, default=False, server_default=true())
 
-    updated_at = Column(DateTime, nullable=True, onupdate=datetime.utcnow)
+    updated_at = Column(DateTime, nullable=True, onupdate=utcnow)
 
 
 class TranslationPackage(Base):
@@ -52,7 +52,7 @@ class TranslationPackage(Base):
     source_hash = Column(String(64), nullable=False)
     texts   = Column(Text, nullable=False)                    # JSON: lista tekstów (indeks+1 = znacznik)
 
-    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    created_at = Column(DateTime, nullable=False, default=utcnow)
 
 
 class CafeTranslation(Base):
@@ -73,4 +73,4 @@ class CafeTranslation(Base):
     source_hash     = Column(String(64), nullable=False)
     entries         = Column(Text, nullable=False)            # JSON: {tekst źródłowy: tłumaczenie}
 
-    uploaded_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    uploaded_at = Column(DateTime, nullable=False, default=utcnow)

@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from app.core.time import utcnow
 
 from sqlalchemy import (
     Column, String, Integer, Boolean, DateTime, ForeignKey, Text,
@@ -34,7 +34,7 @@ class LoyaltySettings(Base):
     points_per_amount  = Column(Integer, nullable=False, default=30, server_default="30")
     points_amount_unit = Column(Integer, nullable=False, default=1, server_default="1")
 
-    updated_at = Column(DateTime, nullable=True, onupdate=datetime.utcnow)
+    updated_at = Column(DateTime, nullable=True, onupdate=utcnow)
 
     rewards = relationship(
         "LoyaltyReward",
@@ -75,8 +75,8 @@ class ClientLoyalty(Base):
     points = Column(Integer, nullable=False, default=0)
     stamps = Column(Integer, nullable=False, default=0)
 
-    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
-    updated_at = Column(DateTime, nullable=True, onupdate=datetime.utcnow)
+    created_at = Column(DateTime, nullable=False, default=utcnow)
+    updated_at = Column(DateTime, nullable=True, onupdate=utcnow)
 
     __table_args__ = (
         UniqueConstraint("cafe_id", "client_id", name="uq_client_loyalty_cafe_client"),
@@ -102,7 +102,7 @@ class LoyaltyTransaction(Base):
     stamps_delta = Column(Integer, nullable=False, default=0)
     currency = Column(String(3), nullable=False, default="PLN", server_default="PLN")
 
-    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    created_at = Column(DateTime, nullable=False, default=utcnow)
 
     __table_args__ = (
         Index("ix_loyalty_tx_cafe_created", "cafe_id", "created_at"),

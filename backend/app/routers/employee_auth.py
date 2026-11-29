@@ -13,6 +13,7 @@ from app.core.config import settings
 from app.core.cafe_time import cafe_tz_name
 from app.core.currency import cafe_currency
 from app.core.security import create_access_token, decode_access_token
+from app.core.time import utcnow
 from app.core.emailer import send_employee_invite_email
 from app.models.cafe import Cafe
 from app.models.cafe_profile import CafeProfile, ProfileEmployee
@@ -86,8 +87,8 @@ def invite_employee(
         raise HTTPException(400, detail="Ten pracownik nie ma przypisanego adresu e-mail.")
 
     employee.invite_code = _generate_code(db, check_employee=True, check_cafe=False)
-    employee.invite_code_expires_at = datetime.utcnow() + timedelta(minutes=INVITE_CODE_TTL_MINUTES)
-    employee.invited_at = datetime.utcnow()
+    employee.invite_code_expires_at = utcnow() + timedelta(minutes=INVITE_CODE_TTL_MINUTES)
+    employee.invited_at = utcnow()
     db.commit()
 
     background_tasks.add_task(send_employee_invite_email, employee.email, current_cafe.cafe_name, employee.invite_code)
@@ -136,13 +137,13 @@ def employee_login(payload: EmployeeLoginIn, db: Session = Depends(get_db)):
         raise HTTPException(401, detail="Nieprawidłowy kod pracownika.")
 
     if not employee.access_enabled:
-        if not employee.invite_code_expires_at or datetime.utcnow() > employee.invite_code_expires_at:
+        if not employee.invite_code_expires_at or utcnow() > employee.invite_code_expires_at:
             raise HTTPException(
                 401,
                 detail="Kod zaproszenia wygasł. Poproś właściciela kawiarni o nowe zaproszenie.",
             )
         employee.access_enabled = True
-        employee.access_granted_at = datetime.utcnow()
+        employee.access_granted_at = utcnow()
         db.commit()
         db.refresh(employee)
 

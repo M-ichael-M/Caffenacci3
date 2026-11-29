@@ -15,6 +15,7 @@ from app.core.cache_purge import purge_urls, cafe_page_urls
 from app.core.config import settings
 from app.core.currency import cafe_currency, round_decimal
 from app.core.security import decode_access_token
+from app.core.time import utcnow
 from app.core.employee_access import get_current_cafe_id
 from app.core.loyalty_rules import compute_points
 from app.models.cafe import Cafe
@@ -332,7 +333,7 @@ def cancel_order_as_client(
 
     order.status       = OrderStatus.cancelled
     order.cancelled_by = "client"
-    order.updated_at   = datetime.utcnow()
+    order.updated_at   = utcnow()
     db.commit()
     db.refresh(order)
     return order
@@ -434,7 +435,7 @@ def update_order_status(
 
     order.status = payload.status
     order.cancelled_by = "owner" if payload.status == OrderStatusEnum.cancelled else None
-    order.updated_at = datetime.utcnow()
+    order.updated_at = utcnow()
     db.commit()
     db.refresh(order)
 

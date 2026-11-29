@@ -4,7 +4,7 @@ Revision ID: 0011
 Revises: 0010
 """
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 
 from alembic import op
 import sqlalchemy as sa
@@ -53,7 +53,7 @@ def upgrade() -> None:
         sa.column("expires_at", sa.DateTime), sa.column("is_active", sa.Boolean),
         sa.column("created_at", sa.DateTime),
     )
-    now = datetime.utcnow()
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
     op.bulk_insert(promo, [
         # max_uses=NULL: każda kawiarnia może użyć kodu raz (pilnuje tego uq_promo_redemption_cafe_promo).
         # Chcesz globalnie jedno użycie? Ustaw max_uses=1.

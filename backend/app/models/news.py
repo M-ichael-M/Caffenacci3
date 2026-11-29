@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from app.core.time import utcnow
 
 from sqlalchemy import Column, String, Boolean, DateTime, Text, ForeignKey, Integer
 from app.core.types import ID
@@ -38,4 +38,4 @@ class NewsPost(Base):
     # i skompresowana w momencie zapisu (patrz routers/news.py).
     image_path = Column(String(500), nullable=True)
 
-    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    created_at = Column(DateTime, nullable=False, default=utcnow)

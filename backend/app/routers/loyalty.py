@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.core.database import get_db
 from app.core.security import decode_access_token
+from app.core.time import utcnow
 from app.core.employee_access import get_current_cafe_id
 from app.core.page_cache import invalidate_cafe
 from app.core.cache_purge import purge_urls, cafe_page_urls
@@ -105,7 +106,7 @@ def _apply(db: Session, cl: ClientLoyalty, *, guard, **values) -> bool:
     res = db.execute(
         update(ClientLoyalty)
         .where(ClientLoyalty.id == cl.id, guard)
-        .values(updated_at=datetime.utcnow(), **values)
+        .values(updated_at=utcnow(), **values)
         .execution_options(synchronize_session=False)
     )
     return res.rowcount == 1
@@ -149,7 +150,7 @@ def save_settings(
         s.points_per_amount = payload.points_per_amount
     if payload.points_amount_unit is not None:
         s.points_amount_unit = payload.points_amount_unit
-    s.updated_at         = datetime.utcnow()
+    s.updated_at         = utcnow()
 
     # Nagrody — replace-all (analogicznie do menu)
     db.query(LoyaltyReward).filter(LoyaltyReward.settings_id == s.id).delete()

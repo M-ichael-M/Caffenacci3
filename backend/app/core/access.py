@@ -1,18 +1,17 @@
 """Wspólne warunki dostępu do publicznej strony kawiarni."""
 from __future__ import annotations
 
-from datetime import datetime
-
 from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
 
+from app.core.time import utcnow
 from app.models.billing import Subscription
 from app.models.site import CafeSite
 
 
 def live_cafe_ids():
     """Selectable identyfikatorów kawiarni z opublikowaną i dostępną stroną."""
-    now = datetime.utcnow()
+    now = utcnow()
     has_access = or_(
         # Płatna subskrypcja odnawia się automatycznie, chyba że anulowano ją
         # na koniec okresu. Wtedy dostęp trwa do period_end.

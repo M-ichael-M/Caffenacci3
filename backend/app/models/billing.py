@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from app.core.time import utcnow
 
 from sqlalchemy import Column, String, Boolean, DateTime, ForeignKey, Integer
 from app.core.types import ID
@@ -42,5 +42,5 @@ class Subscription(Base):
     cancel_at_period_end = Column(Boolean, nullable=False, default=False)
     cancelled_at          = Column(DateTime, nullable=True)
 
-    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
-    updated_at = Column(DateTime, nullable=True, onupdate=datetime.utcnow)
+    created_at = Column(DateTime, nullable=False, default=utcnow)
+    updated_at = Column(DateTime, nullable=True, onupdate=utcnow)

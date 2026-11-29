@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from app.core.time import utcnow
 
 from sqlalchemy import Column, DateTime, ForeignKey, String
 from app.core.types import ID
@@ -15,4 +15,4 @@ class CafeSlugHistory(Base):
         ID, ForeignKey("cafes.id", ondelete="CASCADE"), nullable=False, index=True
     )
     slug = Column(String(160), nullable=False, unique=True, index=True)
-    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    created_at = Column(DateTime, nullable=False, default=utcnow)
