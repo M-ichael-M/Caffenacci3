@@ -8,6 +8,7 @@ import { useCafeSettings } from './CafeSettingsContext'
 import { parseUtc } from '../utils/cafeTime'
 import WeekNav from './WeekNav' 
 import { useWeek } from '../hooks/useWeek'
+import { useDialog } from '../hooks/useDialogs'
 
 
 // ── Types ─────────────────────────────────────────────────────────────────
@@ -72,6 +73,7 @@ interface DecideModalProps {
 
 function DecideModal({ reservation: r, action, onConfirm, onClose, saving }: DecideModalProps) {
   const { t, locale } = useI18n()
+  const dlg = useDialog(onClose)
   const [note, setNote] = useState('')
   const isConfirm = action === 'confirmed'
 
@@ -87,7 +89,7 @@ function DecideModal({ reservation: r, action, onConfirm, onClose, saving }: Dec
       }}
       onClick={e => { if (e.target === e.currentTarget) onClose() }}
     >
-      <div style={{
+      <div {...dlg.props} style={{
         background: 'var(--surface)',
         borderRadius: 'var(--radius-lg)',
         width: '100%',

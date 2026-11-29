@@ -6,6 +6,7 @@ import { formatDate, type LocaleFormat } from '../../i18n/localeFormat'
 import type { TFunction } from '../../i18n/system'
 import { addDays, wallToEpoch } from '../../utils/cafeTime'
 import { usePaged } from '../../hooks/usePaged'
+import { useDialog } from '../../hooks/useDialogs'
 
 type ResStatus = 'pending' | 'confirmed' | 'cancelled'
 
@@ -158,10 +159,11 @@ function ReservationCard({ r, onClick, onCancel, cancelling }: {
 
 function ReservationDetailModal({ r, onClose }: { r: ClientReservation; onClose: () => void }) {
   const { t, fmt } = useI18n()
+  const dlg = useDialog(onClose)
   const meta = statusMeta(r, t)
   return (
     <div className="menu-editor-overlay" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="menu-editor" style={{ height: 'auto', maxHeight: '90vh' }}>
+      <div className="menu-editor" {...dlg.props} style={{ height: 'auto', maxHeight: '90vh' }}>
         <div className="me-header">
           <div>
             <div className="me-eyebrow">{r.cafe_name}</div>

@@ -4,6 +4,7 @@ import { API_URL } from '../../config'
 import { useI18n } from '../../i18n/I18nProvider'
 import { formatCurrency } from '../../i18n/localeFormat'
 import { addDays, todayInTz, nowInTz, fromMinutes, hoursOn, sessionsFor, offsetLabel, differsFromBrowser } from '../../utils/cafeTime'
+import { useDialog } from '../../hooks/useDialogs'
 interface WeeklyHours { day_of_week: number; open_time: string | null; close_time: string | null }
 interface HourException { date: string; is_closed: boolean; open_time: string | null; close_time: string | null }
 
@@ -31,6 +32,7 @@ export default function CheckoutModal({
   cafeId, authToken, lines, weeklyHours, hourExceptions, previewMode = false, onClose, onSuccess,
 }: Props) {
   const { t, fmt } = useI18n()
+  const dlg = useDialog(onClose)
   const tz = fmt.timeZone
   const [date, setDate] = useState(() => todayInTz(tz))
   const [time, setTime] = useState('12:00')
@@ -102,7 +104,7 @@ export default function CheckoutModal({
 
   return (
     <div className="menu-editor-overlay" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="menu-editor" style={{ maxWidth: 480 }}>
+      <div className="menu-editor" {...dlg.props} style={{ maxWidth: 480 }}>
         <div className="me-header">
           <div>
             <div className="me-eyebrow">{t('checkout.eyebrow')}</div>

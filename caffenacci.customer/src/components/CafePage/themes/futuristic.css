@@ -560,3 +560,12 @@
 .cafe-page--futuristic .cp-lang button{color:var(--parchment)}
 
 .cafe-page--futuristic .cp-lang button[aria-pressed="true"]{color:var(--espresso)}
+
+@media (max-width: 700px) {
+  .cafe-page--futuristic .cp-hero {
+    flex-direction: column; text-align: center;
+    gap: 1.25rem; padding: 2.5rem 1.25rem 2rem;
+  }
+  .cafe-page--futuristic .cp-hero__logo { margin: 0 auto; }
+  .cafe-page--futuristic .cp-hero__name { font-size: 1.5rem; }
+}

@@ -326,7 +326,7 @@ export default function AnalyticsTab({ token }: Props) {
         </Kpi>
       </div>
 
-      <div className="dashboard-grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))' }}>
+      <div className="dashboard-grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 340px), 1fr))' }}>
         <Card icon={<Compass size={18} />} title={t('analytics.card.sources')}><BarList items={sourceItems} /></Card>
         <Card icon={<MousePointerClick size={18} />} title={t('analytics.card.actions')}><BarList items={clickItems} total={undefined} /></Card>
         <Card icon={<ShoppingCart size={18} />} title={t('analytics.card.funnel')}>

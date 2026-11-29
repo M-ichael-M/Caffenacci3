@@ -4,6 +4,7 @@ import { API_URL } from '../config'
 import { useI18n } from '../i18n'
 import { useCafeSettings } from './CafeSettingsContext'
 import { currencyExponent } from '../utils/currency'
+import { useDialog } from '../hooks/useDialogs'
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -125,6 +126,7 @@ export default function MenuEditor({ token, onClose }: Props) {
   const [saveError, setSaveError] = useState<string | null>(null)
   const [saveSuccess, setSaveSuccess] = useState(false)
   const [hasExisting, setHasExisting] = useState(false)
+  const dlg = useDialog<HTMLDivElement>(onClose, !fetchingMenu)
 
   // Load existing menu on mount
   useEffect(() => {
@@ -261,7 +263,7 @@ export default function MenuEditor({ token, onClose }: Props) {
   if (fetchingMenu) {
     return (
       <div className="menu-editor-overlay">
-        <div className="menu-editor">
+        <div className="menu-editor" {...dlg.props}>
           <div className="loading-state">
             <div className="loading-spinner" />
             <p>{t('menuEditor.loading')}</p>
@@ -273,7 +275,7 @@ export default function MenuEditor({ token, onClose }: Props) {
 
   return (
     <div className="menu-editor-overlay" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="menu-editor">
+      <div className="menu-editor" {...dlg.props}>
         {/* Header */}
         <div className="me-header">
           <div>

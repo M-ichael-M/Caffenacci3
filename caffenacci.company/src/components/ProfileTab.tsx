@@ -778,7 +778,7 @@ export default function ProfileTab({ token }: Props) {
         </div>
       )}
 
-      <div className="dashboard-grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(380px, 1fr))' }}>
+      <div className="dashboard-grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 380px), 1fr))' }}>
 
         {/* ── Właściciel (zawsze prywatne) ──────────────────────────────── */}
         <SectionCard

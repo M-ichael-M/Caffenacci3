@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { X, ChevronLeft, ChevronRight } from 'lucide-react'
 import ResponsiveImage, { imageUrl } from '../ResponsiveImage'
 import { useI18n } from '../../i18n/I18nProvider'
+import { useDialog } from '../../hooks/useDialogs'
 
 interface GalleryImageItem {
   url: string
@@ -18,10 +19,23 @@ interface Props {
 export default function Gallery({ images, cafeName, city }: Props) {
   const { t } = useI18n()
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
+  const open = lightboxIndex !== null
+  const close = () => setLightboxIndex(null)
+  const dlg = useDialog<HTMLDivElement>(close, open)
+
+  useEffect(() => {
+    if (!open || images.length < 2) return
+    const rtl = document.documentElement.dir === 'rtl'
+    const step = (d: number) => setLightboxIndex(i => (i === null ? null : (i + d + images.length) % images.length))
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowLeft') step(rtl ? 1 : -1)
+      else if (e.key === 'ArrowRight') step(rtl ? -1 : 1)
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [open, images.length])
 
   if (images.length === 0) return null
-
-  const close = () => setLightboxIndex(null)
 
   const showPrev = (e: React.MouseEvent) => {
     e.stopPropagation()
@@ -60,7 +74,8 @@ export default function Gallery({ images, cafeName, city }: Props) {
       </div>
 
       {lightboxIndex !== null && (
-        <div className="cp-lightbox" onClick={close}>
+        <div className="cp-lightbox" onClick={close} {...dlg.props}
+          aria-label={t('gallery.alt_big', { n: lightboxIndex + 1, name: cafeName, city })}>
           <button type="button" className="cp-lightbox__close" onClick={close} aria-label={t('common.close')}>
             <X size={20} />
           </button>

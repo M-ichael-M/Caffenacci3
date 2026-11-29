@@ -4,6 +4,7 @@ import { X } from 'lucide-react'
 import ResponsiveImage from '../ResponsiveImage'
 import { useI18n } from '../../i18n/I18nProvider'
 import { formatDateTime } from '../../i18n/localeFormat'
+import { useDialog } from '../../hooks/useDialogs'
 
 interface NewsPostItem {
   id: string
@@ -23,6 +24,7 @@ export default function NewsWidget({ posts }: Props) {
   const { t, fmt } = useI18n()
   const [openId, setOpenId] = useState<string | null>(null)
   const openPost = posts.find(p => p.id === openId) ?? null
+  const dlg = useDialog(() => setOpenId(null), !!openPost)
 
   if (posts.length === 0) return null
 
@@ -64,7 +66,7 @@ export default function NewsWidget({ posts }: Props) {
 
       {openPost && (
         <div className="menu-editor-overlay" onClick={e => { if (e.target === e.currentTarget) setOpenId(null) }}>
-          <div className="menu-editor" style={{ maxWidth: 560 }}>
+          <div className="menu-editor" {...dlg.props} style={{ maxWidth: 560 }}>
             <div className="me-header">
               <div>
                 <div className="me-eyebrow">{t('news.badge')}</div>

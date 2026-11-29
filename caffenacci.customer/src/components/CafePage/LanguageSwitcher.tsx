@@ -67,8 +67,8 @@ export default function LanguageSwitcher() {
     <div className="cp-lang" role="group" aria-label={t('lang.label')} data-busy={busy}>
       {([['primary', primary], ['secondary', secondary]] as const).map(([which, l]) => (
         <button key={which} type="button" data-track="lang_switch" lang={l.locale} dir={l.dir}
-                aria-pressed={active === which} onClick={() => select(which)}>
-          <LanguageFlag code={l.code} /> {l.native_name}
+                aria-label={l.native_name} aria-pressed={active === which} onClick={() => select(which)}>
+          <LanguageFlag code={l.code} /> <span className="cp-lang__name">{l.native_name}</span>
         </button>
       ))}
     </div>

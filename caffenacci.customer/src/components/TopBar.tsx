@@ -46,20 +46,17 @@ export default function TopBar({
               <span className="top-bar__avatar">{(displayName || '?').charAt(0).toUpperCase()}</span>
               <span className="top-bar__name">{displayName}</span>
             </button>
-            <button type="button" className="btn btn--outline btn--sm" onClick={onLogout}>
-              <LogOut size={15} />
-              {t('top.logout')}
+            <button type="button" className="btn btn--outline btn--sm" onClick={onLogout} aria-label={t('top.logout')}>
+              <LogOut size={15} /><span className="top-bar__btn-label">{t('top.logout')}</span>
             </button>
           </>
         ) : (
           <>
-            <button type="button" className="btn btn--outline-dark btn--sm" onClick={onLogin}>
-              <LogIn size={15} />
-              {t('top.login')}
+            <button type="button" className="btn btn--outline-dark btn--sm" onClick={onLogin} aria-label={t('top.login')}>
+              <LogIn size={15} /><span className="top-bar__btn-label">{t('top.login')}</span>
             </button>
-            <button type="button" className="btn btn--primary btn--sm top-bar__register" onClick={onRegister}>
-              <UserPlus size={15} />
-              {t('top.register')}
+            <button type="button" className="btn btn--primary btn--sm top-bar__register" onClick={onRegister} aria-label={t('top.register')}>
+              <UserPlus size={15} /><span className="top-bar__btn-label">{t('top.register')}</span>
             </button>
           </>
         )}

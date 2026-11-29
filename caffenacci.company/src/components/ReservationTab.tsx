@@ -7,6 +7,7 @@ import { API_URL } from '../config'
 import { useI18n } from '../i18n'
 import { useCafeSettings } from './CafeSettingsContext'
 import { addDays, todayInTz } from '../utils/cafeTime'
+import { useDialog } from '../hooks/useDialogs'
 
 type TFn = ReturnType<typeof useI18n>['t']
 
@@ -363,6 +364,7 @@ function SettingsPanel({
   saving: boolean; onSave: () => void; onClose: () => void
 }) {
   const { t } = useI18n()
+  const dlg = useDialog(onClose)
 
   const addTable = (type: TableTypeEnum) => {
     setTables([...tables, {
@@ -387,7 +389,7 @@ function SettingsPanel({
 
   return (
     <div className="menu-editor-overlay" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="menu-editor">
+      <div className="menu-editor" {...dlg.props}>
         <div className="me-header">
           <div>
             <div className="me-eyebrow">{t('res.settings.eyebrow')}</div>
@@ -745,6 +747,7 @@ function AddReservationModal({ token, settings, date, onClose, onAdded }: {
   date: string; onClose: () => void; onAdded: () => void
 }) {
   const { t, tApi } = useI18n()
+  const dlg = useDialog(onClose)
   const [tableId, setTableId]     = useState(settings.tables[0]?.id ?? '')
   const [startTime, setStartTime] = useState('12:00')
   const [guests, setGuests]       = useState(2)
@@ -789,7 +792,7 @@ function AddReservationModal({ token, settings, date, onClose, onAdded }: {
 
   return (
     <div className="menu-editor-overlay" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="menu-editor" style={{ maxWidth: 520 }}>
+      <div className="menu-editor" {...dlg.props} style={{ maxWidth: 520 }}>
         <div className="me-header">
           <div>
             <div className="me-eyebrow">{t('res.modal.eyebrow')}</div>

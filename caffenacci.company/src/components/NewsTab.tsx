@@ -5,6 +5,7 @@ import { thumbUrl } from '../utils/imageUrl'
 import { useI18n } from '../i18n'
 import { useCafeSettings } from './CafeSettingsContext'
 import { parseUtc } from '../utils/cafeTime'
+import { useDialog } from '../hooks/useDialogs'
 
 interface NewsPostOut {
   id: string
@@ -106,6 +107,7 @@ function AddNewsPanel({ token, onClose, onAdded }: {
   token: string; onClose: () => void; onAdded: () => void
 }) {
   const { t, tApi } = useI18n()
+  const dlg = useDialog(onClose)
   const [title, setTitle] = useState('')
   const [content, setContent] = useState('')
   const [file, setFile] = useState<File | null>(null)
@@ -164,7 +166,7 @@ function AddNewsPanel({ token, onClose, onAdded }: {
 
   return (
     <div className="menu-editor-overlay" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="menu-editor">
+      <div className="menu-editor" {...dlg.props}>
         <div className="me-header">
           <div>
             <div className="me-eyebrow">{t('news.panel.eyebrow')}</div>

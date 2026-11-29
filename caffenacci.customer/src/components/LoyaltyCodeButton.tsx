@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { QrCode, X } from 'lucide-react'
 import { API_URL } from '../config'
 import { useI18n } from '../i18n/I18nProvider'
+import { useDialog } from '../hooks/useDialogs'
 
 interface Props { token: string }
 
@@ -12,6 +13,7 @@ export default function LoyaltyCodeButton({ token }: Props) {
   const [code, setCode] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
   const [loading, setLoading] = useState(true)
+  const dlg = useDialog(() => setOpen(false), open)
 
   useEffect(() => {
     (async () => {
@@ -44,7 +46,7 @@ export default function LoyaltyCodeButton({ token }: Props) {
 
       {open && (
         <div className="menu-editor-overlay" onClick={e => { if (e.target === e.currentTarget) setOpen(false) }}>
-          <div className="menu-editor" style={{ maxWidth: 400, height: 'auto' }}>
+          <div className="menu-editor" {...dlg.props} style={{ maxWidth: 400, height: 'auto' }}>
             <div className="me-header">
               <div>
                 <div className="me-eyebrow">{t('acc.loyalty_title')}</div>

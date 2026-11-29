@@ -7,6 +7,7 @@ import { useI18n } from '../i18n'
 import { useCafeSettings } from './CafeSettingsContext'
 import { formatMoney } from '../utils/currency'
 import { parseUtc } from '../utils/cafeTime'
+import { useDialog } from '../hooks/useDialogs'
 
 // ── Types ─────────────────────────────────────────────────────────────────
 
@@ -262,6 +263,7 @@ function CompleteOrderModal({ order, pointsAvailable, onClose, onSubmit }: {
   onSubmit: (code: string, awardPoints: boolean) => Promise<string | null>
 }) {
   const { t } = useI18n()
+  const dlg = useDialog(() => { if (!busy) onClose() })
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState<null | 'plain' | 'points'>(null)
   const [error, setError] = useState<string | null>(null)
@@ -277,7 +279,7 @@ function CompleteOrderModal({ order, pointsAvailable, onClose, onSubmit }: {
 
   return (
     <div className="menu-editor-overlay" onClick={e => { if (e.target === e.currentTarget && !busy) onClose() }}>
-      <div className="menu-editor" style={{ maxWidth: 440, height: 'auto' }}>
+      <div className="menu-editor" {...dlg.props} style={{ maxWidth: 440, height: 'auto' }}>
         <div className="me-header">
           <div>
             <div className="me-eyebrow">{t('orders.modal.eyebrow')}</div>

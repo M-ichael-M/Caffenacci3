@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { X, ZoomIn, ZoomOut } from 'lucide-react'
 import { useI18n } from '../i18n'
+import { useDialog } from '../hooks/useDialogs'
 
 const VIEW = 288          // rozmiar pola kadrowania (px CSS)
 const MAX_ZOOM = 4
@@ -35,6 +36,7 @@ function withZoom(v: View, zoom: number, n: Nat): View {
 
 export default function LogoCropper({ file, busy, onCancel, onConfirm }: Props) {
   const { t } = useI18n()
+  const dlg = useDialog(() => { if (!busy) onCancel() })
   const [url, setUrl] = useState<string | null>(null)
   const [nat, setNat] = useState<Nat | null>(null)
   const [view, setView] = useState<View>({ zoom: 1, x: 0, y: 0 })
@@ -132,7 +134,7 @@ export default function LogoCropper({ file, busy, onCancel, onConfirm }: Props) 
 
   return (
     <div className="lc-overlay" onClick={e => { if (e.target === e.currentTarget && !busy) onCancel() }}>
-      <div className="lc-modal" role="dialog" aria-modal="true" aria-label={t('logoCrop.title')}>
+      <div className="lc-modal" {...dlg.props} aria-label={t('logoCrop.title')}>
         <div className="lc-header">
           <div>
             <div className="lc-eyebrow">{t('logoCrop.eyebrow')}</div>
