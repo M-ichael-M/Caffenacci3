@@ -438,6 +438,9 @@ export const en: Record<Exclude<keyof typeof pl, PolishOnlyPlural>, string> = {
 
   'loc.search.placeholder': 'Enter an address to find it on the map (e.g. 12 Marszałkowska St, Warsaw)',
   'loc.searching': 'searching…',
+  'loc.search.button': 'Search',
+  'loc.noResults': 'Address not found. Try different wording or click on the map.',
+  'loc.searchError': 'Address search failed. Try again in a moment or click on the map.',
   'loc.hint': 'Click the map to drop a pin, or drag the existing one. You can also search for an address above.',
   'loc.gmapsPreview': 'Preview in Google Maps',
   'loc.removePin': 'Remove pin',

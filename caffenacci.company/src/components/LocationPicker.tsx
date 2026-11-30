@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { ExternalLink, X } from 'lucide-react'
@@ -7,6 +7,16 @@ import { useI18n } from '../i18n'
 // Styl mapy: OpenFreeMap „Liberty" — darmowe, bez klucza API, komercyjnie OK
 // (dane © OpenStreetMap contributors, atrybucję dodaje MapLibre).
 const MAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty'
+
+// Publiczny Nominatim: max 1 zapytanie/s, bez autouzupełniania, z cache.
+// Przy większej skali zmień ten adres na własny Nominatim/Photon.
+const NOMINATIM_URL = 'https://nominatim.openstreetmap.org/search'
+const MIN_INTERVAL_MS = 1100
+const MIN_QUERY_LEN = 3
+
+let lastRequestAt = 0
+const searchCache = new Map<string, NominatimResult[]>()
+const sleep = (ms: number) => new Promise(r => setTimeout(r, ms))
 
 interface NominatimResult {
   place_id: number
@@ -66,11 +76,12 @@ export default function LocationPicker({
   showGmapsLink, onShowGmapsLinkChange,
 }: Props) {
   const { t, lang } = useI18n()
-  const [query, setQuery]       = useState('')
-  const [results, setResults]   = useState<NominatimResult[]>([])
-  const [searching, setSearching] = useState(false)
+  const [query, setQuery]             = useState('')
+  const [results, setResults]         = useState<NominatimResult[]>([])
+  const [searching, setSearching]     = useState(false)
   const [showResults, setShowResults] = useState(false)
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const [searchMsg, setSearchMsg]     = useState<string | null>(null)
+  const abortRef = useRef<AbortController | null>(null)
 
   const mapContainerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<maplibregl.Map | null>(null)
@@ -135,33 +146,47 @@ export default function LocationPicker({
     }
   }, [hasPin, latitude, longitude])
 
-  // ── Wyszukiwanie adresu przez Nominatim (OpenStreetMap) ────────────────
-  // Język wyników podąża za językiem panelu.
+  // Sprzątanie AbortController przy odmontowaniu
+  useEffect(() => () => abortRef.current?.abort(), [])
 
-  const runSearch = useCallback(async (q: string) => {
-    if (q.trim().length < 3) {
-      setResults([])
+  // ── Wyszukiwanie adresu przez Nominatim (OpenStreetMap) ────────────────
+  // Język wyników podąża za językiem panelu. Zapytanie dopiero po Enter / kliknięciu.
+
+  const runSearch = async () => {
+    const q = query.trim()
+    if (q.length < MIN_QUERY_LEN || searching) return
+    setSearchMsg(null)
+
+    const key = `${lang}|${q.toLowerCase()}`
+    const cached = searchCache.get(key)
+    if (cached) {
+      setResults(cached); setShowResults(true)
+      if (!cached.length) setSearchMsg(t('loc.noResults'))
       return
     }
+
+    abortRef.current?.abort()
+    const ctrl = new AbortController()
+    abortRef.current = ctrl
     setSearching(true)
     try {
-      const res = await fetch(
-        `https://nominatim.openstreetmap.org/search?format=json&limit=5&q=${encodeURIComponent(q)}`,
-        { headers: { 'Accept-Language': lang } },
-      )
-      if (res.ok) {
-        const data: NominatimResult[] = await res.json()
-        setResults(data)
-        setShowResults(true)
-      }
-    } catch { /* ignore */ }
-    finally { setSearching(false) }
-  }, [lang])
+      const wait = MIN_INTERVAL_MS - (Date.now() - lastRequestAt)
+      if (wait > 0) await sleep(wait)
+      lastRequestAt = Date.now()
 
-  const handleQueryChange = (v: string) => {
-    setQuery(v)
-    if (debounceRef.current) clearTimeout(debounceRef.current)
-    debounceRef.current = setTimeout(() => runSearch(v), 500)
+      const url = `${NOMINATIM_URL}?format=json&limit=5&accept-language=${encodeURIComponent(lang)}&q=${encodeURIComponent(q)}`
+      const res = await fetch(url, { signal: ctrl.signal })
+      if (!res.ok) throw new Error()
+      const data: NominatimResult[] = await res.json()
+      searchCache.set(key, data)
+      setResults(data)
+      setShowResults(true)
+      if (!data.length) setSearchMsg(t('loc.noResults'))
+    } catch (e) {
+      if ((e as Error).name !== 'AbortError') setSearchMsg(t('loc.searchError'))
+    } finally {
+      setSearching(false)
+    }
   }
 
   const selectResult = (r: NominatimResult) => {
@@ -184,21 +209,33 @@ export default function LocationPicker({
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
 
-      {/* Wyszukiwarka adresu */}
+      {/* Wyszukiwarka adresu — zapytanie dopiero po Enter / kliknięciu (polityka Nominatim) */}
       <div style={{ position: 'relative' }}>
-        <input
-          type="text"
-          className="field__input"
-          value={query}
-          onChange={e => handleQueryChange(e.target.value)}
-          onFocus={() => results.length > 0 && setShowResults(true)}
-          placeholder={t('loc.search.placeholder')}
-        />
-        {searching && (
-          <span style={{ position: 'absolute', right: '0.875rem', top: '0.75rem', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-            {t('loc.searching')}
-          </span>
+        <div style={{ display: 'flex', gap: '0.5rem' }}>
+          <input
+            type="text"
+            className="field__input"
+            value={query}
+            onChange={e => setQuery(e.target.value)}
+            onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); runSearch() } }}
+            onFocus={() => results.length > 0 && setShowResults(true)}
+            placeholder={t('loc.search.placeholder')}
+          />
+          <button
+            type="button"
+            className="btn btn--outline-dark"
+            style={{ width: 'auto', whiteSpace: 'nowrap' }}
+            onClick={runSearch}
+            disabled={searching || query.trim().length < MIN_QUERY_LEN}
+          >
+            {searching ? t('loc.searching') : t('loc.search.button')}
+          </button>
+        </div>
+
+        {searchMsg && (
+          <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.375rem' }}>{searchMsg}</p>
         )}
+
         {showResults && results.length > 0 && (
           <div style={{
             position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 20,
@@ -224,6 +261,9 @@ export default function LocationPicker({
                 {r.display_name}
               </button>
             ))}
+            <div style={{ padding: '0.375rem 0.875rem', fontSize: '0.6875rem', color: 'var(--text-muted)' }}>
+              © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="link">OpenStreetMap contributors</a>
+            </div>
           </div>
         )}
       </div>

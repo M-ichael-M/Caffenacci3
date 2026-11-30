@@ -475,6 +475,9 @@ export const pl = {
   'loc.showMap': 'Pokaż mapę z pinezką',
   'loc.showGmaps': 'Pokaż link do Google Maps',
   'loc.needPin': 'Ustaw pinezkę na mapie, aby móc włączyć widoczność lokalizacji.',
+  'loc.search.button': 'Szukaj',
+  'loc.noResults': 'Nie znaleziono adresu. Spróbuj inaczej lub kliknij na mapie.',
+  'loc.searchError': 'Nie udało się wyszukać adresu. Spróbuj ponownie za chwilę lub kliknij na mapie.',
 
   // Płatności i publikacja
   'billing.title': 'Płatności i publikacja',
