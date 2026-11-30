@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import math
 import re
+import threading
+import time
 from datetime import datetime, timedelta
 from typing import Literal
 
@@ -40,6 +42,28 @@ MAX_RADIUS_KM = 100
 
 optional_bearer = HTTPBearer(auto_error=False)
 
+_CAFE_TIMEZONES_TTL = 60.0
+_cafe_timezones_lock = threading.Lock()
+_cafe_timezones_cache: dict[str, object] = {"at": 0.0, "rows": None}
+
+
+def _cafe_timezones(db: Session) -> tuple[tuple[str, tuple[str, ...]], ...]:
+    now = time.monotonic()
+    with _cafe_timezones_lock:
+        cached = _cafe_timezones_cache["rows"]
+        if cached is not None and now - _cafe_timezones_cache["at"] < _CAFE_TIMEZONES_TTL:
+            return cached
+
+        timezone_rows = db.query(CafeLanguageSettings.time_zone, Cafe.id).select_from(Cafe).outerjoin(
+            CafeLanguageSettings, CafeLanguageSettings.cafe_id == Cafe.id
+        ).all()
+        cafes_by_timezone: dict[str, list[str]] = {}
+        for tz_name, cafe_id in timezone_rows:
+            cafes_by_timezone.setdefault(tz_name or DEFAULT_TIME_ZONE, []).append(cafe_id)
+        rows = tuple((tz, tuple(cafe_ids)) for tz, cafe_ids in cafes_by_timezone.items())
+        _cafe_timezones_cache.update(at=time.monotonic(), rows=rows)
+        return rows
+
 
 def get_optional_client_id(
     credentials: HTTPAuthorizationCredentials | None = Depends(optional_bearer),
@@ -58,17 +82,10 @@ def get_optional_client_id(
 
 def _visited_subquery(client_id: str, db: Session):
     """Cafes where this client has completed an eligible activity."""
-    timezone_rows = db.query(CafeLanguageSettings.time_zone, Cafe.id).select_from(Cafe).outerjoin(
-        CafeLanguageSettings, CafeLanguageSettings.cafe_id == Cafe.id
-    ).all()
-    cafes_by_timezone: dict[str, list[str]] = {}
-    for tz_name, cafe_id in timezone_rows:
-        tz = tz_name or DEFAULT_TIME_ZONE
-        cafes_by_timezone.setdefault(tz, []).append(cafe_id)
     reservation_cutoffs = [
         and_(Reservation.cafe_id.in_(cafe_ids),
              Reservation.date < cafe_now(zone(tz_name)).date().isoformat())
-        for tz_name, cafe_ids in cafes_by_timezone.items()
+        for tz_name, cafe_ids in _cafe_timezones(db)
     ]
     return union(
         select(Order.cafe_id.label("cafe_id")).where(
