@@ -23,4 +23,5 @@ from app.models.translation import (
     CafeLanguageSettings, TranslationPackage, CafeTranslation,
 )
 from app.models.analytics import AnalyticsDaily, AnalyticsVisitorDay
+from app.models.email_challenge import EmailChallenge
 __all__ = [name for name in globals() if not name.startswith("_")]

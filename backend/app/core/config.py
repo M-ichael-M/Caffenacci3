@@ -1,3 +1,4 @@
+
 import logging
 import secrets
 from typing import Literal
@@ -31,14 +32,17 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
     EMPLOYEE_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 30
 
-    # Lista po przecinku: https://a.pl,https://b.pl (puste = wartości z URL-i poniżej / dev)
+    # Lista po przecinku: https://a.pl,https://b.pl
+    # (puste = wartości z URL-i poniżej / dev)
     CORS_ORIGINS: str = ""
     PUBLIC_SITE_URL: str = "http://localhost:5174"   # caffenacci.customer
     COMPANY_APP_URL: str = "http://localhost:5173"   # caffenacci.company (panel)
     API_PUBLIC_URL: str = "http://localhost:8000"
     PLAY_STORE_URL: str | None = None
-    # Ścieżka do zbudowanego klienta (caffenacci.customer/dist). Źródło szablonu
-    # HTML dla /kawiarnia/{slug}; jeśli ustawione, backend serwuje też /assets.
+
+    # Ścieżka do zbudowanego klienta (caffenacci.customer/dist).
+    # Źródło szablonu HTML dla /kawiarnia/{slug}; jeśli ustawione,
+    # backend serwuje też /assets.
     CUSTOMER_DIST_DIR: str | None = None
 
     SMTP_HOST: str = "smtp.gmail.com"
@@ -49,9 +53,11 @@ class Settings(BaseSettings):
     EMAIL_BACKEND: Literal["console", "smtp"] = "console"
     EMAIL_FROM_NAME: str = "Caffenacci"
     EMAIL_FROM_ADDRESS: str = "noreply@localhost"
+
     STORAGE_BACKEND: Literal["local"] = "local"
     STORAGE_LOCAL_DIR: str = "uploads/"
     IMAGE_PROCESSING_CONCURRENCY: int = 2
+
     RUN_SCHEDULER: bool = True
     ENABLE_APP_GZIP: bool | None = None
     PUBLIC_CACHE_S_MAXAGE: int = 120
@@ -59,7 +65,11 @@ class Settings(BaseSettings):
 
     @property
     def app_gzip_enabled(self) -> bool:
-        return self.ENABLE_APP_GZIP if self.ENABLE_APP_GZIP is not None else not self.is_production
+        return (
+            self.ENABLE_APP_GZIP
+            if self.ENABLE_APP_GZIP is not None
+            else not self.is_production
+        )
 
     @property
     def is_production(self) -> bool:
@@ -67,34 +77,90 @@ class Settings(BaseSettings):
 
     @property
     def cors_origins_list(self) -> list[str]:
-        explicit = [o.strip().rstrip("/") for o in self.CORS_ORIGINS.split(",") if o.strip()]
+        explicit = [
+            o.strip().rstrip("/")
+            for o in self.CORS_ORIGINS.split(",")
+            if o.strip()
+        ]
+
         if self.is_production:
             if explicit:
                 return explicit
-            return [self.PUBLIC_SITE_URL.rstrip("/"), self.COMPANY_APP_URL.rstrip("/")]
-        # In development, retain explicit frontend origins and allow the local
-        # host/port variants used when serving the customer build from FastAPI.
+            return [
+                self.PUBLIC_SITE_URL.rstrip("/"),
+                self.COMPANY_APP_URL.rstrip("/"),
+            ]
+
+        # In development, retain explicit frontend origins and allow
+        # the local host/port variants used when serving the customer
+        # build from FastAPI.
         return list(dict.fromkeys([*explicit, *_DEV_ORIGINS]))
 
     @model_validator(mode="after")
     def _validate(self):
         if not self.SECRET_KEY:
             if self.is_production:
-                raise ValueError("SECRET_KEY jest wymagany (ustaw go w .env / zmiennych srodowiska).")
+                raise ValueError(
+                    "SECRET_KEY jest wymagany "
+                    "(ustaw go w .env / zmiennych srodowiska)."
+                )
+
             self.SECRET_KEY = secrets.token_hex(32)
-            log.warning("SECRET_KEY nie ustawiony - wygenerowano losowy klucz (tokeny uniewaznia sie przy restarcie).")
+            log.warning(
+                "SECRET_KEY nie ustawiony - wygenerowano losowy klucz "
+                "(tokeny uniewaznia sie przy restarcie)."
+            )
+
+        # Gmail App Passwords są prezentowane w grupach po 4 znaki.
+        # Spacje nie są częścią hasła SMTP, więc usuwamy je.
+        if self.SMTP_PASSWORD:
+            self.SMTP_PASSWORD = self.SMTP_PASSWORD.replace(" ", "")
+
+        # SMTP wymaga loginu oraz hasła.
+        if self.EMAIL_BACKEND == "smtp" and not (
+            self.SMTP_USER and self.SMTP_PASSWORD
+        ):
+            raise ValueError(
+                "EMAIL_BACKEND=smtp wymaga SMTP_USER i SMTP_PASSWORD."
+            )
 
         if self.is_production:
             problems = []
-            if len(self.SECRET_KEY) < 32 or any(w in self.SECRET_KEY.lower() for w in _WEAK_KEYS):
-                problems.append("SECRET_KEY jest za krotki (<32) lub wyglada na przykladowy.")
-            urls = [*self.cors_origins_list, self.PUBLIC_SITE_URL, self.COMPANY_APP_URL, self.API_PUBLIC_URL]
-            if any("localhost" in u or "127.0.0.1" in u for u in urls):
-                problems.append("CORS_ORIGINS/PUBLIC_SITE_URL/COMPANY_APP_URL/API_PUBLIC_URL wskazuja na localhost.")
+
+            if (
+                len(self.SECRET_KEY) < 32
+                or any(w in self.SECRET_KEY.lower() for w in _WEAK_KEYS)
+            ):
+                problems.append(
+                    "SECRET_KEY jest za krotki (<32) "
+                    "lub wyglada na przykladowy."
+                )
+
+            urls = [
+                *self.cors_origins_list,
+                self.PUBLIC_SITE_URL,
+                self.COMPANY_APP_URL,
+                self.API_PUBLIC_URL,
+            ]
+
+            if any(
+                "localhost" in u or "127.0.0.1" in u
+                for u in urls
+            ):
+                problems.append(
+                    "CORS_ORIGINS/PUBLIC_SITE_URL/COMPANY_APP_URL/"
+                    "API_PUBLIC_URL wskazuja na localhost."
+                )
+
             if problems:
-                raise ValueError("Bledna konfiguracja produkcyjna: " + " ".join(problems))
+                raise ValueError(
+                    "Bledna konfiguracja produkcyjna: "
+                    + " ".join(problems)
+                )
+
             if self.DATABASE_URL.startswith("sqlite"):
                 log.warning("Produkcja na SQLite - rozwaz PostgreSQL.")
+
         return self
 
 

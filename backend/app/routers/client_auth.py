@@ -3,7 +3,7 @@ from __future__ import annotations
 import random
 import string
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 from sqlalchemy import func
@@ -11,11 +11,16 @@ from sqlalchemy.exc import IntegrityError
 
 from app.core.database import get_db
 from app.core.security import create_access_token, decode_access_token, hash_password, verify_password
+from app.core import email_challenges as ec
+from app.core.emailer import send_password_reset_email, send_verification_code_email
 from app.models.client import Client
 from app.schemas.client import (
     ClientRegisterIn, ClientRegisterOut,
     ClientLoginIn, ClientTokenOut,
     ClientProfileOut, NickAvailabilityOut, EmailAvailabilityOut,
+)
+from app.schemas.email_verification import (
+    EmailIn, MessageOut, PasswordResetConfirmIn, PendingVerificationOut, VerifyEmailIn,
 )
 
 router = APIRouter(prefix="/client-auth", tags=["client-auth"])
@@ -93,53 +98,78 @@ def check_email(email: str = Query(..., max_length=254), db: Session = Depends(g
 # REJESTRACJA
 # ══════════════════════════════════════════════════════════════════════════════
 
-@router.post(
-    "/register",
-    response_model=ClientRegisterOut,
-    status_code=status.HTTP_201_CREATED,
-    summary="Rejestracja nowego użytkownika",
-)
-def register(payload: ClientRegisterIn, db: Session = Depends(get_db)):
-    existing_email = db.query(Client).filter(func.lower(Client.email) == payload.email).first()
-    if existing_email:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Konto z podanym adresem email już istnieje.",
-        )
+RESET_GENERIC = "Jeśli konto z tym adresem istnieje, wysłaliśmy na niego kod do zresetowania hasła."
 
-    existing_nick = (
-        db.query(Client)
-        .filter(func.lower(Client.nick) == payload.nick.lower())
-        .first()
-    )
-    if existing_nick:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Ten nick jest już zajęty. Wybierz inny.",
-        )
+
+def _email_taken(email: str, db: Session) -> bool:
+    return db.query(Client.id).filter(func.lower(Client.email) == email.lower()).first() is not None
+
+
+def _nick_taken(nick: str, db: Session) -> bool:
+    return db.query(Client.id).filter(func.lower(Client.nick) == nick.lower()).first() is not None
+
+
+@router.post("/register", response_model=PendingVerificationOut, status_code=status.HTTP_202_ACCEPTED,
+             summary="Rejestracja klienta — krok 1: wyślij kod weryfikacyjny")
+def register(payload: ClientRegisterIn, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
+    if _email_taken(payload.email, db):
+        raise HTTPException(status.HTTP_409_CONFLICT, detail="Konto z podanym adresem email już istnieje.")
+    if _nick_taken(payload.nick, db):
+        raise HTTPException(status.HTTP_409_CONFLICT, detail="Ten nick jest już zajęty. Wybierz inny.")
+
+    data = {
+        "full_name": payload.full_name,
+        "nick": payload.nick,
+        "email": payload.email,
+        "phone": payload.phone,
+        "password_hash": hash_password(payload.password),
+        "accept_terms": payload.accept_terms,
+        "accept_privacy": payload.accept_privacy,
+    }
+    code = ec.issue(db, ec.REGISTER_CLIENT, payload.email, data)
+    background_tasks.add_task(send_verification_code_email, payload.email, code, "customer", ec.CODE_TTL_MINUTES)
+    return ec.pending_response(payload.email)
+
+
+@router.post("/register/resend", response_model=PendingVerificationOut,
+             summary="Wyślij kod weryfikacyjny ponownie")
+def register_resend(payload: EmailIn, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
+    code = ec.resend(db, ec.REGISTER_CLIENT, payload.email)
+    background_tasks.add_task(send_verification_code_email, payload.email, code, "customer", ec.CODE_TTL_MINUTES)
+    return ec.pending_response(payload.email)
+
+
+@router.post("/register/verify", response_model=ClientRegisterOut, status_code=status.HTTP_201_CREATED,
+             summary="Rejestracja klienta — krok 2: potwierdź kod i załóż konto")
+def register_verify(payload: VerifyEmailIn, db: Session = Depends(get_db)):
+    row = ec.check(db, ec.REGISTER_CLIENT, payload.email, payload.code)
+    data = ec.load_payload(row)
+
+    if _email_taken(data["email"], db):
+        db.delete(row)
+        db.commit()
+        raise HTTPException(status.HTTP_409_CONFLICT, detail="Konto z podanym adresem email już istnieje.")
+    if _nick_taken(data["nick"], db):
+        db.delete(row)
+        db.commit()
+        raise HTTPException(status.HTTP_409_CONFLICT,
+                            detail="Ten nick został w międzyczasie zajęty. Zarejestruj się ponownie z innym nickiem.")
 
     client = Client(
-        full_name=payload.full_name,
-        nick=payload.nick,
-        email=payload.email,
-        phone=payload.phone,
-        password_hash=hash_password(payload.password),
-        accepted_terms=payload.accept_terms,
-        accepted_privacy=payload.accept_privacy,
+        full_name=data["full_name"], nick=data["nick"], email=data["email"], phone=data["phone"],
+        password_hash=data["password_hash"],
+        accepted_terms=data["accept_terms"], accepted_privacy=data["accept_privacy"],
         loyalty_code=_generate_loyalty_code(db),
     )
-
     db.add(client)
+    db.delete(row)
     try:
         db.commit()
     except IntegrityError:
         db.rollback()
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Konto z podanym adresem email lub nickiem już istnieje.",
-        )
+        raise HTTPException(status.HTTP_409_CONFLICT,
+                            detail="Konto z podanym adresem email lub nickiem już istnieje.")
     db.refresh(client)
-
     return ClientRegisterOut(id=client.id, nick=client.nick, email=client.email)
 
 
@@ -179,3 +209,35 @@ def login(payload: ClientLoginIn, db: Session = Depends(get_db)):
 @router.get("/me", response_model=ClientProfileOut, summary="Pobierz profil zalogowanego użytkownika")
 def get_profile(current_client: Client = Depends(get_current_client)):
     return current_client
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# RESET HASŁA
+# ══════════════════════════════════════════════════════════════════════════════
+
+@router.post("/password-reset/request", response_model=MessageOut,
+             summary="Reset hasła — wyślij kod na email (odpowiedź zawsze taka sama)")
+def password_reset_request(payload: EmailIn, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
+    if _email_taken(payload.email, db):
+        try:
+            code = ec.issue(db, ec.RESET_CLIENT, payload.email)
+        except HTTPException:
+            code = None
+        if code:
+            background_tasks.add_task(send_password_reset_email, payload.email, code, ec.CODE_TTL_MINUTES)
+    return MessageOut(message=RESET_GENERIC)
+
+
+@router.post("/password-reset/confirm", response_model=MessageOut,
+             summary="Reset hasła — podaj kod i nowe hasło")
+def password_reset_confirm(payload: PasswordResetConfirmIn, db: Session = Depends(get_db)):
+    row = ec.check(db, ec.RESET_CLIENT, payload.email, payload.code)
+    client = db.query(Client).filter(func.lower(Client.email) == payload.email).first()
+    if not client:
+        db.delete(row)
+        db.commit()
+        raise HTTPException(400, detail=ec.INVALID_CODE)
+    client.password_hash = hash_password(payload.new_password)
+    db.delete(row)
+    db.commit()
+    return MessageOut(message="Hasło zostało zmienione. Możesz się zalogować.")
