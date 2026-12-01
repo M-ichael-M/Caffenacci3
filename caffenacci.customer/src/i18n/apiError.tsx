@@ -17,6 +17,10 @@ const API_ERRORS: Record<string, string> = {
   'Hasła nie są identyczne.': 'api.password_mismatch',
   'Akceptacja regulaminu jest wymagana.': 'api.terms',
   'Akceptacja polityki prywatności jest wymagana.': 'api.privacy',
+  'Nieprawidłowy lub wygasły kod. Sprawdź go albo poproś o nowy.': 'api.code_invalid',
+  'Zbyt wiele błędnych prób. Poproś o nowy kod.': 'api.code_too_many',
+  'Brak oczekującej rejestracji dla tego adresu. Wypełnij formularz ponownie.': 'api.no_pending',
+  'Ten nick został w międzyczasie zajęty. Zarejestruj się ponownie z innym nickiem.': 'api.nick_taken_meanwhile',
 }
 
 /** Tłumaczy `detail` z API (string albo tablica 422) na język bieżącego słownika. */

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { API_URL } from '../config'
 import { apiErrorText } from '../i18n/apiError'
 import { useI18n } from '../i18n/I18nProvider'
+import ForgotPasswordForm from './ForgotPasswordForm'
 
 interface LoginResponse {
   access_token: string
@@ -20,6 +21,8 @@ interface Props {
 
 export default function LoginForm({ onSuccess, onSwitchToRegister, registerSuccess, sessionExpired }: Props) {
   const { t } = useI18n()
+  const [view, setView] = useState<'login' | 'reset'>('login')
+  const [resetDone, setResetDone] = useState(false)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
@@ -49,6 +52,15 @@ export default function LoginForm({ onSuccess, onSwitchToRegister, registerSucce
     }
   }
 
+  if (view === 'reset') {
+    return (
+      <ForgotPasswordForm
+        onBack={() => setView('login')}
+        onDone={() => { setPassword(''); setResetDone(true); setView('login') }}
+      />
+    )
+  }
+
   return (
     <div className="form-wrapper">
       <div className="form-header">
@@ -56,11 +68,13 @@ export default function LoginForm({ onSuccess, onSwitchToRegister, registerSucce
         <p className="form-subtitle">{t('login.subtitle')}</p>
       </div>
 
-      {registerSuccess && (
+      {registerSuccess && !resetDone && (
         <div className="form-success" role="status">
           {t('login.registered')}
         </div>
       )}
+
+      {resetDone && <div className="form-success" role="status">{t('reset.done')}</div>}
 
       {sessionExpired && <div className="form-error" role="alert">{t('login.session_expired')}</div>}
 
@@ -91,6 +105,14 @@ export default function LoginForm({ onSuccess, onSwitchToRegister, registerSucce
             autoComplete="current-password"
             required
           />
+          <button
+            type="button"
+            className="link-btn"
+            style={{ alignSelf: 'flex-end', fontSize: '0.8125rem' }}
+            onClick={() => { setError(null); setView('reset') }}
+          >
+            {t('login.forgot')}
+          </button>
         </div>
 
         {error && (

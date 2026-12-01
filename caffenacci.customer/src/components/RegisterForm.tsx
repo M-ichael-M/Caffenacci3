@@ -9,6 +9,7 @@ import {
   PASSWORD_RULES, checkPassword, isPasswordValid, isPasswordTooLong,
   isValidEmail, isValidNick, normalizeSpaces,
 } from '../utils/validation'
+import VerifyEmailForm, { type PendingVerification } from './VerifyEmailForm'
 
 interface FormData {
   full_name: string
@@ -50,6 +51,7 @@ export default function RegisterForm({ onSuccess, onSwitchToLogin }: Props) {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [nickStatus, setNickStatus] = useState<AvailStatus>('idle')
   const [emailStatus, setEmailStatus] = useState<AvailStatus>('idle')
+  const [pending, setPending] = useState<PendingVerification | null>(null)
   const pwChecks = checkPassword(form.password)
 
   function set<K extends keyof FormData>(key: K, value: FormData[K]) {
@@ -135,12 +137,22 @@ export default function RegisterForm({ onSuccess, onSwitchToLogin }: Props) {
         setError(apiErrorText(data?.detail, t, 'reg.err_generic'))
         return
       }
-      onSuccess()
+      setPending(data as PendingVerification)
     } catch {
       setError(t('reg.err_unexpected'))
     } finally {
       setLoading(false)
     }
+  }
+
+  if (pending) {
+    return (
+      <VerifyEmailForm
+        pending={pending}
+        onVerified={onSuccess}
+        onBack={() => setPending(null)}
+      />
+    )
   }
 
   const fe = fieldErrors
