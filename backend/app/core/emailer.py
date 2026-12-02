@@ -6,6 +6,7 @@ import smtplib
 from email.message import EmailMessage
 from typing import Protocol
 
+from app.core.billing_prices import _POLAND, _norm
 from app.core.config import settings
 
 log = logging.getLogger(__name__)
@@ -56,29 +57,75 @@ def _send_safely(to_email: str, subject: str, text: str, html: str | None = None
         log.exception("Email '%s' failed for %s", subject, to_email)
 
 
-def _code_html(title: str, intro: str, code: str, ttl_minutes: int) -> str:
+# ── Język maili systemowych ─────────────────────────────────────────────────
+
+def email_lang_for_country(country: str | None) -> str:
+    """Polska -> 'pl', reszta świata -> 'en'."""
+    return "pl" if _norm(country) in _POLAND else "en"
+
+
+def email_lang_for_phone(phone: str | None) -> str:
+    """Konto klienta nie ma kraju — używamy prefiksu telefonu (+48 -> pl)."""
+    return "pl" if (phone or "").strip().startswith("+48") else "en"
+
+
+_TXT = {
+    "pl": {
+        "ttl": "Kod jest ważny {ttl} minut. Jeśli to nie Ty, zignoruj tę wiadomość.",
+        "hello": "Cześć!",
+        "verify_subject": "Kod weryfikacyjny {app}: {code}",
+        "verify_title": "Potwierdź adres e-mail",
+        "verify_intro": "Aby dokończyć zakładanie konta w {app}, wpisz poniższy kod.",
+        "code_label": "Kod",
+        "reset_subject": "Reset hasła Caffenacci: {code}",
+        "reset_title": "Reset hasła",
+        "reset_intro": "Otrzymaliśmy prośbę o zresetowanie hasła. Wpisz poniższy kod w aplikacji.",
+        "reset_ttl": "Kod jest ważny {ttl} minut. Jeśli to nie Ty, zignoruj tę wiadomość "
+                     "— Twoje hasło pozostanie bez zmian.",
+    },
+    "en": {
+        "ttl": "The code is valid for {ttl} minutes. If this wasn't you, please ignore this message.",
+        "hello": "Hi!",
+        "verify_subject": "{app} verification code: {code}",
+        "verify_title": "Confirm your email address",
+        "verify_intro": "To finish creating your {app} account, enter the code below.",
+        "code_label": "Code",
+        "reset_subject": "Caffenacci password reset: {code}",
+        "reset_title": "Password reset",
+        "reset_intro": "We received a request to reset your password. Enter the code below in the app.",
+        "reset_ttl": "The code is valid for {ttl} minutes. If this wasn't you, please ignore this message "
+                     "— your password will stay unchanged.",
+    },
+}
+
+
+def _t(lang: str) -> dict:
+    return _TXT.get(lang) or _TXT["en"]
+
+
+def _code_html(title: str, intro: str, code: str, footer: str) -> str:
     return (
         '<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;color:#2b2118">'
         f'<h2 style="margin:0 0 12px">{title}</h2><p>{intro}</p>'
         f'<p style="font-size:32px;letter-spacing:8px;font-weight:bold;margin:24px 0">{code}</p>'
-        f'<p style="color:#6b5d50;font-size:13px">Kod jest ważny {ttl_minutes} minut. '
-        'Jeśli to nie Ty, zignoruj tę wiadomość.</p></div>'
+        f'<p style="color:#6b5d50;font-size:13px">{footer}</p></div>'
     )
 
 
-def send_verification_code_email(to_email: str, code: str, audience: str, ttl_minutes: int) -> None:
+def send_verification_code_email(to_email: str, code: str, audience: str, ttl_minutes: int,
+                                 lang: str = "pl") -> None:
+    x = _t(lang)
     app_name = "Caffenacci Business" if audience == "company" else "Caffenacci"
-    subject = f"Kod weryfikacyjny {app_name}: {code}"
-    intro = f"Aby dokończyć zakładanie konta w {app_name}, wpisz poniższy kod."
-    text = (f"Cześć!\n\n{intro}\n\nKod: {code}\n\n"
-            f"Kod jest ważny {ttl_minutes} minut. Jeśli to nie Ty, zignoruj tę wiadomość.")
-    _send_safely(to_email, subject, text, _code_html("Potwierdź adres e-mail", intro, code, ttl_minutes))
+    intro = x["verify_intro"].format(app=app_name)
+    footer = x["ttl"].format(ttl=ttl_minutes)
+    text = f"{x['hello']}\n\n{intro}\n\n{x['code_label']}: {code}\n\n{footer}"
+    _send_safely(to_email, x["verify_subject"].format(app=app_name, code=code), text,
+                 _code_html(x["verify_title"], intro, code, footer))
 
 
-def send_password_reset_email(to_email: str, code: str, ttl_minutes: int) -> None:
-    subject = f"Reset hasła Caffenacci: {code}"
-    intro = "Otrzymaliśmy prośbę o zresetowanie hasła. Wpisz poniższy kod w aplikacji."
-    text = (f"Cześć!\n\n{intro}\n\nKod: {code}\n\n"
-            f"Kod jest ważny {ttl_minutes} minut. Jeśli to nie Ty, zignoruj tę wiadomość "
-            "— Twoje hasło pozostanie bez zmian.")
-    _send_safely(to_email, subject, text, _code_html("Reset hasła", intro, code, ttl_minutes))
+def send_password_reset_email(to_email: str, code: str, ttl_minutes: int, lang: str = "pl") -> None:
+    x = _t(lang)
+    footer = x["reset_ttl"].format(ttl=ttl_minutes)
+    text = f"{x['hello']}\n\n{x['reset_intro']}\n\n{x['code_label']}: {code}\n\n{footer}"
+    _send_safely(to_email, x["reset_subject"].format(code=code), text,
+                 _code_html(x["reset_title"], x["reset_intro"], code, footer))

@@ -12,7 +12,9 @@ from sqlalchemy.exc import IntegrityError
 from app.core.database import get_db
 from app.core.security import create_access_token, decode_access_token, hash_password, verify_password
 from app.core import email_challenges as ec
-from app.core.emailer import send_password_reset_email, send_verification_code_email
+from app.core.emailer import (
+    send_password_reset_email, send_verification_code_email, email_lang_for_phone,
+)
 from app.models.client import Client
 from app.schemas.client import (
     ClientRegisterIn, ClientRegisterOut,
@@ -127,15 +129,19 @@ def register(payload: ClientRegisterIn, background_tasks: BackgroundTasks, db: S
         "accept_privacy": payload.accept_privacy,
     }
     code = ec.issue(db, ec.REGISTER_CLIENT, payload.email, data)
-    background_tasks.add_task(send_verification_code_email, payload.email, code, "customer", ec.CODE_TTL_MINUTES)
+    background_tasks.add_task(
+        send_verification_code_email, payload.email, code, "customer", ec.CODE_TTL_MINUTES,
+        email_lang_for_phone(payload.phone))
     return ec.pending_response(payload.email)
 
 
 @router.post("/register/resend", response_model=PendingVerificationOut,
              summary="Wyślij kod weryfikacyjny ponownie")
 def register_resend(payload: EmailIn, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
+    lang = email_lang_for_phone(ec.pending_payload(db, ec.REGISTER_CLIENT, payload.email).get("phone"))
     code = ec.resend(db, ec.REGISTER_CLIENT, payload.email)
-    background_tasks.add_task(send_verification_code_email, payload.email, code, "customer", ec.CODE_TTL_MINUTES)
+    background_tasks.add_task(
+        send_verification_code_email, payload.email, code, "customer", ec.CODE_TTL_MINUTES, lang)
     return ec.pending_response(payload.email)
 
 
@@ -218,13 +224,16 @@ def get_profile(current_client: Client = Depends(get_current_client)):
 @router.post("/password-reset/request", response_model=MessageOut,
              summary="Reset hasła — wyślij kod na email (odpowiedź zawsze taka sama)")
 def password_reset_request(payload: EmailIn, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
-    if _email_taken(payload.email, db):
+    client = db.query(Client).filter(func.lower(Client.email) == payload.email.lower()).first()
+    if client:
         try:
             code = ec.issue(db, ec.RESET_CLIENT, payload.email)
         except HTTPException:
             code = None
         if code:
-            background_tasks.add_task(send_password_reset_email, payload.email, code, ec.CODE_TTL_MINUTES)
+            background_tasks.add_task(
+                send_password_reset_email, payload.email, code, ec.CODE_TTL_MINUTES,
+                email_lang_for_phone(client.phone))
     return MessageOut(message=RESET_GENERIC)
 
 

@@ -134,3 +134,8 @@ def purge_expired(db: Session) -> int:
     res = db.execute(delete(EmailChallenge).where(EmailChallenge.expires_at < utcnow()))
     db.commit()
     return res.rowcount or 0
+
+
+def pending_payload(db: Session, purpose: str, email: str) -> dict:
+    row = _get(db, purpose, _norm(email))
+    return load_payload(row) if row else {}
