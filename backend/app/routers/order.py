@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import date as date_cls, datetime, timedelta
 from decimal import Decimal
 
-from fastapi import APIRouter, Depends, HTTPException, status, Query
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status, Query
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session, selectinload
 
@@ -18,6 +18,7 @@ from app.core.security import decode_access_token
 from app.core.time import utcnow
 from app.core.employee_access import get_current_cafe_id
 from app.core.loyalty_rules import compute_points
+from app.core import customer_mail as cm
 from app.models.cafe import Cafe
 from app.models.client import Client
 from app.models.menu import MenuItem, MenuSection
@@ -228,6 +229,7 @@ def save_settings(
 def create_order_as_client(
     cafe_id: str,
     payload: ClientOrderIn,
+    background_tasks: BackgroundTasks,
     current_client: Client  = Depends(get_current_client),
     db:             Session = Depends(get_db),
 ):
@@ -258,6 +260,7 @@ def create_order_as_client(
     db.add(order)
     db.commit()
     db.refresh(order)
+    background_tasks.add_task(cm.send, cm.order_pending(order, cafe, current_client.email))
     return order
 
 
@@ -313,6 +316,7 @@ def list_my_orders(
 )
 def cancel_order_as_client(
     order_id: str,
+    background_tasks: BackgroundTasks,
     current_client: Client  = Depends(get_current_client),
     db:             Session = Depends(get_db),
 ):
@@ -336,6 +340,9 @@ def cancel_order_as_client(
     order.updated_at   = utcnow()
     db.commit()
     db.refresh(order)
+    cafe = db.get(Cafe, order.cafe_id)
+    if cafe:
+        background_tasks.add_task(cm.send, cm.order_cancelled(order, cafe, current_client.email, "client"))
     return order
 
 
@@ -376,6 +383,7 @@ def list_orders(
 def update_order_status(
     order_id: str,
     payload: OrderStatusUpdate,
+    background_tasks: BackgroundTasks,
     cafe_id: str = Depends(get_current_cafe_id),
     db: Session = Depends(get_db),
 ):
@@ -438,6 +446,14 @@ def update_order_status(
     order.updated_at = utcnow()
     db.commit()
     db.refresh(order)
+
+    email = db.query(Client.email).filter(Client.id == order.client_id).scalar() if order.client_id else None
+    cafe = db.get(Cafe, cafe_id)
+    if email and cafe:
+        mail = (cm.order_completed(order, cafe, email, points_awarded)
+                if payload.status == OrderStatusEnum.completed
+                else cm.order_cancelled(order, cafe, email, "owner"))
+        background_tasks.add_task(cm.send, mail)
 
     out = OrderOut.model_validate(order)
     out.points_awarded = points_awarded

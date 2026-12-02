@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import logging
@@ -7,13 +6,16 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.core.database import SessionLocal, engine
+from app.core import analytics as analytics_svc
+from app.core import customer_mail as cm
+from app.core import email_challenges
 from app.core.cafe_time import cafe_today, cafe_tz_names, zone
+from app.core.database import SessionLocal, engine
 from app.core.time import utcnow
+from app.models.cafe import Cafe
+from app.models.client import Client
 from app.models.order import Order, OrderStatus
 from app.models.reservation import Reservation, ReservationStatus
-from app.core import analytics as analytics_svc
-from app.core import email_challenges
 
 log = logging.getLogger(__name__)
 _LOCK_ID = 742193610
@@ -33,19 +35,17 @@ def expire_stale_entries(db: Session) -> tuple[int, int]:
         Reservation.date <= horizon
     ).all()
 
-    tzs = cafe_tz_names(
-        {x.cafe_id for x in [*orders, *reservations]},
-        db
-    )
+    tzs = cafe_tz_names({x.cafe_id for x in [*orders, *reservations]}, db)
+    today = {cid: cafe_today(zone(name)).isoformat() for cid, name in tzs.items()}
 
-    today = {
-        cid: cafe_today(zone(name)).isoformat()
-        for cid, name in tzs.items()
-    }
+    cafes = {c.id: c for c in db.query(Cafe).filter(Cafe.id.in_(list(tzs))).all()} if tzs else {}
+    client_ids = {o.client_id for o in orders if o.client_id}
+    emails = (dict(db.query(Client.id, Client.email).filter(Client.id.in_(client_ids)).all())
+              if client_ids else {})
 
     now = utcnow()
-
     n_orders = n_res = 0
+    mails: list[cm.Mail] = []
 
     for order in orders:
         if order.date < today[order.cafe_id]:
@@ -53,6 +53,9 @@ def expire_stale_entries(db: Session) -> tuple[int, int]:
             order.cancelled_by = "system"
             order.updated_at = now
             n_orders += 1
+            cafe, to = cafes.get(order.cafe_id), emails.get(order.client_id)
+            if cafe and to:
+                mails.append(cm.order_cancelled(order, cafe, to, "system"))
 
     for reservation in reservations:
         if reservation.date < today[reservation.cafe_id]:
@@ -63,9 +66,14 @@ def expire_stale_entries(db: Session) -> tuple[int, int]:
                 "Rezerwacja wygasła — kawiarnia nie odpowiedziała przed terminem."
             )
             n_res += 1
+            cafe = cafes.get(reservation.cafe_id)
+            if cafe and reservation.client_id and reservation.guest_email:
+                mails.append(cm.reservation_cancelled(reservation, cafe, reservation.guest_email, "system"))
 
     if n_orders or n_res:
         db.commit()
+        for m in mails:
+            cm.send(m)
     else:
         db.rollback()
 

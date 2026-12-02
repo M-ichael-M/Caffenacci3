@@ -48,6 +48,7 @@ from app.routers import translation as translations_router
 from app.routers import analytics as analytics_router
 from app.core.compression import SelectiveGZipMiddleware
 from app.core.jobs import run_expiration_job
+from app.core.reminders import run_reminder_job
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -57,6 +58,8 @@ async def lifespan(app: FastAPI):
         scheduler.add_job(run_expiration_job, "interval", minutes=5, id="expire-stale",
             next_run_time = datetime.now(timezone.utc),  # pierwszy bieg od razu, w wątku schedulera
             max_instances = 1, coalesce = True)
+        scheduler.add_job(run_reminder_job, "interval", minutes=1, id="send-reminders",
+                          max_instances=1, coalesce=True)
         scheduler.start()
     yield
     if scheduler:

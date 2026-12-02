@@ -3,11 +3,12 @@ from __future__ import annotations
 from datetime import date as date_cls, datetime, timedelta
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, status, Query
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status, Query
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import or_
 from sqlalchemy.orm import Session, selectinload
 
+from app.core import customer_mail as cm
 from app.core.database import get_db
 from app.core.page_cache import invalidate_cafe
 from app.core.cache_purge import purge_urls, cafe_page_urls
@@ -370,6 +371,7 @@ def get_reservation_info(
 def create_reservation_as_client(
     cafe_id: str,
     payload: ClientReservationIn,
+    background_tasks: BackgroundTasks,
     current_client: Client  = Depends(get_current_client),
     db:             Session = Depends(get_db),
 ):
@@ -406,7 +408,7 @@ def create_reservation_as_client(
     db.add(r)
     db.commit()
     db.refresh(r)
-
+    background_tasks.add_task(cm.send, cm.reservation_received(r, cafe, current_client.email))
     return _reservation_to_out(r)
 
 
@@ -427,6 +429,7 @@ def create_reservation_as_client(
 def create_advanced_reservation_as_client(
     cafe_id: str,
     payload: ClientAdvancedReservationIn,
+    background_tasks: BackgroundTasks,
     current_client: Client  = Depends(get_current_client),
     db:             Session = Depends(get_db),
 ):
@@ -471,7 +474,7 @@ def create_advanced_reservation_as_client(
     db.add(r)
     db.commit()
     db.refresh(r)
-
+    background_tasks.add_task(cm.send, cm.reservation_received(r, cafe, current_client.email))
     return _reservation_to_out(r)
 
 
@@ -486,6 +489,7 @@ def create_advanced_reservation_as_client(
 )
 def cancel_reservation_as_client(
     reservation_id: str,
+    background_tasks: BackgroundTasks,
     current_client: Client  = Depends(get_current_client),
     db:             Session = Depends(get_db),
 ):
@@ -507,6 +511,9 @@ def cancel_reservation_as_client(
     r.updated_at   = utcnow()
     db.commit()
     db.refresh(r)
+    cafe = db.get(Cafe, r.cafe_id)
+    if cafe:
+        background_tasks.add_task(cm.send, cm.reservation_cancelled(r, cafe, current_client.email, "client"))
     return _reservation_to_out(r)
 
 
@@ -603,6 +610,7 @@ def list_reservations(
 def update_reservation_status(
     reservation_id: str,
     payload:        ReservationStatusUpdate,
+    background_tasks: BackgroundTasks,
     cafe_id:        str = Depends(get_current_cafe_id),
     db:             Session = Depends(get_db),
 ):
@@ -633,6 +641,12 @@ def update_reservation_status(
     db.commit()
     db.refresh(r)
 
+    cafe = db.get(Cafe, cafe_id)
+    if cafe and r.client_id and r.guest_email:
+        mail = (cm.reservation_confirmed(r, cafe, r.guest_email)
+                if r.status == ReservationStatus.confirmed
+                else cm.reservation_declined(r, cafe, r.guest_email))
+        background_tasks.add_task(cm.send, mail)
     return _reservation_to_out(r)
 
 
@@ -648,6 +662,7 @@ def update_reservation_status(
 )
 def create_reservation(
     payload: ReservationIn,
+    background_tasks: BackgroundTasks,
     cafe_id: str = Depends(get_current_cafe_id),
     db:      Session = Depends(get_db),
 ):
@@ -681,7 +696,9 @@ def create_reservation(
     db.add(r)
     db.commit()
     db.refresh(r)
-
+    cafe = db.get(Cafe, cafe_id)
+    if cafe and r.client_id and r.guest_email:
+        background_tasks.add_task(cm.send, cm.reservation_received(r, cafe, r.guest_email))
     return _reservation_to_out(r)
 
 
@@ -696,6 +713,7 @@ def create_reservation(
 )
 def delete_reservation(
     reservation_id: str,
+    background_tasks: BackgroundTasks,
     cafe_id:        str = Depends(get_current_cafe_id),
     db:             Session = Depends(get_db),
 ):
@@ -716,6 +734,9 @@ def delete_reservation(
             r.owner_note   = "Rezerwacja została anulowana przez kawiarnię."
             r.updated_at   = utcnow()
             db.commit()
+            cafe = db.get(Cafe, cafe_id)
+            if cafe and r.guest_email:
+                background_tasks.add_task(cm.send, cm.reservation_cancelled(r, cafe, r.guest_email, "owner"))
         return
 
     db.delete(r)

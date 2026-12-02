@@ -113,5 +113,6 @@ class Reservation(Base):
 
     created_at    = Column(DateTime, nullable=False, default=utcnow)
     updated_at    = Column(DateTime, nullable=True, onupdate=utcnow)
+    reminder_sent_at = Column(DateTime, nullable=True)   # przypomnienie o terminie już obsłużone
 
     table = relationship("CafeTable", back_populates="reservations")

@@ -68,6 +68,7 @@ class Order(Base):
 
     created_at = Column(DateTime, nullable=False, default=utcnow)
     updated_at = Column(DateTime, nullable=True, onupdate=utcnow)
+    reminder_sent_at = Column(DateTime, nullable=True)   # przypomnienie o odbiorze już obsłużone
 
     items = relationship(
         "OrderItem", back_populates="order",
