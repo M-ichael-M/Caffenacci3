@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import LoginForm from './components/LoginForm'
 import RegisterForm from './components/RegisterForm'
+import ForgotPasswordForm from './components/ForgotPasswordForm'
 import Dashboard from './components/Dashboard'
 import LanguageSwitcher from './components/LanguageSwitcher'
 import Landing from './landing/Landing'
@@ -13,14 +14,17 @@ import { CafeSettingsProvider } from './components/CafeSettingsContext'
 import { loadAuth, saveAuth, clearAuth, type AuthState } from './authStorage'
 import { SESSION_EXPIRED_EVENT } from './sessionGuard'
 
-type View = 'landing' | 'login' | 'register' | 'dashboard'
+type View = 'landing' | 'login' | 'register' | 'reset' | 'dashboard'
 
 export type { AuthState } from './authStorage'
 
 // Landing: "/" (PL) i "/en" (EN). Logowanie i rejestracja: "#logowanie" / "#rejestracja".
 function viewFromHash(): View {
   const h = window.location.hash
-  return h === '#rejestracja' ? 'register' : h === '#logowanie' ? 'login' : 'landing'
+  return h === '#rejestracja' ? 'register'
+    : h === '#logowanie' ? 'login'
+    : h === '#reset-hasla' ? 'reset'
+    : 'landing'
 }
 const landingLang = () => (window.location.pathname.replace(/\/+$/, '') === '/en' ? 'en' : 'pl')
 const setHash = (h: string) => history.replaceState(null, '', window.location.pathname + h)
@@ -32,10 +36,11 @@ export default function App() {
   const [profile, setProfile] = useState<Record<string, unknown> | null>(null)
   const [loadingProfile, setLoadingProfile] = useState(false)
   const [registerSuccess, setRegisterSuccess] = useState(false)
+  const [resetSuccess, setResetSuccess] = useState(false)
   const [sessionExpired, setSessionExpired] = useState(false)
 
-  function goTo(v: 'landing' | 'login' | 'register') {
-    setHash(v === 'login' ? '#logowanie' : v === 'register' ? '#rejestracja' : '')
+  function goTo(v: 'landing' | 'login' | 'register' | 'reset') {
+    setHash(v === 'login' ? '#logowanie' : v === 'register' ? '#rejestracja' : v === 'reset' ? '#reset-hasla' : '')
     setView(v)
   }
 
@@ -104,6 +109,12 @@ export default function App() {
     goTo('login')
   }
 
+  function handleResetDone() {
+    setResetSuccess(true)
+    setRegisterSuccess(false)
+    goTo('login')
+  }
+
   function handleLogout() {
     clearAuth()
     setAuth(null)
@@ -159,10 +170,14 @@ export default function App() {
           {view === 'login' ? (
             <LoginForm
               onSuccess={handleLoginSuccess}
-              onSwitchToRegister={() => { setRegisterSuccess(false); goTo('register') }}
+              onSwitchToRegister={() => { setRegisterSuccess(false); setResetSuccess(false); goTo('register') }}
+              onForgotPassword={() => { setResetSuccess(false); goTo('reset') }}
               registerSuccess={registerSuccess}
+              resetSuccess={resetSuccess}
               sessionExpired={sessionExpired}
             />
+          ) : view === 'reset' ? (
+            <ForgotPasswordForm onDone={handleResetDone} onBack={() => goTo('login')} />
           ) : (
             <RegisterForm
               onSuccess={handleRegisterSuccess}

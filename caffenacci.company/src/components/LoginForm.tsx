@@ -13,11 +13,20 @@ interface LoginResponse {
 interface Props {
   onSuccess: (data: LoginResponse) => void
   onSwitchToRegister: () => void
+  onForgotPassword: () => void
   registerSuccess?: boolean
+  resetSuccess?: boolean
   sessionExpired?: boolean
 }
 
-export default function LoginForm({ onSuccess, onSwitchToRegister, registerSuccess, sessionExpired }: Props) {
+export default function LoginForm({
+  onSuccess,
+  onSwitchToRegister,
+  onForgotPassword,
+  registerSuccess,
+  resetSuccess,
+  sessionExpired,
+}: Props) {
   const { t, tApi } = useI18n()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -61,6 +70,10 @@ export default function LoginForm({ onSuccess, onSwitchToRegister, registerSucce
         </div>
       )}
 
+      {resetSuccess && (
+        <div className="form-success" role="status">{t('login.passwordReset')}</div>
+      )}
+
       {sessionExpired && (
         <div className="form-error" role="alert">{t('login.sessionExpired')}</div>
       )}
@@ -92,6 +105,12 @@ export default function LoginForm({ onSuccess, onSwitchToRegister, registerSucce
             autoComplete="current-password"
             required
           />
+        </div>
+
+        <div style={{ textAlign: 'right', marginTop: '-0.5rem' }}>
+          <button type="button" className="link-btn" onClick={onForgotPassword}>
+            {t('login.forgot')}
+          </button>
         </div>
 
         {error && (

@@ -823,6 +823,37 @@ export const en: Record<Exclude<keyof typeof pl, PolishOnlyPlural>, string> = {
   'week.truncated': 'Only part of this week’s results is shown.',
   'pagination.loadMore': 'Show more',
   'common.loading': 'Loading…',
+    'verify.title': 'Confirm your email address',
+  'verify.subtitle': 'We sent a 6-digit code to {email}. Enter it below to create your account.',
+  'verify.code': 'Verification code',
+  'verify.submit': 'Confirm and create account',
+  'verify.submitting': 'Checking…',
+  'verify.resend': 'Resend code',
+  'verify.resendIn': 'Resend in {s} s',
+  'verify.resent': 'We have sent a new code.',
+  'verify.back': 'Change details or email address',
+  'verify.spamHint': 'Can’t see the message? Check your Spam folder. The code is valid for 15 minutes.',
+  'verify.err.length': 'The code has 6 digits.',
+  'verify.err.generic': 'Failed to confirm the code. Please try again.',
+  'verify.err.resend': 'Failed to resend the code.',
+
+  'login.forgot': 'Forgot your password?',
+  'login.passwordReset': 'Your password has been changed. You can log in now.',
+  'reset.title': 'Reset your password',
+  'reset.subtitle': 'Enter your account email and we will send you a code.',
+  'reset.email': 'Email address',
+  'reset.sendCode': 'Send code',
+  'reset.sending': 'Sending…',
+  'reset.codeSent': 'If an account with {email} exists, we have sent it a code. It is valid for 15 minutes.',
+  'reset.code': 'Code from the email',
+  'reset.newPassword': 'New password',
+  'reset.submit': 'Change password',
+  'reset.submitting': 'Saving…',
+  'reset.resend': 'Resend code',
+  'reset.resendIn': 'Resend in {s} s',
+  'reset.changeEmail': 'Use a different email',
+  'reset.backToLogin': 'Back to login',
+  'reset.err.generic': 'Failed to reset the password. Please try again.',
 }
 
 // Backend zwraca komunikaty błędów po polsku — tu mapujemy je na angielski.
@@ -927,6 +958,10 @@ export const enApiErrors: Record<string, string> = {
   'Nieprawidłowa data.': 'Invalid date.',
   'Data początkowa jest późniejsza niż końcowa.': 'The start date is later than the end date.',
   'Zakres dat jest zbyt duży.': 'The date range is too large.',
+  'Nieprawidłowy lub wygasły kod. Sprawdź go albo poproś o nowy.': 'Invalid or expired code. Check it or request a new one.',
+  'Zbyt wiele błędnych prób. Poproś o nowy kod.': 'Too many incorrect attempts. Request a new code.',
+  'Brak oczekującej rejestracji dla tego adresu. Wypełnij formularz ponownie.': 'No pending registration for this address. Fill in the form again.',
+  'Kod został już wysłany. Poczekaj chwilę.': 'A code has already been sent. Please wait a moment.',
 }
 
 export const enApiPatterns: [RegExp, (m: RegExpMatchArray) => string][] = [
@@ -944,4 +979,5 @@ export const enApiPatterns: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^W pliku brakuje tłumaczeń dla (\d+) z (\d+) tekstów \((.+)\)\. Przetłumacz cały plik i nie usuwaj linii ze znacznikami\.$/, m =>
     `The file is missing translations for ${m[1]} of ${m[2]} texts (${m[3]}). Translate the whole file and do not delete the marker lines.`],
   [/^Znacznik (.+) występuje w pliku więcej niż raz\.$/, m => `Marker ${m[1]} appears in the file more than once.`],
+  [/^Poczekaj (\d+) s przed ponownym wysłaniem kodu\.$/, m => `Please wait ${m[1]} s before requesting another code.`],
 ]
