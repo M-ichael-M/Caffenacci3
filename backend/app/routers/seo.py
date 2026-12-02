@@ -768,7 +768,15 @@ def _build_home(index_html: str, db: Session, lang: str) -> str:
     ld = [
         {"@context": "https://schema.org", "@type": "WebSite", "name": "Caffenacci",
          "alternateName": ["Caffenacci cafe finder", "Caffenacci wyszukiwarka kawiarni"],
-         "url": _abs("/"), "inLanguage": lang},
+         "url": _abs("/"), "inLanguage": lang,
+         "potentialAction": {
+             "@type": "SearchAction",
+             "target": {
+                 "@type": "EntryPoint",
+                 "urlTemplate": f"{canonical}?q={{search_term_string}}",
+             },
+             "query-input": "required name=search_term_string",
+         }},
         {"@context": "https://schema.org", "@type": "Organization", "name": "Caffenacci", "url": _abs("/")},
     ]
     head = _head(

@@ -1,0 +1,33 @@
+import json
+import re
+from types import SimpleNamespace
+
+from app.routers import seo
+
+
+_MIN_HTML = "<!doctype html><html lang=\"pl\"><head><!--SEO_HEAD--></head><body><!--SEO_BODY--></body></html>"
+
+
+def _extract_jsonld(html: str) -> list[dict]:
+    scripts = re.findall(r'<script type="application/ld\+json">(.*?)</script>', html, flags=re.DOTALL)
+    return [json.loads(s) for s in scripts]
+
+
+def test_home_website_search_action(monkeypatch):
+    monkeypatch.setattr(seo.listings, "load_cafes", lambda db: [])
+    monkeypatch.setattr(seo.listings, "cities", lambda rows: [])
+    monkeypatch.setattr(seo.settings, "PUBLIC_SITE_URL", "https://caffenacci.com")
+
+    for lang, expected_prefix in [("pl", "https://caffenacci.com/"), ("en", "https://caffenacci.com/en/")]:
+        html = seo._build_home(_MIN_HTML, SimpleNamespace(), lang)
+        schemas = _extract_jsonld(html)
+        websites = [s for s in schemas if s.get("@type") == "WebSite"]
+        assert len(websites) == 1
+        ws = websites[0]
+        assert ws["@context"] == "https://schema.org"
+        assert ws["inLanguage"] == lang
+        action = ws["potentialAction"]
+        assert action["@type"] == "SearchAction"
+        assert action["target"]["@type"] == "EntryPoint"
+        assert action["target"]["urlTemplate"] == f"{expected_prefix}?q={{search_term_string}}"
+        assert action["query-input"] == "required name=search_term_string"

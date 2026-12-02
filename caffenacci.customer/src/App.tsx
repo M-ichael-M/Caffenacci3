@@ -42,9 +42,12 @@ export default function App() {
   const cafeIdFromUrl = getCafeIdFromPath()
   const previewParams = getPreviewParamsFromPath()
   const listing = window.__LISTING__
+  const urlQuery = new URLSearchParams(window.location.search).get('q')?.trim() ?? ''
   const homeInitial = listing
     ? { query: listing.city, country: listing.country, badges: listing.badge ? [listing.badge] : [] }
-    : undefined
+    : urlQuery
+      ? { query: urlQuery }
+      : undefined
 
   const [view, setView] = useState<View>(() =>
     new URLSearchParams(window.location.search).get('konto') === '1' ? 'account' : 'home')
