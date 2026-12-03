@@ -1,13 +1,16 @@
 """Maile do klientów: potwierdzenia, zmiany statusu i przypomnienia (zamówienia + rezerwacje).
 
 Funkcje budujące (order_*, reservation_*) odczytują ORM, więc wołaj je póki sesja żyje.
-Zwracają gotowy `Mail`, który można bezpiecznie przekazać do BackgroundTasks (`send`)."""
+Zwracają gotowy `Mail`, który można bezpiecznie przekazać do BackgroundTasks (`send`).
+Wygląd żyje w app/core/email_layout.py."""
 from __future__ import annotations
 
 from dataclasses import dataclass
-from html import escape
+from urllib.parse import quote
 
+from app.core.config import settings
 from app.core.currency import currency_exponent
+from app.core.email_layout import render_email
 from app.core.emailer import _send_safely
 
 
@@ -39,48 +42,35 @@ def _addr(cafe) -> str:
     return f"{cafe.street} {cafe.building_number}, {cafe.postal_code} {cafe.city}"
 
 
+def _maps_url(cafe) -> str:
+    return "https://www.google.com/maps/search/?api=1&query=" + quote(f"{cafe.cafe_name}, {_addr(cafe)}")
+
+
+def _cafe_cta(cafe) -> tuple[str, str] | None:
+    if not getattr(cafe, "slug", None):
+        return None
+    return ("Zobacz kawiarnię", f"{settings.PUBLIC_SITE_URL.rstrip('/')}/kawiarnia/{quote(cafe.slug, safe='')}")
+
+
 def _val(x) -> str:
     return str(getattr(x, "value", x))
 
 
 _TABLE_TYPES = {"standard": "Zwykły stolik", "communal": "Stół komunalny", "special": "Stolik specjalny"}
 
+_FOOTER = ["Godziny podano w czasie lokalnym kawiarni."]
 
-def _render(to: str, subject: str, heading: str, paragraphs: list[str],
-            details: list[tuple[str, str]] = (), items: list[str] = (),
-            total: str | None = None, note: str | None = None) -> Mail:
-    footer = "Godziny podano w czasie lokalnym kawiarni."
 
-    lines = ["Cześć!", "", *paragraphs, ""]
-    lines += [f"{l}: {v}" for l, v in details]
-    if items:
-        lines += ["", "Pozycje:", *[f"  • {i}" for i in items]]
-    if total:
-        lines.append(f"Razem: {total}")
-    if note:
-        lines += ["", note]
-    lines += ["", footer, "", "Pozdrawiamy,", "Zespół Caffenacci"]
-
-    rows = "".join(
-        f'<tr><td style="padding:4px 14px 4px 0;color:#6b5d50;vertical-align:top">{escape(l)}</td>'
-        f'<td style="padding:4px 0"><strong>{escape(v)}</strong></td></tr>' for l, v in details
+def _render(to: str, subject: str, heading: str, paragraphs: list[str], cafe,
+            details: list[tuple] = (), items: list[tuple] = (), total: str | None = None,
+            note: str | None = None, *, tone: str = "info", badge: str | None = None,
+            preheader: str = "") -> Mail:
+    text, html = render_email(
+        heading=heading, paragraphs=paragraphs, lang="pl", tone=tone, badge=badge,
+        eyebrow=cafe.cafe_name, preheader=preheader or heading, details=details, items=items,
+        total=total, note=note, cta=_cafe_cta(cafe), footer=_FOOTER, title=subject,
     )
-    items_html = ""
-    if items:
-        items_html = ('<ul style="padding-left:18px;margin:12px 0">'
-                      + "".join(f"<li>{escape(i)}</li>" for i in items) + "</ul>")
-    total_html = f'<p style="font-size:16px"><strong>Razem: {escape(total)}</strong></p>' if total else ""
-    note_html = (f'<p style="background:#f7f4ee;border-radius:6px;padding:10px 12px">{escape(note)}</p>'
-                 if note else "")
-    html = (
-        '<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;color:#2b2118">'
-        f'<h2 style="margin:0 0 12px">{escape(heading)}</h2>'
-        + "".join(f"<p>{escape(p)}</p>" for p in paragraphs)
-        + f'<table style="border-collapse:collapse;margin:12px 0">{rows}</table>'
-        + items_html + total_html + note_html
-        + f'<p style="color:#6b5d50;font-size:12px;margin-top:24px">{escape(footer)}<br>Zespół Caffenacci</p></div>'
-    )
-    return Mail(to, subject, "\n".join(lines), html)
+    return Mail(to, subject, text, html)
 
 
 # ══════════════════════════════════════════════════════════════════════════
@@ -90,32 +80,36 @@ def _render(to: str, subject: str, heading: str, paragraphs: list[str],
 def _order_parts(order, cafe):
     details = [
         ("Kawiarnia", cafe.cafe_name),
-        ("Adres", _addr(cafe)),
+        ("Adres", _addr(cafe), _maps_url(cafe)),
         ("Odbiór", f"{_date(order.date)} o {order.start_time}"),
     ]
-    items = [f"{i.quantity}× {i.name} — {_money(i.price * i.quantity, order.currency)}" for i in order.items]
+    items = [(i.quantity, i.name, _money(i.price * i.quantity, order.currency)) for i in order.items]
     return details, items, _money(order.total_value, order.currency)
 
 
 def order_pending(order, cafe, to: str) -> Mail:
     details, items, total = _order_parts(order, cafe)
     return _render(
-        to, f"Zamówienie przyjęte – {cafe.cafe_name}", "Twoje zamówienie oczekuje na realizację",
+        to, f"Zamówienie przyjęte – {cafe.cafe_name}", "Zamówienie czeka na realizację",
         ["Dziękujemy! Zamówienie zostało złożone i oczekuje na realizację przez kawiarnię. "
          "Płatność nastąpi na miejscu, przy odbiorze."],
-        details, items, total,
+        cafe, details, items, total,
         note="Zamówienie możesz anulować na swoim koncie najpóźniej 30 minut przed godziną odbioru.",
+        tone="pending", badge="Oczekuje na realizację",
+        preheader=f"Odbiór {_date(order.date)} o {order.start_time} · {total}",
     )
 
 
 def order_completed(order, cafe, to: str, points: int | None = None) -> Mail:
     details, items, total = _order_parts(order, cafe)
     paragraphs = ["Twoje zamówienie zostało zrealizowane. Dziękujemy i zapraszamy ponownie!"]
+    note = None
     if points and points > 0:
-        paragraphs.append(f"Za to zamówienie naliczyliśmy Ci automatycznie {points} pkt. "
-                          "w programie lojalnościowym kawiarni.")
-    return _render(to, f"Zamówienie zrealizowane – {cafe.cafe_name}", "Zamówienie zrealizowane",
-                   paragraphs, details, items, total)
+        note = f"Za to zamówienie naliczyliśmy Ci automatycznie {points} pkt w programie lojalnościowym kawiarni."
+    return _render(to, f"Zamówienie zrealizowane – {cafe.cafe_name}", "Smacznego!", paragraphs, cafe,
+                   details, items, total, note,
+                   tone="success", badge="Zrealizowane",
+                   preheader="Twoje zamówienie zostało zrealizowane. Dziękujemy!")
 
 
 _ORDER_CANCEL = {
@@ -127,8 +121,10 @@ _ORDER_CANCEL = {
 
 def order_cancelled(order, cafe, to: str, by: str) -> Mail:
     details, items, total = _order_parts(order, cafe)
+    msg = _ORDER_CANCEL.get(by, _ORDER_CANCEL["owner"])
     return _render(to, f"Zamówienie anulowane – {cafe.cafe_name}", "Zamówienie zostało anulowane",
-                   [_ORDER_CANCEL.get(by, _ORDER_CANCEL["owner"])], details, items, total)
+                   [msg], cafe, details, items, total,
+                   tone="danger", badge="Anulowane", preheader=msg)
 
 
 def order_reminder(order, cafe, to: str) -> Mail:
@@ -137,7 +133,9 @@ def order_reminder(order, cafe, to: str) -> Mail:
         to, f"Przypomnienie o odbiorze zamówienia – {cafe.cafe_name}",
         "Twoje zamówienie czeka na odbiór",
         [f"Przypominamy, że Twoje zamówienie jest do odbioru już o {order.start_time} (za około 15 minut)."],
-        details, items, total,
+        cafe, details, items, total,
+        tone="reminder", badge="Przypomnienie",
+        preheader=f"Odbiór dziś o {order.start_time} – {cafe.cafe_name}",
     )
 
 
@@ -145,10 +143,10 @@ def order_reminder(order, cafe, to: str) -> Mail:
 # REZERWACJE
 # ══════════════════════════════════════════════════════════════════════════
 
-def _res_details(r, cafe, with_status: bool = False) -> list[tuple[str, str]]:
-    d = [
+def _res_details(r, cafe, with_status: bool = False) -> list[tuple]:
+    d: list[tuple] = [
         ("Kawiarnia", cafe.cafe_name),
-        ("Adres", _addr(cafe)),
+        ("Adres", _addr(cafe), _maps_url(cafe)),
         ("Termin", f"{_date(r.date)} o {r.start_time}"),
         ("Liczba gości", str(r.guests)),
     ]
@@ -161,7 +159,7 @@ def _res_details(r, cafe, with_status: bool = False) -> list[tuple[str, str]]:
     if r.comment:
         d.append(("Twój komentarz", r.comment))
     if with_status:
-        d.append(("Status", "Oczekuje na potwierdzenie przez kawiarnię"))
+        d.append(("Status", "Oczekuje na potwierdzenie"))
     return d
 
 
@@ -171,34 +169,41 @@ def _owner_note(r) -> str | None:
 
 def reservation_received(r, cafe, to: str) -> Mail:
     """Zaawansowana (od razu confirmed) albo prosta (pending) — treść zależy od statusu."""
+    when = f"{_date(r.date)} o {r.start_time}"
     if _val(r.status) == "confirmed":
         return _render(
             to, f"Rezerwacja potwierdzona – {cafe.cafe_name}", "Rezerwacja potwierdzona",
             ["Twoja rezerwacja stolika została od razu potwierdzona. Do zobaczenia!"],
-            _res_details(r, cafe),
+            cafe, _res_details(r, cafe),
             note="Rezerwację możesz anulować na swoim koncie najpóźniej 30 minut przed terminem.",
+            tone="success", badge="Potwierdzona", preheader=f"Stolik czeka: {when}",
         )
     return _render(
         to, f"Rezerwacja wysłana – oczekuje na potwierdzenie – {cafe.cafe_name}",
-        "Twoja rezerwacja oczekuje na potwierdzenie",
-        ["Twoja prośba o rezerwację została wysłana do kawiarni. "
+        "Prośba o rezerwację wysłana",
+        ["Twoja prośba o rezerwację trafiła do kawiarni. "
          "Gdy kawiarnia podejmie decyzję, poinformujemy Cię o niej e-mailem."],
-        _res_details(r, cafe, with_status=True),
+        cafe, _res_details(r, cafe, with_status=True),
         note="Rezerwację możesz anulować na swoim koncie najpóźniej 30 minut przed terminem.",
+        tone="pending", badge="Oczekuje na potwierdzenie", preheader=f"Termin: {when}",
     )
 
 
 def reservation_confirmed(r, cafe, to: str) -> Mail:
     return _render(to, f"Rezerwacja potwierdzona – {cafe.cafe_name}", "Rezerwacja potwierdzona",
                    ["Kawiarnia potwierdziła Twoją rezerwację. Do zobaczenia!"],
-                   _res_details(r, cafe), note=_owner_note(r))
+                   cafe, _res_details(r, cafe), note=_owner_note(r),
+                   tone="success", badge="Potwierdzona",
+                   preheader=f"Stolik czeka: {_date(r.date)} o {r.start_time}")
 
 
 def reservation_declined(r, cafe, to: str) -> Mail:
     return _render(to, f"Rezerwacja odrzucona – {cafe.cafe_name}", "Rezerwacja została odrzucona",
                    ["Niestety kawiarnia nie mogła przyjąć Twojej rezerwacji w tym terminie. "
                     "Zapraszamy do wyboru innego terminu."],
-                   _res_details(r, cafe), note=_owner_note(r))
+                   cafe, _res_details(r, cafe), note=_owner_note(r),
+                   tone="danger", badge="Odrzucona",
+                   preheader="Kawiarnia nie mogła przyjąć rezerwacji w tym terminie.")
 
 
 _RES_CANCEL = {
@@ -209,13 +214,16 @@ _RES_CANCEL = {
 
 
 def reservation_cancelled(r, cafe, to: str, by: str) -> Mail:
+    msg = _RES_CANCEL.get(by, _RES_CANCEL["owner"])
     return _render(to, f"Rezerwacja anulowana – {cafe.cafe_name}", "Rezerwacja została anulowana",
-                   [_RES_CANCEL.get(by, _RES_CANCEL["owner"])],
-                   _res_details(r, cafe), note=_owner_note(r) if by != "client" else None)
+                   [msg], cafe, _res_details(r, cafe), note=_owner_note(r) if by != "client" else None,
+                   tone="danger", badge="Anulowana", preheader=msg)
 
 
 def reservation_reminder(r, cafe, to: str) -> Mail:
     return _render(to, f"Przypomnienie o rezerwacji – {cafe.cafe_name}, {r.start_time}",
-                   "Przypomnienie o rezerwacji",
+                   "Za chwilę Twoja rezerwacja",
                    [f"Przypominamy o Twojej rezerwacji stolika dziś o {r.start_time} — odbędzie się już wkrótce."],
-                   _res_details(r, cafe))
+                   cafe, _res_details(r, cafe),
+                   tone="reminder", badge="Przypomnienie",
+                   preheader=f"Rezerwacja dziś o {r.start_time} – {cafe.cafe_name}")

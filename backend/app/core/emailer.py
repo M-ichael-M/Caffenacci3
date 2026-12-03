@@ -8,6 +8,7 @@ from typing import Protocol
 
 from app.core.billing_prices import _POLAND, _norm
 from app.core.config import settings
+from app.core.email_layout import render_email
 
 log = logging.getLogger(__name__)
 
@@ -39,51 +40,6 @@ def get_email_provider() -> EmailProvider:
     return SmtpEmailProvider() if settings.EMAIL_BACKEND == "smtp" else ConsoleEmailProvider()
 
 
-_INVITE_TXT = {
-    "pl": {
-        "subject": "Zaproszenie do aplikacji Caffenacci Business — {cafe}",
-        "body": (
-            "Cześć!\n\n"
-            "Zostałeś/aś zaproszony/a do aplikacji Caffenacci Business dla kawiarni „{cafe}”.\n\n"
-            "1. Pobierz aplikację: {url}\n"
-            "2. Twój osobisty kod logowania: {code}\n"
-            "   (kod jest ważny {ttl} minut od otrzymania tej wiadomości — poproś właściciela "
-            "o nowe zaproszenie, jeśli zdąży wygasnąć)\n"
-            "3. Poproś właściciela kawiarni o stały kod kawiarni — będzie potrzebny przy "
-            "pierwszym logowaniu.\n\n"
-            "Do zobaczenia!"
-        ),
-    },
-    "en": {
-        "subject": "Invitation to the Caffenacci Business app — {cafe}",
-        "body": (
-            "Hi!\n\n"
-            "You have been invited to the Caffenacci Business app for the café \"{cafe}\".\n\n"
-            "1. Download the app: {url}\n"
-            "2. Your personal login code: {code}\n"
-            "   (the code is valid for {ttl} minutes after you receive this message — ask the "
-            "owner for a new invitation if it has expired)\n"
-            "3. Ask the café owner for the permanent café code — you will need it the first "
-            "time you log in.\n\n"
-            "See you soon!"
-        ),
-    },
-}
-
-
-def send_employee_invite_email(to_email: str, cafe_name: str, invite_code: str,
-                               lang: str = "pl", ttl_minutes: int = 30) -> None:
-    x = _INVITE_TXT.get(lang) or _INVITE_TXT["en"]
-    subject = x["subject"].format(cafe=cafe_name)
-    body = x["body"].format(
-        cafe=cafe_name, url=settings.PLAY_STORE_URL or "", code=invite_code, ttl=ttl_minutes,
-    )
-    try:
-        get_email_provider().send(to_email, subject, body)
-    except Exception:
-        log.exception("Employee invitation email failed for %s", to_email)
-
-
 def _send_safely(to_email: str, subject: str, text: str, html: str | None = None) -> None:
     try:
         get_email_provider().send(to_email, subject, text, html)
@@ -103,30 +59,95 @@ def email_lang_for_phone(phone: str | None) -> str:
     return "pl" if (phone or "").strip().startswith("+48") else "en"
 
 
+# ── Zaproszenie pracownika ──────────────────────────────────────────────────
+
+_INVITE_TXT = {
+    "pl": {
+        "subject": "Zaproszenie do aplikacji Caffenacci Business — {cafe}",
+        "heading": "Dołącz do zespołu {cafe}",
+        "eyebrow": "Zaproszenie do aplikacji pracowniczej",
+        "intro": "Zostałeś/aś zaproszony/a do aplikacji Caffenacci Business. Dzięki niej obsłużysz "
+                 "zamówienia, rezerwacje i program lojalnościowy kawiarni „{cafe}”.",
+        "steps": [
+            "Pobierz aplikację Caffenacci Business.",
+            "Przy pierwszym logowaniu wpisz swój osobisty kod z tej wiadomości.",
+            "Poproś właściciela kawiarni o stały kod kawiarni — będzie potrzebny razem z Twoim kodem.",
+        ],
+        "code_label": "Twój kod logowania",
+        "note": "Kod jest ważny {ttl} minut od otrzymania tej wiadomości. Jeśli wygaśnie, poproś właściciela o nowe zaproszenie.",
+        "cta": "Pobierz aplikację",
+        "preheader": "Twój kod logowania do aplikacji Caffenacci Business",
+    },
+    "en": {
+        "subject": "Invitation to the Caffenacci Business app — {cafe}",
+        "heading": "Join the {cafe} team",
+        "eyebrow": "Staff app invitation",
+        "intro": "You have been invited to the Caffenacci Business app. Use it to handle orders, "
+                 "reservations and the loyalty programme of the café \"{cafe}\".",
+        "steps": [
+            "Download the Caffenacci Business app.",
+            "Enter your personal code from this message the first time you log in.",
+            "Ask the café owner for the permanent café code — you will need it along with your code.",
+        ],
+        "code_label": "Your login code",
+        "note": "The code is valid for {ttl} minutes after you receive this message. If it expires, ask the owner for a new invitation.",
+        "cta": "Download the app",
+        "preheader": "Your login code for the Caffenacci Business app",
+    },
+}
+
+
+def send_employee_invite_email(to_email: str, cafe_name: str, invite_code: str,
+                               lang: str = "pl", ttl_minutes: int = 30) -> None:
+    x = _INVITE_TXT.get(lang) or _INVITE_TXT["en"]
+    lang = lang if lang in _INVITE_TXT else "en"
+    subject = x["subject"].format(cafe=cafe_name)
+    text, html = render_email(
+        heading=x["heading"].format(cafe=cafe_name),
+        paragraphs=[x["intro"].format(cafe=cafe_name)],
+        lang=lang, tone="info", eyebrow=x["eyebrow"], preheader=x["preheader"],
+        code=invite_code, code_label=x["code_label"], steps=x["steps"],
+        note=x["note"].format(ttl=ttl_minutes),
+        cta=(x["cta"], settings.PLAY_STORE_URL) if settings.PLAY_STORE_URL else None,
+        title=subject,
+    )
+    try:
+        get_email_provider().send(to_email, subject, text, html)
+    except Exception:
+        log.exception("Employee invitation email failed for %s", to_email)
+
+
+# ── Kod weryfikacyjny i reset hasła ─────────────────────────────────────────
+
 _TXT = {
     "pl": {
         "ttl": "Kod jest ważny {ttl} minut. Jeśli to nie Ty, zignoruj tę wiadomość.",
-        "hello": "Cześć!",
+        "security": "Nigdy nikomu nie podawaj tego kodu — pracownicy Caffenacci nigdy o niego nie poproszą.",
+        "code_label": "Twój kod",
         "verify_subject": "Kod weryfikacyjny {app}: {code}",
-        "verify_title": "Potwierdź adres e-mail",
-        "verify_intro": "Aby dokończyć zakładanie konta w {app}, wpisz poniższy kod.",
-        "code_label": "Kod",
+        "verify_title": "Potwierdź swój adres e-mail",
+        "verify_intro": "Cieszymy się, że jesteś z nami! Aby dokończyć zakładanie konta w {app}, wpisz poniższy kod.",
+        "verify_pre": "Twój kod weryfikacyjny: {code}",
         "reset_subject": "Reset hasła Caffenacci: {code}",
-        "reset_title": "Reset hasła",
-        "reset_intro": "Otrzymaliśmy prośbę o zresetowanie hasła. Wpisz poniższy kod w aplikacji.",
-        "reset_ttl": "Kod jest ważny {ttl} minut. Jeśli to nie Ty, zignoruj tę wiadomość "
-                     "— Twoje hasło pozostanie bez zmian.",
+        "reset_title": "Zresetuj hasło",
+        "reset_intro": "Otrzymaliśmy prośbę o zresetowanie hasła do Twojego konta. Wpisz poniższy kod w aplikacji, "
+                       "a potem ustaw nowe hasło.",
+        "reset_pre": "Twój kod do resetu hasła: {code}",
+        "reset_ttl": "Kod jest ważny {ttl} minut. Jeśli to nie Ty, zignoruj tę wiadomość — Twoje hasło pozostanie bez zmian.",
     },
     "en": {
         "ttl": "The code is valid for {ttl} minutes. If this wasn't you, please ignore this message.",
-        "hello": "Hi!",
+        "security": "Never share this code with anyone — Caffenacci staff will never ask for it.",
+        "code_label": "Your code",
         "verify_subject": "{app} verification code: {code}",
         "verify_title": "Confirm your email address",
-        "verify_intro": "To finish creating your {app} account, enter the code below.",
-        "code_label": "Code",
+        "verify_intro": "Great to have you with us! To finish creating your {app} account, enter the code below.",
+        "verify_pre": "Your verification code: {code}",
         "reset_subject": "Caffenacci password reset: {code}",
-        "reset_title": "Password reset",
-        "reset_intro": "We received a request to reset your password. Enter the code below in the app.",
+        "reset_title": "Reset your password",
+        "reset_intro": "We received a request to reset the password for your account. Enter the code below in the app, "
+                       "then choose a new password.",
+        "reset_pre": "Your password reset code: {code}",
         "reset_ttl": "The code is valid for {ttl} minutes. If this wasn't you, please ignore this message "
                      "— your password will stay unchanged.",
     },
@@ -137,29 +158,29 @@ def _t(lang: str) -> dict:
     return _TXT.get(lang) or _TXT["en"]
 
 
-def _code_html(title: str, intro: str, code: str, footer: str) -> str:
-    return (
-        '<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;color:#2b2118">'
-        f'<h2 style="margin:0 0 12px">{title}</h2><p>{intro}</p>'
-        f'<p style="font-size:32px;letter-spacing:8px;font-weight:bold;margin:24px 0">{code}</p>'
-        f'<p style="color:#6b5d50;font-size:13px">{footer}</p></div>'
-    )
-
-
 def send_verification_code_email(to_email: str, code: str, audience: str, ttl_minutes: int,
                                  lang: str = "pl") -> None:
     x = _t(lang)
+    lang = lang if lang in _TXT else "en"
     app_name = "Caffenacci Business" if audience == "company" else "Caffenacci"
-    intro = x["verify_intro"].format(app=app_name)
-    footer = x["ttl"].format(ttl=ttl_minutes)
-    text = f"{x['hello']}\n\n{intro}\n\n{x['code_label']}: {code}\n\n{footer}"
-    _send_safely(to_email, x["verify_subject"].format(app=app_name, code=code), text,
-                 _code_html(x["verify_title"], intro, code, footer))
+    subject = x["verify_subject"].format(app=app_name, code=code)
+    text, html = render_email(
+        heading=x["verify_title"], paragraphs=[x["verify_intro"].format(app=app_name)],
+        lang=lang, tone="info", preheader=x["verify_pre"].format(code=code),
+        code=code, code_label=x["code_label"],
+        note=f'{x["ttl"].format(ttl=ttl_minutes)}\n{x["security"]}', title=subject,
+    )
+    _send_safely(to_email, subject, text, html)
 
 
 def send_password_reset_email(to_email: str, code: str, ttl_minutes: int, lang: str = "pl") -> None:
     x = _t(lang)
-    footer = x["reset_ttl"].format(ttl=ttl_minutes)
-    text = f"{x['hello']}\n\n{x['reset_intro']}\n\n{x['code_label']}: {code}\n\n{footer}"
-    _send_safely(to_email, x["reset_subject"].format(code=code), text,
-                 _code_html(x["reset_title"], x["reset_intro"], code, footer))
+    lang = lang if lang in _TXT else "en"
+    subject = x["reset_subject"].format(code=code)
+    text, html = render_email(
+        heading=x["reset_title"], paragraphs=[x["reset_intro"]],
+        lang=lang, tone="info", preheader=x["reset_pre"].format(code=code),
+        code=code, code_label=x["code_label"],
+        note=f'{x["reset_ttl"].format(ttl=ttl_minutes)}\n{x["security"]}', title=subject,
+    )
+    _send_safely(to_email, subject, text, html)
