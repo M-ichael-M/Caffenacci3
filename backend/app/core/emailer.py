@@ -39,15 +39,49 @@ def get_email_provider() -> EmailProvider:
     return SmtpEmailProvider() if settings.EMAIL_BACKEND == "smtp" else ConsoleEmailProvider()
 
 
-def send_employee_invite_email(to_email: str, cafe_name: str, invite_code: str) -> None:
-    subject = f"Zaproszenie do aplikacji Caffenacci Business — {cafe_name}"
-    play_url = settings.PLAY_STORE_URL or ""
-    body = (f"Cześć!\n\nZostałeś/aś zaproszony/a do aplikacji Caffenacci Business dla kawiarni „{cafe_name}”.\n\n"
-            f"1. Pobierz aplikację: {play_url}\n2. Twój osobisty kod logowania: {invite_code}\n"
-            "   (kod jest ważny 30 minut od otrzymania tej wiadomości — poproś właściciela o nowe zaproszenie, jeśli zdąży wygasnąć)\n"
-            "3. Poproś właściciela kawiarni o stały kod kawiarni — będzie potrzebny przy pierwszym logowaniu.\n\nDo zobaczenia!")
-    try: get_email_provider().send(to_email, subject, body)
-    except Exception: log.exception("Employee invitation email failed for %s", to_email)
+_INVITE_TXT = {
+    "pl": {
+        "subject": "Zaproszenie do aplikacji Caffenacci Business — {cafe}",
+        "body": (
+            "Cześć!\n\n"
+            "Zostałeś/aś zaproszony/a do aplikacji Caffenacci Business dla kawiarni „{cafe}”.\n\n"
+            "1. Pobierz aplikację: {url}\n"
+            "2. Twój osobisty kod logowania: {code}\n"
+            "   (kod jest ważny {ttl} minut od otrzymania tej wiadomości — poproś właściciela "
+            "o nowe zaproszenie, jeśli zdąży wygasnąć)\n"
+            "3. Poproś właściciela kawiarni o stały kod kawiarni — będzie potrzebny przy "
+            "pierwszym logowaniu.\n\n"
+            "Do zobaczenia!"
+        ),
+    },
+    "en": {
+        "subject": "Invitation to the Caffenacci Business app — {cafe}",
+        "body": (
+            "Hi!\n\n"
+            "You have been invited to the Caffenacci Business app for the café \"{cafe}\".\n\n"
+            "1. Download the app: {url}\n"
+            "2. Your personal login code: {code}\n"
+            "   (the code is valid for {ttl} minutes after you receive this message — ask the "
+            "owner for a new invitation if it has expired)\n"
+            "3. Ask the café owner for the permanent café code — you will need it the first "
+            "time you log in.\n\n"
+            "See you soon!"
+        ),
+    },
+}
+
+
+def send_employee_invite_email(to_email: str, cafe_name: str, invite_code: str,
+                               lang: str = "pl", ttl_minutes: int = 30) -> None:
+    x = _INVITE_TXT.get(lang) or _INVITE_TXT["en"]
+    subject = x["subject"].format(cafe=cafe_name)
+    body = x["body"].format(
+        cafe=cafe_name, url=settings.PLAY_STORE_URL or "", code=invite_code, ttl=ttl_minutes,
+    )
+    try:
+        get_email_provider().send(to_email, subject, body)
+    except Exception:
+        log.exception("Employee invitation email failed for %s", to_email)
 
 
 def _send_safely(to_email: str, subject: str, text: str, html: str | None = None) -> None:

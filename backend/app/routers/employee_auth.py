@@ -14,7 +14,7 @@ from app.core.cafe_time import cafe_tz_name
 from app.core.currency import cafe_currency
 from app.core.security import create_access_token, decode_access_token
 from app.core.time import utcnow
-from app.core.emailer import send_employee_invite_email
+from app.core.emailer import send_employee_invite_email, email_lang_for_country
 from app.models.cafe import Cafe
 from app.models.cafe_profile import CafeProfile, ProfileEmployee
 from app.models.order import OrderSettings
@@ -91,7 +91,12 @@ def invite_employee(
     employee.invited_at = utcnow()
     db.commit()
 
-    background_tasks.add_task(send_employee_invite_email, employee.email, current_cafe.cafe_name, employee.invite_code)
+    background_tasks.add_task(
+        send_employee_invite_email,
+        employee.email, current_cafe.cafe_name, employee.invite_code,
+        email_lang_for_country(current_cafe.country),
+        INVITE_CODE_TTL_MINUTES,
+    )
     return InviteSentOut()
 
 
