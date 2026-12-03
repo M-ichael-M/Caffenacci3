@@ -3,12 +3,13 @@ from __future__ import annotations
 import random
 import string
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 
+from app.core.country_languages import country_from_phone, country_from_request, remember_country
 from app.core.database import get_db
 from app.core.security import create_access_token, decode_access_token, hash_password, verify_password
 from app.core import email_challenges as ec
@@ -66,7 +67,9 @@ def get_current_client(
 
 
 @router.post("/refresh", response_model=ClientTokenOut, summary="Odnów token klienta")
-def refresh(current_client: Client = Depends(get_current_client)):
+def refresh(request: Request, current_client: Client = Depends(get_current_client),
+            db: Session = Depends(get_db)):
+    remember_country(current_client, request, db)
     token = create_access_token(
         data={"sub": current_client.id, "email": current_client.email, "role": "client"}
     )
@@ -147,7 +150,7 @@ def register_resend(payload: EmailIn, background_tasks: BackgroundTasks, db: Ses
 
 @router.post("/register/verify", response_model=ClientRegisterOut, status_code=status.HTTP_201_CREATED,
              summary="Rejestracja klienta — krok 2: potwierdź kod i załóż konto")
-def register_verify(payload: VerifyEmailIn, db: Session = Depends(get_db)):
+def register_verify(payload: VerifyEmailIn, request: Request, db: Session = Depends(get_db)):
     row = ec.check(db, ec.REGISTER_CLIENT, payload.email, payload.code)
     data = ec.load_payload(row)
 
@@ -166,6 +169,7 @@ def register_verify(payload: VerifyEmailIn, db: Session = Depends(get_db)):
         password_hash=data["password_hash"],
         accepted_terms=data["accept_terms"], accepted_privacy=data["accept_privacy"],
         loyalty_code=_generate_loyalty_code(db),
+        country_code=country_from_request(request) or country_from_phone(data["phone"]),
     )
     db.add(client)
     db.delete(row)
@@ -188,7 +192,7 @@ def register_verify(payload: VerifyEmailIn, db: Session = Depends(get_db)):
     response_model=ClientTokenOut,
     summary="Logowanie użytkownika",
 )
-def login(payload: ClientLoginIn, db: Session = Depends(get_db)):
+def login(payload: ClientLoginIn, request: Request, db: Session = Depends(get_db)):
     client = db.query(Client).filter(func.lower(Client.email) == payload.email.lower()).first()
 
     if not client or not verify_password(payload.password, client.password_hash):
@@ -198,6 +202,7 @@ def login(payload: ClientLoginIn, db: Session = Depends(get_db)):
             headers={"WWW-Authenticate": "Bearer"},
         )
 
+    remember_country(client, request, db)
     token = create_access_token(data={"sub": client.id, "email": client.email, "role": "client"})
 
     return ClientTokenOut(

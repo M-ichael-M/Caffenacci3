@@ -7,10 +7,12 @@ bez zewnętrznych obrazków i czcionek — nic nie może się "nie załadować".
 """
 from __future__ import annotations
 
+import re
 from html import escape
 from typing import Sequence
 
 from app.core.config import settings
+from app.core.email_branding import Branding
 
 # ── Paleta (spójna z motywem espresso-gold na stronach kawiarni) ────────────
 BG = "#f1ece4"
@@ -82,10 +84,17 @@ def render_email(
     note: str | None = None,
     cta: tuple[str, str] | None = None,     # (tekst, url)
     footer: Sequence[str] = (),
+    l10n: dict | None = None,
+    direction: str = "ltr",
+    branding: Branding | None = None,
     title: str | None = None,
 ) -> tuple[str, str]:
     """Zwraca (text, html)."""
-    l10n = _L10N.get(lang) or _L10N["en"]
+    l10n = l10n or _L10N.get(lang) or _L10N["en"]
+    b = branding or Branding()
+    BG, CARD, ESPRESSO, COFFEE = b.bg, b.card, b.espresso, b.coffee
+    GOLD, PARCHMENT, BORDER, MUTED = b.gold, b.parchment, b.border, b.muted
+    SANS, SERIF = b.sans, b.heading
     tone_bg, tone_fg = TONES.get(tone, TONES["info"])
     cta = (cta[0], _safe_url(cta[1])) if cta and _safe_url(cta[1]) else None
     site = _safe_url(settings.PUBLIC_SITE_URL) or ""
@@ -229,7 +238,7 @@ def render_email(
     )
 
     html = (
-        '<!doctype html><html lang="' + lang + '"><head><meta charset="utf-8">'
+        '<!doctype html><html lang="' + lang + '" dir="' + direction + '"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
         '<meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light">'
         f'<title>{escape(title or heading)}</title></head>'
@@ -253,4 +262,6 @@ def render_email(
         f'{escape(l10n["auto"])}<br>© Caffenacci</td></tr>'
         f'</table></td></tr></table></body></html>'
     )
+    radii = {"18": b.r_card, "12": b.r_box, "10": b.r_btn}
+    html = re.sub(r"border-radius:(18|12|10)px", lambda m: f"border-radius:{radii[m.group(1)]}px", html)
     return text, html

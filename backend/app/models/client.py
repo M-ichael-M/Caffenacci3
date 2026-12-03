@@ -36,3 +36,6 @@ class Client(Base):
     loyalty_code = Column(String(8), nullable=False, unique=True, index=True)
 
     created_at = Column(DateTime, nullable=False, default=utcnow)
+
+    # ISO 3166-1 alpha-2, ustawiany z CF-IPCountry (rejestracja/logowanie); steruje językiem maili.
+    country_code = Column(String(2), nullable=True)
