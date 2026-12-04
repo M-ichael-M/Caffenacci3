@@ -235,5 +235,18 @@ def list_my_reviews(
          .order_by(Review.created_at.desc(), Review.id.desc()))
     rows = q.offset(offset).limit(limit + 1).all()
     has_more, rows = len(rows) > limit, rows[:limit]
-    # …reszta bez zmian…
+    cafe_ids = {review.cafe_id for review in rows}
+    cafes = (
+        {cafe.id: cafe for cafe in db.query(Cafe).filter(Cafe.id.in_(cafe_ids)).all()}
+        if cafe_ids else {}
+    )
+    result = [
+        ClientReviewOut(
+            **ReviewOut.model_validate(review).model_dump(),
+            cafe_id=review.cafe_id,
+            cafe_name=(cafes[review.cafe_id].cafe_name
+                       if review.cafe_id in cafes else "Nieznana kawiarnia"),
+        )
+        for review in rows
+    ]
     return ClientReviewListOut(reviews=result, has_more=has_more)
