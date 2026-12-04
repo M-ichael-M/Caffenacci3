@@ -37,6 +37,8 @@ class CafeSearchResultOut(BaseModel):
 class CafeSearchListOut(BaseModel):
     results: List[CafeSearchResultOut]
     count: int
+    total: int = 0
+    has_more: bool = False
 
 
 class CafeSearchMetaOut(BaseModel):
