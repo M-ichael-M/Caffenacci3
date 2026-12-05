@@ -18,8 +18,11 @@ type View = 'landing' | 'login' | 'register' | 'reset' | 'dashboard'
 
 export type { AuthState } from './authStorage'
 
-// Landing: "/" (PL) i "/en" (EN). Logowanie i rejestracja: "#logowanie" / "#rejestracja".
-function viewFromHash(): View {
+// Landing: "/" (PL) i "/en" (EN). Auth ma własne URL-e, stare hashe pozostają obsługiwane.
+function viewFromLocation(): View {
+  const path = window.location.pathname.replace(/\/+$/, '')
+  if (path === '/logowanie') return window.location.hash === '#reset-hasla' ? 'reset' : 'login'
+  if (path === '/rejestracja') return 'register'
   const h = window.location.hash
   return h === '#rejestracja' ? 'register'
     : h === '#logowanie' ? 'login'
@@ -27,12 +30,13 @@ function viewFromHash(): View {
     : 'landing'
 }
 const landingLang = () => (window.location.pathname.replace(/\/+$/, '') === '/en' ? 'en' : 'pl')
-const setHash = (h: string) => history.replaceState(null, '', window.location.pathname + h)
+const authPath = (v: 'login' | 'register' | 'reset') =>
+  `${v === 'register' ? '/rejestracja' : '/logowanie'}${v === 'reset' ? '#reset-hasla' : ''}`
 
 export default function App() {
   const { t } = useI18n()
   const [auth, setAuth] = useState<AuthState | null>(loadAuth)
-  const [view, setView] = useState<View>(() => (loadAuth() ? 'dashboard' : viewFromHash()))
+  const [view, setView] = useState<View>(() => (loadAuth() ? 'dashboard' : viewFromLocation()))
   const [profile, setProfile] = useState<Record<string, unknown> | null>(null)
   const [loadingProfile, setLoadingProfile] = useState(false)
   const [registerSuccess, setRegisterSuccess] = useState(false)
@@ -40,9 +44,25 @@ export default function App() {
   const [sessionExpired, setSessionExpired] = useState(false)
 
   function goTo(v: 'landing' | 'login' | 'register' | 'reset') {
-    setHash(v === 'login' ? '#logowanie' : v === 'register' ? '#rejestracja' : v === 'reset' ? '#reset-hasla' : '')
+    const url = v === 'landing' ? (landingLang() === 'en' ? '/en' : '/') : authPath(v)
+    history.pushState(null, '', url)
     setView(v)
   }
+
+  useEffect(() => {
+    const robots = document.head.querySelector<HTMLMetaElement>('meta[name="robots"]')
+    if (view === 'login' || view === 'register' || view === 'reset') {
+      if (robots) robots.content = 'noindex, nofollow'
+      document.title = view === 'register' ? 'Rejestracja – Caffenacci Business' : 'Logowanie – Caffenacci Business'
+      let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]')
+      if (!canonical) {
+        canonical = document.createElement('link')
+        canonical.rel = 'canonical'
+        document.head.appendChild(canonical)
+      }
+      canonical.href = `${window.location.origin}${window.location.pathname}`
+    }
+  }, [view])
 
   useEffect(() => {
     const onExpired = () => {
@@ -55,11 +75,15 @@ export default function App() {
     return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired)
   }, [])
 
-  // Linki z landingu (#rejestracja / #logowanie) i przyciski wstecz/dalej
+  // Stare linki z hashami oraz przyciski wstecz/dalej.
   useEffect(() => {
-    const onHash = () => { if (!loadAuth()) setView(viewFromHash()) }
-    window.addEventListener('hashchange', onHash)
-    return () => window.removeEventListener('hashchange', onHash)
+    const onLocation = () => { if (!loadAuth()) setView(viewFromLocation()) }
+    window.addEventListener('hashchange', onLocation)
+    window.addEventListener('popstate', onLocation)
+    return () => {
+      window.removeEventListener('hashchange', onLocation)
+      window.removeEventListener('popstate', onLocation)
+    }
   }, [])
 
   // Odtworzenie sesji
@@ -99,7 +123,7 @@ export default function App() {
     saveAuth(state)
     setSessionExpired(false)
     setAuth(state)
-    setHash('')
+    history.replaceState(null, '', landingLang() === 'en' ? '/en' : '/')
     setView('dashboard')
     fetchProfile(data.access_token)
   }

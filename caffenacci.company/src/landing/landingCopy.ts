@@ -28,15 +28,15 @@ export interface LandingCopy {
 
 const pl: LandingCopy = {
   meta: {
-    title: 'Strona internetowa dla kawiarni – menu, zamówienia | Caffenacci',
-    description: 'Gotowa strona kawiarni zoptymalizowana pod Google: menu, rezerwacje, zamówienia online i program lojalnościowy. Bez znajomości IT. 20 zł/mies.',
+    title: 'Caffenacci Business – strona internetowa dla kawiarni',
+    description: 'Caffenacci Business – gotowa strona kawiarni zoptymalizowana pod Google: menu, rezerwacje, zamówienia online i program lojalnościowy. Bez znajomości IT. 20 zł/mies.',
     ogLocale: 'pl_PL',
   },
   nav: { features: 'Funkcje', pricing: 'Cennik', faq: 'FAQ', login: 'Zaloguj się', register: 'Załóż profil', customer: 'Szukasz kawiarni?' },
   hero: {
     eyebrow: 'Dla właścicieli kawiarni',
-    h1: 'Profesjonalna strona internetowa Twojej kawiarni – gotowa w kilkanaście minut',
-    lead: 'Menu, godziny otwarcia, rezerwacje, zamówienia online i program lojalnościowy w jednym miejscu. Strona jest przygotowana pod Google tak, jakby była Twoją własną, a zarządzasz nią bez znajomości IT.',
+    h1: 'Caffenacci Business: profesjonalna strona internetowa Twojej kawiarni – gotowa w kilkanaście minut',
+    lead: 'Caffenacci Business to menu, godziny otwarcia, rezerwacje, zamówienia online i program lojalnościowy w jednym miejscu. Strona jest przygotowana pod Google tak, jakby była Twoją własną, a zarządzasz nią bez znajomości IT.',
     cta: 'Załóż profil kawiarni',
     ctaSecondary: 'Mam już konto',
     points: ['Bez programisty i własnego hostingu', 'Zmiany w menu widoczne od razu', 'Wszystkie funkcje za 20 zł miesięcznie'],
@@ -105,6 +105,7 @@ const pl: LandingCopy = {
   faq: {
     title: 'Najczęstsze pytania',
     items: [
+      { q: 'Czym jest Caffenacci Business?', a: 'Caffenacci Business to panel dla właścicieli kawiarni w serwisie Caffenacci. Tworzysz w nim stronę internetową kawiarni z menu, rezerwacjami, zamówieniami online i programem lojalnościowym, a goście znajdą Cię też w wyszukiwarce Caffenacci.' },
       { q: 'Czy muszę znać się na IT?', a: 'Nie. Wszystko robisz w panelu, wypełniając formularze: wpisujesz menu, wybierasz szablon i klikasz „Opublikuj”. Nie ma kodu, serwera ani wtyczek.' },
       { q: 'Ile kosztuje Caffenacci?', a: 'Subskrypcja kosztuje 20 zł, 5 EUR lub 5 USD miesięcznie i obejmuje wszystkie funkcje. Kawiarnie, które zarejestrują się do 28 lutego 2027, mają pierwszy miesiąc za darmo.' },
       { q: 'Czy moja strona będzie widoczna w Google?', a: 'Dajemy techniczne podstawy SEO: gotowy HTML, dane Schema.org, mapę witryny i szybkie obrazy. Pozycja zależy też od konkurencji i treści, więc nie możemy jej zagwarantować.' },
@@ -118,20 +119,20 @@ const pl: LandingCopy = {
     text: 'Rejestracja zajmuje kilka minut. Stronę opublikujesz, gdy będziesz gotowy.',
     cta: 'Załóż profil kawiarni',
   },
-  footer: { tagline: 'Strona internetowa dla kawiarni, bez znajomości IT.', customer: 'Wyszukiwarka kawiarni Caffenacci' },
+  footer: { tagline: 'strona internetowa dla kawiarni, bez znajomości IT.', customer: 'Wyszukiwarka kawiarni Caffenacci' },
 }
 
 const en: LandingCopy = {
   meta: {
-    title: 'Café Website Builder – Menu, Orders & Bookings | Caffenacci',
-    description: 'A ready-made, Google-optimised website for your café: menu, table bookings, online orders and loyalty. No IT skills needed. From €5/month.',
+    title: 'Caffenacci Business – Café Website Builder: Menu & Orders',
+    description: 'Caffenacci Business – a ready-made, Google-optimised website for your café: menu, table bookings, online orders and loyalty. No IT skills needed. From €5/month.',
     ogLocale: 'en_GB',
   },
   nav: { features: 'Features', pricing: 'Pricing', faq: 'FAQ', login: 'Log in', register: 'Create profile', customer: 'Looking for a café?' },
   hero: {
     eyebrow: 'For café owners',
-    h1: 'A professional website for your café, ready in minutes',
-    lead: 'Menu, opening hours, bookings, online orders and a loyalty programme in one place. Your site is optimised for Google as if it were your own, and you manage it without any IT knowledge.',
+    h1: 'Caffenacci Business: a professional website for your café, ready in minutes',
+    lead: 'Caffenacci Business brings your menu, opening hours, bookings, online orders and loyalty programme together in one place. Your site is optimised for Google as if it were your own, and you manage it without any IT knowledge.',
     cta: 'Create your café profile',
     ctaSecondary: 'I already have an account',
     points: ['No developer or hosting needed', 'Menu changes go live instantly', 'All features for €5 a month'],
@@ -200,6 +201,7 @@ const en: LandingCopy = {
   faq: {
     title: 'Frequently asked questions',
     items: [
+      { q: 'What is Caffenacci Business?', a: 'Caffenacci Business is the owner panel of the Caffenacci platform. In it you build your café’s website with a menu, bookings, online orders and a loyalty programme, and guests can also find you in the Caffenacci café finder.' },
       { q: 'Do I need IT skills?', a: 'No. You do everything in the panel by filling in forms: add your menu, pick a template and click “Publish”. There is no code, server or plugins.' },
       { q: 'How much does Caffenacci cost?', a: 'The subscription costs 20 PLN, 5 EUR or 5 USD per month and includes every feature. Cafés that register by 28 February 2027 get the first month free.' },
       { q: 'Will my site show up in Google?', a: 'We provide the technical SEO basics: ready HTML, Schema.org data, a sitemap and fast images. Rankings also depend on competition and content, so we cannot guarantee them.' },
@@ -213,7 +215,7 @@ const en: LandingCopy = {
     text: 'Registration takes a few minutes. Publish the site when you are ready.',
     cta: 'Create your café profile',
   },
-  footer: { tagline: 'A website for your café, no IT skills needed.', customer: 'Caffenacci café finder' },
+  footer: { tagline: 'a website for your café, no IT skills needed.', customer: 'Caffenacci café finder' },
 }
 
 export const COPY: Record<LandingLang, LandingCopy> = { pl, en }

@@ -7,6 +7,7 @@ import logoCircle from '../assets/logo/logo_circle.png'
 import { COMPANY_URL, CUSTOMER_URL } from '../config'
 import { useI18n } from '../i18n'
 import { COPY, PRICES, PROMO_CODE, TRIAL_UNTIL, type FeatureIcon, type LandingCopy, type LandingLang } from './landingCopy'
+import { buildJsonLd } from './seo'
 import './landing.css'
 
 const ICONS: Record<FeatureIcon, React.ComponentType<{ size?: number }>> = {
@@ -76,24 +77,7 @@ export default function Landing({ lang }: { lang: LandingLang }) {
   const mainPrice = money(PRICES[order[0]], order[0], locale)
   const otherPrices = order.slice(1).map(cur => money(PRICES[cur], cur, locale)).join(' / ')
 
-  const jsonLd = {
-    '@context': 'https://schema.org',
-    '@graph': [
-      { '@type': 'Organization', '@id': `${COMPANY_URL}/#org`, name: 'Caffenacci', url: pageUrl('pl'), logo: `${COMPANY_URL}/og-landing.png` },
-      { '@type': 'WebSite', '@id': `${COMPANY_URL}/#site`, url: pageUrl(lang), name: 'Caffenacci', inLanguage: lang, publisher: { '@id': `${COMPANY_URL}/#org` } },
-      {
-        '@type': 'SoftwareApplication', name: 'Caffenacci', applicationCategory: 'BusinessApplication',
-        operatingSystem: 'Web', description: c.meta.description, inLanguage: lang, url: pageUrl(lang),
-        offers: (Object.keys(PRICES) as (keyof typeof PRICES)[]).map(cur => ({
-          '@type': 'Offer', price: PRICES[cur], priceCurrency: cur, url: pageUrl(lang),
-        })),
-      },
-      {
-        '@type': 'FAQPage',
-        mainEntity: c.faq.items.map(i => ({ '@type': 'Question', name: i.q, acceptedAnswer: { '@type': 'Answer', text: i.a } })),
-      },
-    ],
-  }
+  const jsonLd = buildJsonLd(lang, COMPANY_URL)
 
   return (
     <div className="lp">
@@ -102,9 +86,9 @@ export default function Landing({ lang }: { lang: LandingLang }) {
 
       <header className="lp-header">
         <div className="lp-wrap lp-header__in">
-          <a href={lang === 'en' ? '/en' : '/'} className="lp-brand" aria-label="Caffenacci">
+          <a href={lang === 'en' ? '/en' : '/'} className="lp-brand" aria-label="Caffenacci Business">
             <img src={logoCircle} alt="" width={34} height={34} />
-            <span translate="no">Caffenacci</span>
+            <span translate="no">Caffenacci Business</span>
           </a>
           <nav className="lp-nav" aria-label="Menu">
             <a href="#features">{c.nav.features}</a>
@@ -115,8 +99,8 @@ export default function Landing({ lang }: { lang: LandingLang }) {
           <div className="lp-header__actions">
             <a href={lang === 'pl' ? '/en' : '/'} hrefLang={lang === 'pl' ? 'en' : 'pl'}
                className="lp-lang" translate="no">{lang === 'pl' ? 'EN' : 'PL'}</a>
-            <a href="#logowanie" className="lp-link">{c.nav.login}</a>
-            <a href="#rejestracja" className="lp-btn lp-btn--primary lp-btn--sm">{c.nav.register}</a>
+            <a href="/logowanie" className="lp-link">{c.nav.login}</a>
+            <a href="/rejestracja" className="lp-btn lp-btn--primary lp-btn--sm">{c.nav.register}</a>
           </div>
         </div>
       </header>
@@ -128,8 +112,8 @@ export default function Landing({ lang }: { lang: LandingLang }) {
             <h1 id="lp-h1" className="lp-h1">{c.hero.h1}</h1>
             <p className="lp-lead">{c.hero.lead}</p>
             <div className="lp-cta-row">
-              <a href="#rejestracja" className="lp-btn lp-btn--primary">{c.hero.cta} <ArrowRight size={18} /></a>
-              <a href="#logowanie" className="lp-btn lp-btn--ghost">{c.hero.ctaSecondary}</a>
+              <a href="/rejestracja" className="lp-btn lp-btn--primary">{c.hero.cta} <ArrowRight size={18} /></a>
+              <a href="/logowanie" className="lp-btn lp-btn--ghost">{c.hero.ctaSecondary}</a>
             </div>
             <ul className="lp-points">
               {c.hero.points.map(p => <li key={p}><Check size={16} /> {p}</li>)}
@@ -208,7 +192,7 @@ export default function Landing({ lang }: { lang: LandingLang }) {
               <ul className="lp-checks">
                 {c.pricing.includes.map(i => <li key={i}><Check size={18} /> {i}</li>)}
               </ul>
-              <a href="#rejestracja" className="lp-btn lp-btn--primary lp-btn--block">{c.pricing.cta}</a>
+              <a href="/rejestracja" className="lp-btn lp-btn--primary lp-btn--block">{c.pricing.cta}</a>
               {c.pricing.notes.map(n => <p key={n} className="lp-fine">{n}</p>)}
             </div>
           </div>
@@ -230,17 +214,17 @@ export default function Landing({ lang }: { lang: LandingLang }) {
           <div className="lp-wrap lp-narrow">
             <h2 id="lp-final" className="lp-h2">{c.final.title}</h2>
             <p className="lp-lead">{c.final.text}</p>
-            <a href="#rejestracja" className="lp-btn lp-btn--primary">{c.final.cta} <ArrowRight size={18} /></a>
+            <a href="/rejestracja" className="lp-btn lp-btn--primary">{c.final.cta} <ArrowRight size={18} /></a>
           </div>
         </section>
       </main>
 
       <footer className="lp-footer">
         <div className="lp-wrap lp-footer__in">
-          <span><strong translate="no">Caffenacci</strong> · {c.footer.tagline}</span>
+          <span><strong translate="no">Caffenacci Business</strong> · {c.footer.tagline}</span>
           <span className="lp-footer__links">
             <a href={CUSTOMER_URL}>{c.footer.customer}</a>
-            <a href="#logowanie">{c.nav.login}</a>
+            <a href="/logowanie">{c.nav.login}</a>
             <a href={lang === 'pl' ? '/en' : '/'} hrefLang={lang === 'pl' ? 'en' : 'pl'}>{lang === 'pl' ? 'English' : 'Polski'}</a>
           </span>
         </div>
