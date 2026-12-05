@@ -19,6 +19,7 @@ from app.core.time import utcnow
 from app.core.employee_access import get_current_cafe_id
 from app.core.loyalty_rules import compute_points
 from app.core import customer_mail as cm
+from app.core import cafe_notify as cn
 from app.models.cafe import Cafe
 from app.models.client import Client
 from app.models.menu import MenuItem, MenuSection
@@ -190,7 +191,7 @@ def get_settings(
     db:           Session = Depends(get_db),
 ):
     return db.query(OrderSettings).filter(OrderSettings.cafe_id == current_cafe.id).first() or OrderSettings(
-        id=f"default-{current_cafe.id}", cafe_id=current_cafe.id, enabled=False
+        id=f"default-{current_cafe.id}", cafe_id=current_cafe.id, enabled=False, notify_email=False
     )
 
 
@@ -203,6 +204,8 @@ def save_settings(
 ):
     s = _get_or_create_settings(current_cafe.id, db)
     s.enabled = payload.enabled
+    if payload.notify_email is not None:
+        s.notify_email = payload.notify_email
     db.commit()
     db.refresh(s)
     invalidate_cafe(current_cafe.id, touch=False)
@@ -261,6 +264,7 @@ def create_order_as_client(
     db.commit()
     db.refresh(order)
     background_tasks.add_task(cm.send, cm.order_pending(order, cafe, current_client.email))
+    background_tasks.add_task(cm.send, cn.new_order_mail(order, cafe, db))
     return order
 
 

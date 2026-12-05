@@ -8,6 +8,7 @@ import {
 import { API_URL } from '../config'
 import { useI18n } from '../i18n'
 import { useCafeSettings, useMoney } from './CafeSettingsContext'
+import { NotificationsProvider } from './NotificationsProvider'
 
 // Zakładki ładowane na żądanie — maplibre-gl (ProfileTab → LocationPicker)
 // nie trafia do głównego bundla.
@@ -158,7 +159,7 @@ export default function Dashboard({ auth, profile, loadingProfile, onLogout }: P
   }
 
   return (
-    <>
+    <NotificationsProvider token={auth.token} cafeId={cafeId} onOpenTab={setActiveTab}>
       {showMenuEditor && (
         <Suspense fallback={null}>
           <MenuEditor token={auth.token} onClose={handleMenuEditorClose} />
@@ -540,6 +541,6 @@ export default function Dashboard({ auth, profile, loadingProfile, onLogout }: P
           </main>
         </div>
       </div>
-    </>
+    </NotificationsProvider>
   )
 }

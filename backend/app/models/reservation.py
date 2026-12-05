@@ -3,7 +3,7 @@ from app.core.time import utcnow
 
 from sqlalchemy import (
     Column, String, Integer, Boolean, DateTime,
-    ForeignKey, Text, Enum as SAEnum, Index,
+    ForeignKey, Text, Enum as SAEnum, Index, false,
 )
 from app.core.types import ID
 from sqlalchemy.orm import relationship
@@ -34,6 +34,7 @@ class ReservationSettings(Base):
     cafe_id               = Column(ID, ForeignKey("cafes.id", ondelete="CASCADE"),
                                    nullable=False, unique=True, index=True)
     enabled               = Column(Boolean, nullable=False, default=False)
+    notify_email          = Column(Boolean, nullable=False, default=False, server_default=false())
     mode                  = Column(String(20), nullable=False, default="simple")
     slot_duration_minutes = Column(Integer, nullable=False, default=60)
 

@@ -19,12 +19,14 @@ class OrderStatusEnum(str, Enum):
 
 class OrderSettingsIn(BaseModel):
     enabled: bool = False
+    notify_email: Optional[bool] = None
 
 
 class OrderSettingsOut(BaseModel):
     id:      str
     cafe_id: str
     enabled: bool
+    notify_email: bool = False
     model_config = {"from_attributes": True}
 
 

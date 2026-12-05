@@ -895,4 +895,13 @@ export const pl = {
   'reset.changeEmail': 'Użyj innego adresu e-mail',
   'reset.backToLogin': 'Wróć do logowania',
   'reset.err.generic': 'Nie udało się zresetować hasła. Spróbuj ponownie.',
+  'notif.newOrder': 'Nowe zamówienie od {name}',
+  'notif.newReservation': 'Nowa rezerwacja: {name}',
+  'notif.many': 'Nowe zgłoszenia: {count}',
+  'notif.soundOn': 'Dźwięk powiadomień: włączony',
+  'notif.soundOff': 'Dźwięk powiadomień: wyłączony',
+  'notif.dismiss': 'Zamknij powiadomienie',
+  'orders.notifyEmail.title': 'Powiadamiaj mnie e-mailem o nowych zamówieniach',
+  'orders.notifyEmail.hint': 'Wiadomość trafi na adres e-mail konta właściciela.',
+  'res.settings.notifyEmail': 'Powiadamiaj mnie e-mailem o nowych rezerwacjach',
 }

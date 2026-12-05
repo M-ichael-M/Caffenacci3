@@ -854,6 +854,15 @@ export const en: Record<Exclude<keyof typeof pl, PolishOnlyPlural>, string> = {
   'reset.changeEmail': 'Use a different email',
   'reset.backToLogin': 'Back to login',
   'reset.err.generic': 'Failed to reset the password. Please try again.',
+  'notif.newOrder': 'New order from {name}',
+  'notif.newReservation': 'New reservation: {name}',
+  'notif.many': 'New requests: {count}',
+  'notif.soundOn': 'Notification sound: on',
+  'notif.soundOff': 'Notification sound: off',
+  'notif.dismiss': 'Dismiss notification',
+  'orders.notifyEmail.title': 'E-mail me about new orders',
+  'orders.notifyEmail.hint': 'The message goes to the owner account’s e-mail address.',
+  'res.settings.notifyEmail': 'E-mail me about new reservations',
 }
 
 // Backend zwraca komunikaty błędów po polsku — tu mapujemy je na angielski.

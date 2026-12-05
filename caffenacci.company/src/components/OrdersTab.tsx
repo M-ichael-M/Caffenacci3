@@ -8,6 +8,7 @@ import { useCafeSettings } from './CafeSettingsContext'
 import { formatMoney } from '../utils/currency'
 import { parseUtc } from '../utils/cafeTime'
 import { useDialog } from '../hooks/useDialogs'
+import { NEW_ITEMS_EVENT } from './NotificationsProvider'
 
 // ── Types ─────────────────────────────────────────────────────────────────
 
@@ -40,6 +41,7 @@ interface OrderSettingsOut {
   id: string
   cafe_id: string
   enabled: boolean
+  notify_email: boolean
 }
 
 interface Props {
@@ -362,15 +364,15 @@ export default function OrdersTab({ token }: Props) {
     } catch { /* ignore */ }
   }, [token])
 
-  const fetchPending = useCallback(async () => {
-    setLoadingPending(true)
+  const fetchPending = useCallback(async (silent = false) => {
+    if (!silent) setLoadingPending(true)
     try {
       const res = await fetch(`${API_URL}/orders?status=pending`, {
         headers: { Authorization: `Bearer ${token}` },
       })
       if (res.ok) setPending((await res.json()).orders ?? [])
     } catch { /* ignore */ }
-    finally { setLoadingPending(false) }
+    finally { if (!silent) setLoadingPending(false) }
   }, [token])
 
   const fetchHistory = useCallback(async (from: string, to: string) => {
@@ -409,6 +411,12 @@ export default function OrdersTab({ token }: Props) {
   }, [fetchSettings, fetchPending, fetchLoyalty])
 
   useEffect(() => {
+    const h = () => { void fetchPending(true) }
+    window.addEventListener(NEW_ITEMS_EVENT, h)
+    return () => window.removeEventListener(NEW_ITEMS_EVENT, h)
+  }, [fetchPending])
+
+  useEffect(() => {
     if (activeTab === 'history') fetchHistory(week.start, week.end)
   }, [activeTab, week.start, week.end, fetchHistory])
 
@@ -419,13 +427,13 @@ export default function OrdersTab({ token }: Props) {
 
   // ── Toggle ustawień ───────────────────────────────────────────────────
 
-  const handleToggleEnabled = async (enabled: boolean) => {
+  const saveSettings = async (patch: Partial<Pick<OrderSettingsOut, 'enabled' | 'notify_email'>>) => {
     setSettingsSaving(true)
     try {
       const res = await fetch(`${API_URL}/orders/settings`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ enabled }),
+        body: JSON.stringify({ enabled: settings?.enabled ?? false, notify_email: settings?.notify_email ?? false, ...patch }),
       })
       if (res.ok) setSettings(await res.json())
     } catch { /* ignore */ }
@@ -534,9 +542,20 @@ export default function OrdersTab({ token }: Props) {
           </div>
           <Toggle
             checked={settings?.enabled ?? false}
-            onChange={handleToggleEnabled}
+            onChange={v => saveSettings({ enabled: v })}
             disabled={settingsSaving || !settings}
           />
+        </div>
+      </div>
+
+      <div className="res-settings-block" style={{ margin: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <div>
+            <div style={{ fontSize: '0.9375rem', fontWeight: 500, color: 'var(--text-dark)' }}>{t('orders.notifyEmail.title')}</div>
+            <div style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', marginTop: '0.125rem' }}>{t('orders.notifyEmail.hint')}</div>
+          </div>
+          <Toggle checked={settings?.notify_email ?? false}
+            onChange={v => saveSettings({ notify_email: v })} disabled={settingsSaving || !settings} />
         </div>
       </div>
 

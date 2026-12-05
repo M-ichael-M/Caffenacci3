@@ -8,6 +8,7 @@ import { useI18n } from '../i18n'
 import { useCafeSettings } from './CafeSettingsContext'
 import { addDays, todayInTz } from '../utils/cafeTime'
 import { useDialog } from '../hooks/useDialogs'
+import { NEW_ITEMS_EVENT } from './NotificationsProvider'
 
 type TFn = ReturnType<typeof useI18n>['t']
 
@@ -43,6 +44,7 @@ interface ReservationSettings {
   id:                    string
   cafe_id:               string
   enabled:               boolean
+  notify_email:          boolean
   mode:                  ResModeType
   slot_duration_minutes: number
   tables:                CafeTableOut[]
@@ -135,6 +137,7 @@ export default function ReservationTab({ token, cafeId }: Props) {
   const [saveMsg, setSaveMsg]         = useState<{ type: 'ok'|'err'; text: string } | null>(null)
 
   const [enabled, setEnabled]         = useState(false)
+  const [notifyEmail, setNotifyEmail] = useState(false)
   const [mode, setMode]               = useState<ResModeType>('simple')
   const [slotDuration, setSlotDuration] = useState(60)
   const [tables, setTables]           = useState<CafeTableDraft[]>([])
@@ -159,6 +162,7 @@ export default function ReservationTab({ token, cafeId }: Props) {
         const data: ReservationSettings = await res.json()
         setSettings(data)
         setEnabled(data.enabled)
+        setNotifyEmail(data.notify_email)
         setMode(data.mode as ResModeType)
         setSlotDuration(data.slot_duration_minutes)
         const drafts = groupTablesToDisplay(data.tables)
@@ -181,9 +185,9 @@ export default function ReservationTab({ token, cafeId }: Props) {
 
   // ── Fetch reservations (advanced) ────────────────────────────────────────
 
-  const fetchReservations = useCallback(async (date: string) => {
+  const fetchReservations = useCallback(async (date: string, silent = false) => {
     if (!settings?.enabled || settings.mode !== 'advanced') return
-    setLoadingRes(true)
+    if (!silent) setLoadingRes(true)
     try {
       const res = await fetch(
         `${API_URL}/reservations?date=${date}`,
@@ -194,7 +198,7 @@ export default function ReservationTab({ token, cafeId }: Props) {
         setReservations(data.reservations ?? [])
       }
     } catch { /* ignore */ }
-    finally { setLoadingRes(false) }
+    finally { if (!silent) setLoadingRes(false) }
   }, [token, settings])
 
   useEffect(() => {
@@ -202,6 +206,12 @@ export default function ReservationTab({ token, cafeId }: Props) {
       fetchReservations(viewDate)
     }
   }, [viewDate, fetchReservations, settings])
+
+  useEffect(() => {
+    const h = () => { void fetchReservations(viewDate, true) }
+    window.addEventListener(NEW_ITEMS_EVENT, h)
+    return () => window.removeEventListener(NEW_ITEMS_EVENT, h)
+  }, [fetchReservations, viewDate])
 
   // ── Save settings ────────────────────────────────────────────────────────
 
@@ -211,6 +221,7 @@ export default function ReservationTab({ token, cafeId }: Props) {
     try {
       const body = {
         enabled,
+        notify_email: notifyEmail,
         mode,
         slot_duration_minutes: slotDuration,
         tables: tablesForApi(tables),
@@ -332,6 +343,7 @@ export default function ReservationTab({ token, cafeId }: Props) {
         <SettingsPanel
           dayNames={dayNames}
           enabled={enabled}          setEnabled={setEnabled}
+          notifyEmail={notifyEmail} setNotifyEmail={setNotifyEmail}
           mode={mode}                setMode={setMode}
           slotDuration={slotDuration} setSlotDuration={setSlotDuration}
           tables={tables}            setTables={setTables}
@@ -350,13 +362,14 @@ export default function ReservationTab({ token, cafeId }: Props) {
 // ═════════════════════════════════════════════════════════════════════════════
 
 function SettingsPanel({
-  dayNames, enabled, setEnabled, mode, setMode,
+  dayNames, enabled, setEnabled, notifyEmail, setNotifyEmail, mode, setMode,
   slotDuration, setSlotDuration,
   tables, setTables, hours, setHours,
   saving, onSave, onClose,
 }: {
   dayNames: string[]
   enabled: boolean; setEnabled: (v: boolean) => void
+  notifyEmail: boolean; setNotifyEmail: (v: boolean) => void
   mode: ResModeType; setMode: (v: ResModeType) => void
   slotDuration: number; setSlotDuration: (v: number) => void
   tables: CafeTableDraft[]; setTables: (v: CafeTableDraft[]) => void
@@ -406,6 +419,9 @@ function SettingsPanel({
               checked={enabled}
               onChange={setEnabled}
             />
+            {enabled && (
+              <ToggleRow label={t('res.settings.notifyEmail')} checked={notifyEmail} onChange={setNotifyEmail} />
+            )}
           </div>
 
           {enabled && (

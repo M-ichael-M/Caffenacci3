@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import {
   Home, BarChart3, ClipboardList, ShoppingCart, CalendarDays, Gift, Star,
-  Newspaper, Settings, Globe, CreditCard, Menu as MenuIcon, X, LogOut,
+  Newspaper, Settings, Globe, CreditCard, Menu as MenuIcon, X, LogOut, Bell, BellOff,
 } from 'lucide-react'
 import logoTransparent from '../assets/logo/logo_transparent.png'
 import LanguageSwitcher from './LanguageSwitcher'
 import { useI18n } from '../i18n'
+import { useNotifications } from './NotificationsProvider'
 
 export type TabId =
   | 'overview' | 'analytics' | 'menu' | 'orders' | 'reservations'
@@ -46,6 +47,8 @@ interface Props {
 
 function NavList({ activeTab, onSelectTab }: { activeTab: TabId; onSelectTab: (t: TabId) => void }) {
   const { t } = useI18n()
+  const { pendingOrders, pendingReservations } = useNotifications()
+  const badge: Partial<Record<TabId, number>> = { orders: pendingOrders, reservations: pendingReservations }
   return (
     <nav className="sidebar__nav">
       {TABS.map(tab => (
@@ -59,6 +62,7 @@ function NavList({ activeTab, onSelectTab }: { activeTab: TabId; onSelectTab: (t
             <tab.icon size={18} strokeWidth={1.8} />
           </span>
           <span>{t(`sidebar.tab.${tab.id}`)}</span>
+          {!!badge[tab.id] && <span className="sidebar__badge">{badge[tab.id]}</span>}
         </button>
       ))}
     </nav>
@@ -67,6 +71,7 @@ function NavList({ activeTab, onSelectTab }: { activeTab: TabId; onSelectTab: (t
 
 export default function Sidebar({ activeTab, onSelectTab, cafeName, ownerName, onLogout }: Props) {
   const { t } = useI18n()
+  const { soundOn, setSoundOn } = useNotifications()
   const [mobileOpen, setMobileOpen] = useState(false)
 
   const handleSelect = (tab: TabId) => {
@@ -121,6 +126,11 @@ export default function Sidebar({ activeTab, onSelectTab, cafeName, ownerName, o
 
         <div className="sidebar__lang">
           <LanguageSwitcher variant="dark" />
+          <button type="button" className="sidebar__sound" onClick={() => setSoundOn(!soundOn)}
+            aria-pressed={soundOn} title={t(soundOn ? 'notif.soundOn' : 'notif.soundOff')}
+            aria-label={t(soundOn ? 'notif.soundOn' : 'notif.soundOff')}>
+            {soundOn ? <Bell size={16} /> : <BellOff size={16} />}
+          </button>
         </div>
 
         <div className="sidebar__footer">

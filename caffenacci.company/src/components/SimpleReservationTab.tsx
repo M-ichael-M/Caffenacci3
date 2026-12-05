@@ -9,6 +9,7 @@ import { parseUtc } from '../utils/cafeTime'
 import WeekNav from './WeekNav' 
 import { useWeek } from '../hooks/useWeek'
 import { useDialog } from '../hooks/useDialogs'
+import { NEW_ITEMS_EVENT } from './NotificationsProvider'
 
 
 // ── Types ─────────────────────────────────────────────────────────────────
@@ -426,8 +427,8 @@ export default function SimpleReservationTab({ token, cafeId }: Props) {
 
   const historyReq = useRef(0)
 
-  const fetchPending = useCallback(async () => {
-    setLoading(true)
+  const fetchPending = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true)
     try {
       const res = await fetch(`${API_URL}/reservations?status=pending`, {
         headers: { Authorization: `Bearer ${token}` },
@@ -437,7 +438,7 @@ export default function SimpleReservationTab({ token, cafeId }: Props) {
         setPending(data.reservations ?? [])
       }
     } catch { /* ignore */ }
-    finally { setLoading(false) }
+    finally { if (!silent) setLoading(false) }
   }, [token])
 
   const fetchHistory = useCallback(async (from: string, to: string) => {
@@ -462,6 +463,12 @@ export default function SimpleReservationTab({ token, cafeId }: Props) {
   // Initial + pending always
   useEffect(() => {
     fetchPending()
+  }, [fetchPending])
+
+  useEffect(() => {
+    const h = () => { void fetchPending(true) }
+    window.addEventListener(NEW_ITEMS_EVENT, h)
+    return () => window.removeEventListener(NEW_ITEMS_EVENT, h)
   }, [fetchPending])
 
   // History only when tab is active

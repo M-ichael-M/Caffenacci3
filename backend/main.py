@@ -46,6 +46,7 @@ from app.routers import employee_auth as employee_auth_router
 from app.routers import seo as seo_router
 from app.routers import translation as translations_router
 from app.routers import analytics as analytics_router
+from app.routers import notifications as notifications_router
 from app.core.compression import SelectiveGZipMiddleware
 from app.core.jobs import run_expiration_job
 from app.core.reminders import run_reminder_job
@@ -139,6 +140,7 @@ app.include_router(seo_router.router)
 
 app.include_router(translations_router.router)
 app.include_router(analytics_router.router)
+app.include_router(notifications_router.router)
 
 # Tylko do lokalnych testów; na produkcji /assets serwuje nginx.
 if settings.CUSTOMER_DIST_DIR:

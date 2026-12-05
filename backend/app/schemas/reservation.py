@@ -50,6 +50,7 @@ class CafeTableOut(CafeTableIn):
 
 class ReservationSettingsIn(BaseModel):
     enabled:               bool  = False
+    notify_email:          Optional[bool] = None
     mode:                  str   = Field("simple", pattern=r"^(simple|advanced)$")
     slot_duration_minutes: int   = Field(60, ge=15, le=480)
     tables:                List[CafeTableIn]  = []
@@ -60,6 +61,7 @@ class ReservationSettingsOut(BaseModel):
     id:                    str
     cafe_id:               str
     enabled:               bool
+    notify_email:          bool = False
     mode:                  str
     slot_duration_minutes: int
     tables:                List[CafeTableOut] = []

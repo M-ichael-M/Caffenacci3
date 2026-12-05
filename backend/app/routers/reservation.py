@@ -9,6 +9,7 @@ from sqlalchemy import or_
 from sqlalchemy.orm import Session, selectinload
 
 from app.core import customer_mail as cm
+from app.core import cafe_notify as cn
 from app.core.database import get_db
 from app.core.page_cache import invalidate_cafe
 from app.core.cache_purge import purge_urls, cafe_page_urls
@@ -210,7 +211,8 @@ def get_settings(cafe_id: str = Depends(get_current_cafe_id), db: Session = Depe
     return db.query(ReservationSettings).options(
         selectinload(ReservationSettings.tables), selectinload(ReservationSettings.hours)
     ).filter(ReservationSettings.cafe_id == cafe_id).first() or ReservationSettings(
-        id=f"default-{cafe_id}", cafe_id=cafe_id, enabled=False, mode="simple", slot_duration_minutes=60
+        id=f"default-{cafe_id}", cafe_id=cafe_id, enabled=False, notify_email=False,
+        mode="simple", slot_duration_minutes=60
     )
 
 
@@ -226,6 +228,8 @@ def save_settings(
     s.enabled               = payload.enabled
     s.mode                  = payload.mode
     s.slot_duration_minutes = payload.slot_duration_minutes
+    if payload.notify_email is not None:
+        s.notify_email = payload.notify_email
 
     db.query(DayHours).filter(DayHours.settings_id == s.id).delete()
     db.query(CafeTable).filter(CafeTable.settings_id == s.id).delete()
@@ -409,6 +413,7 @@ def create_reservation_as_client(
     db.commit()
     db.refresh(r)
     background_tasks.add_task(cm.send, cm.reservation_received(r, cafe, current_client.email))
+    background_tasks.add_task(cm.send, cn.new_reservation_mail(r, cafe, db))
     return _reservation_to_out(r)
 
 
@@ -475,6 +480,7 @@ def create_advanced_reservation_as_client(
     db.commit()
     db.refresh(r)
     background_tasks.add_task(cm.send, cm.reservation_received(r, cafe, current_client.email))
+    background_tasks.add_task(cm.send, cn.new_reservation_mail(r, cafe, db))
     return _reservation_to_out(r)
 
 
