@@ -103,6 +103,7 @@ interface Props {
 // ── Constants ─────────────────────────────────────────────────────────────
 
 const PLATFORM_OPTIONS: { value: string; label?: string }[] = [
+  { value: 'google',    label: 'Google Business Profile' },
   { value: 'instagram', label: 'Instagram' },
   { value: 'facebook',  label: 'Facebook' },
   { value: 'x',         label: 'X (Twitter)' },

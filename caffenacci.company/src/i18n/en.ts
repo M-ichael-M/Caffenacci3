@@ -863,6 +863,25 @@ export const en: Record<Exclude<keyof typeof pl, PolishOnlyPlural>, string> = {
   'orders.notifyEmail.title': 'E-mail me about new orders',
   'orders.notifyEmail.hint': 'The message goes to the owner account’s e-mail address.',
   'res.settings.notifyEmail': 'E-mail me about new reservations',
+  'gv.title': 'Google visibility',
+  'gv.intro': 'When someone searches Google for your café’s name alone, they usually see your Google listing and social media profiles at the top. Putting your Caffenacci link in those profiles tells Google it is your official website and sends guests there. Adding those profiles in Caffenacci closes the loop in the other direction.',
+  'gv.notPublished': 'The website is not published yet — the links will only work after publishing.',
+  'gv.priority': 'most important',
+  'gv.copy': 'Copy link',
+  'gv.copied': 'Copied',
+  'gv.open': 'Open',
+  'gv.p.google': 'Google Business Profile',
+  'gv.p.google.hint': 'Create a listing (or claim an existing one as the owner) and paste the link below into the “Website” field. Then add the listing link under Profile → Social media.',
+  'gv.p.instagram': 'Instagram',
+  'gv.p.instagram.hint': 'Edit your profile and paste the link into the “Links” field (bio).',
+  'gv.p.facebook': 'Facebook',
+  'gv.p.facebook.hint': 'Under “About” → contact details, paste the link into the “Website” field.',
+  'gv.p.tiktok': 'TikTok',
+  'gv.p.tiktok.hint': 'In “Edit profile”, paste the link into the “Website” field (if your account allows it).',
+  'gv.check.backlink': 'The Caffenacci link is already on this profile',
+  'gv.check.sameAs.on': 'Profile added in Caffenacci',
+  'gv.check.sameAs.off': 'Add this profile under Profile → Social media',
+  'gv.note': 'Social media links carry a tag so those visits appear in Analytics as “Social media”. The Google Business Profile link is clean, with no parameters. Nobody can guarantee Google rankings, but consistent two-way links are one of the strongest signals that a site is official.',
 }
 
 // Backend zwraca komunikaty błędów po polsku — tu mapujemy je na angielski.
@@ -971,6 +990,8 @@ export const enApiErrors: Record<string, string> = {
   'Zbyt wiele błędnych prób. Poproś o nowy kod.': 'Too many incorrect attempts. Request a new code.',
   'Brak oczekującej rejestracji dla tego adresu. Wypełnij formularz ponownie.': 'No pending registration for this address. Fill in the form again.',
   'Kod został już wysłany. Poczekaj chwilę.': 'A code has already been sent. Please wait a moment.',
+  'Podaj prawidłowy adres profilu (https://…).': 'Enter a valid profile address (https://…).',
+  'Adres nie pasuje do wybranej platformy.': 'The address does not match the selected platform.',
 }
 
 export const enApiPatterns: [RegExp, (m: RegExpMatchArray) => string][] = [

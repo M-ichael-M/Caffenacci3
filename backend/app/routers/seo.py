@@ -26,6 +26,7 @@ from app.core.page_cache import page_cache
 from app.core.seo_i18 import (
     BADGE_LABELS, badge_label, badge_path, city_path, home_path, reviews_label, site_lang, ui,
 )
+from app.core.social_links import public_same_as
 from app.core.slugs import resolve_slug, slugify
 from app.core.translations import (
     get_current_translation, get_settings as lang_settings, language_out, normalize_text,
@@ -492,10 +493,9 @@ def _json_ld(site: PublicSiteOut, url: str, base_url: str, lang_code: str,
             "ratingValue": site.reviews_average,
             "reviewCount": site.reviews_count,
         }
-    same_as = []
-    same_as += [s.url for s in site.social_links if s.url.lower().startswith(("http://", "https://"))]
+    same_as = public_same_as(site.social_links)
     if same_as:
-        data["sameAs"] = list(dict.fromkeys(same_as))
+        data["sameAs"] = same_as
     return data
 
 

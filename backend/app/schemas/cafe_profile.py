@@ -1,15 +1,16 @@
 from __future__ import annotations
-from pydantic import BaseModel, Field, EmailStr, field_validator
+from pydantic import BaseModel, Field, EmailStr, field_validator, model_validator
 from typing import List, Optional
 from datetime import datetime
 
 from app.schemas.gallery import GalleryImageOut, PublicGalleryImageOut
 from app.schemas.badges import ALLOWED_BADGE_KEYS, MAX_FEATURED_BADGES
+from app.core.social_links import normalize_social_url
 
 
 # ── Stałe ──────────────────────────────────────────────────────────────────
 
-ALLOWED_PLATFORMS = {"instagram", "facebook", "x", "tiktok", "other"}
+ALLOWED_PLATFORMS = {"google", "instagram", "facebook", "x", "tiktok", "other"}
 MAX_EXCEPTION_DAYS_AHEAD = 21  # 3 tygodnie — egzekwowane też po stronie API
 
 
@@ -57,7 +58,7 @@ class HourExceptionOut(BaseModel):
 
 # ── Social media ──────────────────────────────────────────────────────────
 
-class SocialLinkIn(BaseModel):
+class SocialLinkBase(BaseModel):
     platform: str = Field(..., max_length=30)
     url:      str = Field(..., min_length=3, max_length=500)
     label:    Optional[str] = Field(None, max_length=100)
@@ -72,7 +73,14 @@ class SocialLinkIn(BaseModel):
         return v
 
 
-class SocialLinkOut(SocialLinkIn):
+class SocialLinkIn(SocialLinkBase):
+    @model_validator(mode="after")
+    def _normalize_url(self):
+        self.url = normalize_social_url(self.platform, self.url)
+        return self
+
+
+class SocialLinkOut(SocialLinkBase):
     id: str
     model_config = {"from_attributes": True}
 

@@ -7,6 +7,7 @@ import { API_URL, CUSTOMER_URL } from '../config'
 import { useI18n } from '../i18n'
 import { parseUtc } from '../utils/cafeTime'
 import { formatMoney } from '../utils/currency'
+import GoogleVisibilityCard from './GoogleVisibilityCard'
 
 interface Props {
   token: string
@@ -72,7 +73,7 @@ function SubBadge({ status }: { status: SubStatus }) {
   return <span className="pf-badge pf-badge--private">{t('billing.badge.none')}</span>
 }
 
-export default function BillingTab({ token, cafeId: _cafeId }: Props) {
+export default function BillingTab({ token, cafeId }: Props) {
   const { t, tApi, locale } = useI18n()
   const [sub, setSub] = useState<SubscriptionStatusOut | null>(null)
   const [pub, setPub] = useState<PublishStatusOut | null>(null)
@@ -426,6 +427,13 @@ export default function BillingTab({ token, cafeId: _cafeId }: Props) {
           </div>
         </div>
       </div>
+
+      <GoogleVisibilityCard
+        token={token}
+        cafeId={cafeId}
+        slug={pub?.slug ?? null}
+        isPublished={!!pub?.is_published}
+      />
 
       {/* ── Kod kawiarni dla pracowników ────────────────────────────────── */}
       <div className="info-card">
