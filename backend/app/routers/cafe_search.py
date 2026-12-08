@@ -10,10 +10,11 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from sqlalchemy import and_, case, func, literal, or_, select, union
+from sqlalchemy import and_, case, func, literal, or_, select, text, union
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.database import get_db
+from app.core.search_sql import norm
 from app.core.access import live_cafe_ids
 from app.core.cafe_time import zone, cafe_now
 from app.core.opening_hours import day_of_week, sessions_for
@@ -236,10 +237,9 @@ def map_cafes(
     if term:
         fields = (Cafe.cafe_name, Cafe.city, Cafe.street, Cafe.postal_code)
         if db.get_bind().dialect.name == "postgresql":
-            normalized = func.unaccent(func.lower(literal(term)))
+            nterm = norm(literal(term))
             query = query.filter(or_(*[
-                func.unaccent(func.lower(field)).ilike(func.concat("%", normalized, "%"))
-                for field in fields
+                norm(field).like(func.concat("%", nterm, "%")) for field in fields
             ]))
         else:
             like = f"%{term}%"
@@ -488,16 +488,20 @@ def search_cafes(
     text_score_expr = None
     if term:
         if db.get_bind().dialect.name == "postgresql":
+            # % używa pg_trgm.similarity_threshold (domyślnie 0.3); zachowujemy dotychczasowe 0.25.
+            db.execute(text("SELECT set_config('pg_trgm.similarity_threshold', '0.25', true)"))
+
             fields = (Cafe.cafe_name, Cafe.city, Cafe.street, Cafe.postal_code)
-            normalized_term = func.unaccent(func.lower(literal(term)))
-            normalized_fields = [func.unaccent(func.lower(f)) for f in fields]
-            contains = [f.ilike(func.concat("%", normalized_term, "%")) for f in normalized_fields]
-            similarities = [func.similarity(f, normalized_term) for f in normalized_fields]
-            name_exact = case((normalized_fields[0] == normalized_term, 2.0), else_=0.0)
+            nterm = norm(literal(term))
+            nfields = [norm(f) for f in fields]
+            contains = [f.like(func.concat("%", nterm, "%")) for f in nfields]
+            fuzzy = [f.op("%")(nterm) for f in nfields]
+            similarities = [func.similarity(f, nterm) for f in nfields]
+            name_exact = case((nfields[0] == nterm, 2.0), else_=0.0)
             name_contains = case((contains[0], 0.5), else_=0.0)
             any_contains = case((or_(*contains), 0.25), else_=0.0)
             text_score_expr = name_exact + name_contains + any_contains + func.greatest(*similarities)
-            query = query.filter(or_(*contains, *[s > 0.25 for s in similarities]))
+            query = query.filter(or_(*contains, *fuzzy))
         else:
             like = f"%{term}%"
             prefix_like = f"{term}%"

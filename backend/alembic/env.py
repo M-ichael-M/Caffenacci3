@@ -29,9 +29,9 @@ target_metadata = Base.metadata
 config.set_main_option("sqlalchemy.url", settings.DATABASE_URL.replace("%", "%%"))
 
 _MANAGED_SQL_INDEXES = {
-    "ix_cafes_name_trgm",
-    "ix_cafes_city_trgm",
-    "ix_cafes_street_trgm",
+    "ix_cafes_name_trgm", "ix_cafes_city_trgm", "ix_cafes_street_trgm",
+    "ix_cafes_name_norm_trgm", "ix_cafes_city_norm_trgm",
+    "ix_cafes_street_norm_trgm", "ix_cafes_postal_norm_trgm",
 }
 
 
