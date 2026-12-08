@@ -1,10 +1,16 @@
 from __future__ import annotations
 
+import hashlib
 import re
 import unicodedata
 import uuid
 
 from sqlalchemy.orm import Session
+
+try:
+    from text_unidecode import unidecode
+except ModuleNotFoundError:  # Keep the API importable before optional transliteration deps are installed.
+    unidecode = None
 
 MAX_SLUG_LEN = 80
 FALLBACK = "lokal"
@@ -36,14 +42,36 @@ def _truncate(slug: str, max_len: int) -> str:
     return cut.strip("-")
 
 
+def _fold(text: str) -> str:
+    """ASCII-fold: łacińskie diakrytyki jak dotąd (NFKD), reszta pism przez transliterację."""
+    out: list[str] = []
+    for ch in text:
+        if ord(ch) < 128:
+            out.append(ch)
+            continue
+        base = "".join(c for c in unicodedata.normalize("NFKD", ch) if ord(c) < 128)
+        if base:
+            out.append(base)
+        elif unidecode and unicodedata.category(ch)[0] in "LNM":
+            out.append(unidecode(ch).replace("[?]", ""))
+    return "".join(out)
+
+
 def slugify(text: str, max_len: int = MAX_SLUG_LEN) -> str:
     """'Pod Lipą — Łódź' -> 'pod-lipa-lodz'. Tylko [a-z0-9-], bez podwójnych
     myślników, max `max_len` znaków (ucinane na granicy słowa)."""
     text = (text or "").translate(_TRANSLIT)
-    normalized = unicodedata.normalize("NFKD", text)
-    ascii_only = normalized.encode("ascii", "ignore").decode("ascii").lower()
+    ascii_only = _fold(text).lower()
     slug = re.sub(r"[^a-z0-9]+", "-", ascii_only).strip("-")
     return _truncate(slug, max_len)
+
+
+def city_slug_of(city: str | None) -> str:
+    """Nigdy pusty: transliteracja, a gdy się nie da (same emoji itp.) – stabilny skrót."""
+    s = slugify(city or "")
+    if s:
+        return s
+    return "c-" + hashlib.sha1((city or "").strip().lower().encode()).hexdigest()[:8]
 
 
 def build_cafe_slug(cafe_name: str, city: str) -> str:

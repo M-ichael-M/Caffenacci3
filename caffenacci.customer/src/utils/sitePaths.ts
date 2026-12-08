@@ -2,7 +2,11 @@
 
 declare global {
   interface Window {
-    __LISTING__?: { city: string; country: string; badge: string | null }
+    __LISTING__?: {
+      city: string; country: string; badge: string | null
+      lang: string; h1: string; intro: string[]
+      sections: { heading: string; links: { href: string; name: string; note: string | null }[] }[]
+    }
     __HOME__?: { cities: { name: string; slug: string; count: number }[] }
   }
 }

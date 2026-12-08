@@ -86,6 +86,7 @@ interface PublicSiteData {
   contact_email: string | null
   contact_phone: string | null
   description: string | null
+  translation?: { language: string; version: number | null; texts: Record<string, string> } | null
   logo_url: string | null
   price_range?: string | null
   serves_cuisine?: string[] | null
@@ -335,6 +336,7 @@ export default function CafePage({ identifier, mode = 'public', previewToken }: 
       i18n={normalizeI18n(data.i18n)} cafeKey={data.cafe_id} fetchTranslations={fetchTranslations}
       urlLang={isPreview ? null : langFromCafePath()}
       onLanguageChange={isPreview ? undefined : (code, isPrimary) => setCafeLangInUrl(isPrimary ? null : code)}
+      initialTranslation={isPreview ? null : data.translation ?? null}
     >
       <CafeContent
         rawData={data}

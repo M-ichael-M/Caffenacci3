@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, lazy, Suspense } from 'react'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import CityLinks from './components/CityLinks'
+import ListingLinks from './components/ListingLinks'
 import SeoHandoff from './components/SeoHandoff'
 import TopBar from './components/TopBar'
 import { loadClientAuth, saveClientAuth, clearClientAuth } from './authStorage'
@@ -213,6 +214,7 @@ export default function App() {
             <SeoHandoff />
           </Suspense>
           <CityLinks />
+          <ListingLinks />
           <p
             className="cross-app-link"
             style={{ marginBottom: '2rem', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}

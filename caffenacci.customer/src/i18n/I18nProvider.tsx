@@ -24,6 +24,7 @@ export function normalizeI18n(raw?: Partial<CafeI18nData> | null): CafeI18nData 
 
 type Which = 'primary' | 'secondary'
 export type Tr = <T extends string | null | undefined>(s: T) => T
+export interface SeedTranslation { language: string; version: number | null; texts: Texts }
 
 export interface LanguageSwitcherState {
   primary: LanguageInfo; secondary: LanguageInfo
@@ -73,8 +74,8 @@ const readPref = (k: string) => { try { return localStorage.getItem(prefKey(k)) 
 const writePref = (k: string, v: string) => { try { localStorage.setItem(prefKey(k), v) } catch { /* ignore */ } }
 
 export function CafeI18nProvider(
-  { i18n, cafeKey, fetchTranslations, urlLang = null, onLanguageChange, children }:
-  { i18n: CafeI18nData; cafeKey: string; fetchTranslations: (lang: string) => Promise<Texts>; urlLang?: string | null; onLanguageChange?: (code: string, isPrimary: boolean) => void; children: ReactNode },
+  { i18n, cafeKey, fetchTranslations, urlLang = null, onLanguageChange, initialTranslation = null, children }:
+  { i18n: CafeI18nData; cafeKey: string; fetchTranslations: (lang: string) => Promise<Texts>; urlLang?: string | null; onLanguageChange?: (code: string, isPrimary: boolean) => void; initialTranslation?: SeedTranslation | null; children: ReactNode },
 ) {
   const { primary, secondary } = i18n
   const secondaryCode = secondary?.code ?? null
@@ -83,14 +84,19 @@ export function CafeI18nProvider(
   const cbRef = useRef(onLanguageChange); cbRef.current = onLanguageChange
   const cache = useRef(new Map<string, Texts>())
 
+  // Tłumaczenie wstrzyknięte przez backend (/kawiarnia/slug/en).
+  const [seed] = useState<Texts | null>(() =>
+    initialTranslation && secondaryCode && initialTranslation.language === secondaryCode
+      ? initialTranslation.texts : null)
+
   const [dicts, setDicts] = useState<Record<string, SystemDicts>>({})
   const [desired, setDesired] = useState<Which>(() => {
     if (!secondaryCode) return 'primary'
     if (urlLang) return urlLang === secondaryCode ? 'secondary' : 'primary'
     return readPref(cafeKey) === secondaryCode ? 'secondary' : 'primary'
   })
-  const [active, setActive] = useState<Which>('primary')   // pierwszy render zawsze w primary
-  const [texts, setTexts] = useState<Texts | null>(null)
+  const [active, setActive] = useState<Which>(() => (seed && desired === 'secondary' ? 'secondary' : 'primary'))
+  const [texts, setTexts] = useState<Texts | null>(() => (seed && desired === 'secondary' ? seed : null))
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
@@ -110,6 +116,7 @@ export function CafeI18nProvider(
     let off = false
     setBusy(true)
     const key = `${secondaryCode}:${version}`
+    if (seed && !cache.current.has(key)) cache.current.set(key, seed)
     Promise.all([cache.current.get(key) ?? fetchRef.current(secondaryCode), loadSystem(secondaryCode)])
       .then(([tx, d]) => {
         if (off) return
@@ -120,7 +127,7 @@ export function CafeI18nProvider(
       .catch(() => { if (!off) setDesired('primary') })      // 404/sieć → cicho wróć do primary
       .finally(() => { if (!off) setBusy(false) })
     return () => { off = true }
-  }, [desired, secondaryCode, version])
+  }, [desired, secondaryCode, version, seed])
 
   const language = active === 'secondary' && secondary ? secondary : primary
   const d = dicts[language.code]

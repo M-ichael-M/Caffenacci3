@@ -12,7 +12,7 @@ from app.core.database import get_db
 from app.core.access import is_site_live, live_cafe_ids
 from app.core.security import decode_access_token
 from app.core.time import utcnow
-from app.core.slugs import generate_unique_slug, resolve_slug, slugify
+from app.core.slugs import city_slug_of, generate_unique_slug, resolve_slug, slugify
 from app.core.page_cache import invalidate_cafe
 from app.core.cache_purge import purge_urls, cafe_page_urls
 from app.core.config import settings
@@ -399,7 +399,7 @@ def _build_public_site(cafe: Cafe, db: Session) -> PublicSiteOut:
         i18n=build_public_i18n(cafe.id, db),
         og_site_name=cafe.cafe_name,
         icon_url=icon_url,
-        city_slug=slugify(cafe.city),
+        city_slug=city_slug_of(cafe.city),
         nearby_cafes=[{"slug": s, "cafe_name": n} for s, n in nearby_rows],
     )
 

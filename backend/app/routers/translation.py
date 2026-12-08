@@ -15,9 +15,9 @@ from app.core.page_cache import invalidate_cafe
 from app.core.security import decode_access_token
 from app.core.slugs import resolve_slug
 from app.core.translations import (
-    MAX_UPLOAD_BYTES, apply_uploaded_translation, collect_source_texts, compute_status,
+    MAX_UPLOAD_BYTES, apply_uploaded_translation, compute_status,
     get_current_translation, get_or_create_package, get_settings, language_out,
-    package_file, source_hash,
+    package_file, pending_hash,
 )
 from app.models.cafe import Cafe
 from app.models.translation import CafeLanguageSettings, TranslationPackage
@@ -112,7 +112,7 @@ def save_region(
 def create_package(cafe: Cafe = Depends(get_current_cafe_owner), db: Session = Depends(get_db)):
     s = get_settings(cafe.id, db)
     pkg = get_or_create_package(cafe, s, db)
-    return package_file(cafe, pkg, source_hash(collect_source_texts(cafe.id, db)))
+    return package_file(cafe, pkg, pending_hash(cafe.id, db))
 
 
 @router.get("/i18n/packages/{package_id}", response_model=PackageFileOut,
@@ -123,7 +123,7 @@ def get_package(package_id: str, cafe: Cafe = Depends(get_current_cafe_owner), d
     ).first()
     if not pkg:
         raise HTTPException(404, detail="Paczka nie istnieje.")
-    return package_file(cafe, pkg, source_hash(collect_source_texts(cafe.id, db)))
+    return package_file(cafe, pkg, pending_hash(cafe.id, db))
 
 
 @router.post("/i18n/upload", response_model=TranslationOverviewOut,
@@ -148,8 +148,7 @@ async def upload_translation(
 def _translation_response(cafe: Cafe, language: str, db: Session) -> PublicTranslationOut:
     tr = get_current_translation(cafe.id, language, db)
     if not tr:
-        # Brak ALBO nieaktualne — strona ma wtedy zostać przy języku podstawowym.
-        raise HTTPException(404, detail="Brak aktualnego tłumaczenia na ten język.")
+        raise HTTPException(404, detail="Brak tłumaczenia na ten język.")
     return PublicTranslationOut(
         language=language_out(language), version=tr.package_version, texts=json.loads(tr.entries),
     )

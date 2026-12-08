@@ -27,7 +27,7 @@ from app.core.seo_i18 import (
     BADGE_LABELS, badge_label, badge_path, city_path, home_path, reviews_label, site_lang, ui,
 )
 from app.core.social_links import public_same_as
-from app.core.slugs import resolve_slug, slugify
+from app.core.slugs import city_slug_of, resolve_slug
 from app.core.translations import (
     get_current_translation, get_settings as lang_settings, language_out, normalize_text,
 )
@@ -583,7 +583,7 @@ def _body_context(site: PublicSiteOut, u: dict, lang_code: str) -> dict:
 
 
 def _render_cafe(index_html: str, site: PublicSiteOut, lang_code: str | None,
-                 entries: dict[str, str] | None) -> str:
+                 entries: dict[str, str] | None, version: int | None = None) -> str:
     i18n = site.i18n
     primary = i18n.primary if i18n else language_out("pl")
     secondary = i18n.secondary if i18n else None
@@ -623,8 +623,12 @@ def _render_cafe(index_html: str, site: PublicSiteOut, lang_code: str | None,
         site_name=site.cafe_name, icon=site.icon_url,
     )
     body = _CAFE_BODY_TPL.render(c=_body_context(view, u, ui_code))
-    # Klient dostaje dane ORYGINALNE (to on tłumaczy je przez localizeSite).
-    data_script = "<script>window.__SITE_DATA__=" + _safe_json(site.model_dump(mode="json")) + ";</script>"
+    # Klient dostaje dane ORYGINALNE (to on tłumaczy je przez localizeSite) + seed,
+    # żeby od pierwszego renderu był w języku z URL-a.
+    site_data = site.model_dump(mode="json")
+    if lang_code and entries is not None:
+        site_data["translation"] = {"language": lang_code, "version": version, "texts": entries}
+    data_script = "<script>window.__SITE_DATA__=" + _safe_json(site_data) + ";</script>"
     return _inject(index_html, head, body, data_script, lang=active.code, direction=active.dir)
 
 
@@ -688,6 +692,7 @@ def _serve_cafe(slug: str, lang: str | None, request: Request, db: Session) -> R
     def build() -> str | None:
         site = _build_public_site(cafe, db)
         entries = None
+        version = None
         if lang:
             # Wersja językowa istnieje tylko dla AKTUALNEGO tłumaczenia drugiego języka kawiarni.
             if not site.i18n or not site.i18n.secondary or site.i18n.secondary.code != lang:
@@ -696,7 +701,8 @@ def _serve_cafe(slug: str, lang: str | None, request: Request, db: Session) -> R
             if tr is None:
                 return None
             entries = json.loads(tr.entries)
-        return _render_cafe(index_html, site, lang, entries)
+            version = tr.package_version
+        return _render_cafe(index_html, site, lang, entries, version)
 
     # page_cache.drop_cafe() czyści wszystkie klucze zaczynające się od cafe.id
     return _html_response(request, (cafe.id, mtime, lang or ""), build)
@@ -859,7 +865,7 @@ def _build_city(index_html: str, db: Session, lang: str, city_slug: str, badge_k
                 {"href": badge_path(lang, city_slug, k), "name": badge_label(k, lang), "note": str(counts[k])}
                 for k in eligible]})
     # Lista kawiarni (po sekcji filtrów, żeby nagłówek "Lista kawiarni" nie dublował się dla plakietki)
-    sections.append({"heading": u["h_cafes"], "links": [
+    sections.append({"heading": u["h_cafes"], "cafes": True, "links": [
         {"href": _cafe_path(r.slug), "name": r.name,
          "note": f"{r.street} {r.building_number}" + (f" · {r.rating}/5" if r.rating else "")}
         for r in shown]})
@@ -871,7 +877,7 @@ def _build_city(index_html: str, db: Session, lang: str, city_slug: str, badge_k
                 for k in others]})
     other_cities = [c for c in city_list if c.slug != city_slug][:HOME_LIST_LIMIT]
     if other_cities:
-        sections.append({"heading": u["h_other_cities"], "links": [
+        sections.append({"heading": u["h_other_cities"], "cities": True, "links": [
             {"href": city_path(lang, c.slug), "name": c.name, "note": c.country} for c in other_cities]})
 
     canonical_path = badge_path(lang, city_slug, badge_key) if badge_key else city_path(lang, city_slug)
@@ -895,15 +901,17 @@ def _build_city(index_html: str, db: Session, lang: str, city_slug: str, badge_k
         jsonld_list=[_safe_json(x) for x in ld],
     )
     body = _LIST_TPL.render(crumbs=crumbs, h1=h1, intro=intro, sections=sections)
+    nav_sections = [s for s in sections if not s.get("cafes") and not s.get("cities")]
     script = _data_script(
-        listing={"city": city, "country": country, "badge": badge_key},
+        listing={"city": city, "country": country, "badge": badge_key,
+                 "lang": lang, "h1": h1, "intro": intro, "sections": nav_sections},
         cities=_cities_payload(city_list),
     )
     return _inject(index_html, head, body, script, lang=lang)
 
 
 def _serve_city(request: Request, db: Session, lang: str, city: str, badge: str | None) -> Response:
-    norm_city = slugify(city)
+    norm_city = city_slug_of(city)
     if norm_city != city:      # np. /kawiarnie/Kraków -> /kawiarnie/krakow
         target = badge_path(lang, norm_city, badge.replace("-", "_")) if badge else city_path(lang, norm_city)
         return _redirect(quote(target, safe="/-")) if norm_city else _not_found_response()

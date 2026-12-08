@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from sqlalchemy import func
 from sqlalchemy.orm import Session, selectinload
 
-from app.core.slugs import slugify
+from app.core.slugs import city_slug_of
 from app.core.access import live_cafe_ids
 from app.models.cafe import Cafe
 from app.models.cafe_profile import CafeProfile
@@ -86,9 +86,7 @@ def load_cafes(db: Session) -> list[IdxCafe]:
 
     out: list[IdxCafe] = []
     for c, avg, cnt in rows:
-        city_slug = slugify(c.city)
-        if not city_slug:
-            continue
+        city_slug = city_slug_of(c.city)
         out.append(IdxCafe(
             id=c.id, slug=c.slug, name=c.cafe_name, city=c.city, city_slug=city_slug,
             country=c.country, street=c.street, building_number=c.building_number,

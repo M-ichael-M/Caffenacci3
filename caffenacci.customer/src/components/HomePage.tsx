@@ -179,7 +179,9 @@ function Chip({ on, onClick, children, title }: {
 export interface HomeInitial { query?: string; country?: string; badges?: string[] }
 
 export default function HomePage({ token = null, initial }: { token?: string | null; initial?: HomeInitial }) {
-  const { t, fmt } = useI18n()
+  const { t, fmt, language } = useI18n()
+  const listing = window.__LISTING__
+  const ssr = listing && listing.lang === language.code ? listing : null
   const tRef = useRef(t)
   tRef.current = t
 
@@ -350,8 +352,10 @@ export default function HomePage({ token = null, initial }: { token?: string | n
     <main className="home-main">
       <section className="home-hero">
         <div className="home-hero__eyebrow">Caffenacci</div>
-        <h1 className="home-hero__title">{t('home.title')}</h1>
-        <p className="home-hero__subtitle">{t('home.subtitle')}</p>
+        <h1 className="home-hero__title">{ssr ? ssr.h1 : t('home.title')}</h1>
+        {ssr
+          ? ssr.intro.map((p, i) => <p key={i} className="home-hero__subtitle">{p}</p>)
+          : <p className="home-hero__subtitle">{t('home.subtitle')}</p>}
 
         <div className="home-searchrow">
           <div className="home-search">

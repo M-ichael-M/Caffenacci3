@@ -243,6 +243,24 @@ def package_filename(cafe, pkg: TranslationPackage) -> str:
 # Paczki
 # ══════════════════════════════════════════════════════════════════════════
 
+def stored_entries(cafe_id: str, s: CafeLanguageSettings, db: Session) -> dict[str, str]:
+    tr = _stored_translation(cafe_id, s, db)
+    return json.loads(tr.entries) if tr and tr.entries else {}
+
+
+def pending_texts(
+    cafe_id: str, s: CafeLanguageSettings, db: Session, texts: list[str] | None = None,
+) -> list[str]:
+    """Teksty bez tłumaczenia — tylko je trzeba wysłać do tłumacza."""
+    if texts is None:
+        texts = collect_source_texts(cafe_id, db)
+    done = stored_entries(cafe_id, s, db)
+    return [t for t in texts if t not in done]
+
+
+def pending_hash(cafe_id: str, db: Session) -> str:
+    return source_hash(pending_texts(cafe_id, get_settings(cafe_id, db), db))
+
 def get_or_create_package(cafe, s: CafeLanguageSettings, db: Session) -> TranslationPackage:
     if not s.secondary_language:
         raise HTTPException(400, detail="Najpierw wybierz język dodatkowy i zapisz ustawienia.")
@@ -252,7 +270,10 @@ def get_or_create_package(cafe, s: CafeLanguageSettings, db: Session) -> Transla
         raise HTTPException(
             400, detail="Nie ma jeszcze żadnych tekstów do przetłumaczenia — uzupełnij menu, opis lub inne treści strony.",
         )
-    h = source_hash(texts)
+    pending = pending_texts(cafe.id, s, db, texts)
+    if not pending:
+        raise HTTPException(400, detail="Wszystkie teksty są już przetłumaczone — nie ma nic do wysłania do tłumacza.")
+    h = source_hash(pending)
 
     base_q = db.query(TranslationPackage).filter(
         TranslationPackage.cafe_id == cafe.id,
@@ -263,7 +284,7 @@ def get_or_create_package(cafe, s: CafeLanguageSettings, db: Session) -> Transla
         .order_by(TranslationPackage.version.desc()).first()
     )
     if latest and latest.source_hash == h:
-        return latest                      # nic się nie zmieniło — ten sam plik, ta sama wersja
+        return latest                      # ta sama różnica — ten sam plik, ta sama wersja
 
     max_version = db.query(func.max(TranslationPackage.version)).filter(
         TranslationPackage.cafe_id == cafe.id,
@@ -282,7 +303,7 @@ def get_or_create_package(cafe, s: CafeLanguageSettings, db: Session) -> Transla
         version=max_version + 1,
         token=token,
         source_hash=h,
-        texts=json.dumps(texts, ensure_ascii=False),
+        texts=json.dumps(pending, ensure_ascii=False),
     )
     db.add(pkg)
     db.flush()
@@ -343,11 +364,6 @@ def apply_uploaded_translation(cafe_id: str, s: CafeLanguageSettings, raw: bytes
         )
 
     texts: list[str] = json.loads(pkg.texts)
-    if source_hash(collect_source_texts(cafe_id, db)) != pkg.source_hash:
-        raise HTTPException(
-            409, detail="Treść strony zmieniła się po wygenerowaniu tego pliku. Wygeneruj nowy plik, przetłumacz go i wgraj ponownie.",
-        )
-
     missing = [i for i in range(1, len(texts) + 1) if not parsed.get(i)]
     if missing:
         shown = ", ".join(_marker(i) for i in missing[:5]) + (" …" if len(missing) > 5 else "")
@@ -357,18 +373,27 @@ def apply_uploaded_translation(cafe_id: str, s: CafeLanguageSettings, raw: bytes
                    "Przetłumacz cały plik i nie usuwaj linii ze znacznikami.",
         )
 
-    entries = {text: parsed[i] for i, text in enumerate(texts, 1)}
-
     tr = db.query(CafeTranslation).filter(
         CafeTranslation.cafe_id == cafe_id, CafeTranslation.target_language == pkg.target_language,
     ).first()
+    merged: dict[str, str] = {}
+    if tr and tr.source_language == pkg.source_language and tr.entries:
+        merged.update(json.loads(tr.entries))
+    merged.update({text: parsed[i] for i, text in enumerate(texts, 1)})
+
+    current = collect_source_texts(cafe_id, db)
+    live = set(current)
+    entries = {k: v for k, v in merged.items() if k in live}
+    if not entries:
+        raise HTTPException(409, detail="Teksty z tego pliku nie występują już na stronie. Wygeneruj nowy plik.")
+
     if not tr:
         tr = CafeTranslation(cafe_id=cafe_id, target_language=pkg.target_language)
         db.add(tr)
     tr.source_language = pkg.source_language
     tr.package_id = pkg.id
     tr.package_version = pkg.version
-    tr.source_hash = pkg.source_hash
+    tr.source_hash = source_hash(current)
     tr.entries = json.dumps(entries, ensure_ascii=False)
     tr.uploaded_at = utcnow()
     db.commit()
@@ -389,15 +414,13 @@ def _stored_translation(cafe_id: str, s: CafeLanguageSettings, db: Session) -> C
 
 
 def get_current_translation(cafe_id: str, language: str, db: Session) -> CafeTranslation | None:
-    """Tłumaczenie wolno pokazać na stronie TYLKO gdy jest drugim językiem kawiarni
-    i jego hash zgadza się z obecną treścią. Nieaktualne → None."""
+    """Tłumaczenie jest publiczne, jeśli to drugi język i zawiera wpisy.
+    Brakujące teksty wracają do oryginału; hash nie wyłącza wersji językowej."""
     s = get_settings(cafe_id, db)
     if not s.secondary_language or s.secondary_language != language:
         return None
     tr = _stored_translation(cafe_id, s, db)
-    if tr and tr.source_hash == source_hash(collect_source_texts(cafe_id, db)):
-        return tr
-    return None
+    return tr if tr and tr.entries and tr.entries != "{}" else None
 
 
 def compute_status(cafe_id: str, s: CafeLanguageSettings, db: Session) -> TranslationStatusOut:
@@ -405,7 +428,8 @@ def compute_status(cafe_id: str, s: CafeLanguageSettings, db: Session) -> Transl
         return TranslationStatusOut(state="disabled")
 
     texts = collect_source_texts(cafe_id, db)
-    h = source_hash(texts)
+    pending = pending_texts(cafe_id, s, db, texts)
+    h = source_hash(pending)
 
     pkg = (
         db.query(TranslationPackage)
@@ -420,18 +444,17 @@ def compute_status(cafe_id: str, s: CafeLanguageSettings, db: Session) -> Transl
 
     tr = _stored_translation(cafe_id, s, db)
     translation = changes = None
-    if tr:
+    if tr and tr.entries and tr.entries != "{}":
         entries = json.loads(tr.entries)
         translation = TranslationInfoOut(
             language=tr.target_language, source_language=tr.source_language,
             package_version=tr.package_version, uploaded_at=tr.uploaded_at, units_count=len(entries),
         )
-        if tr.source_hash == h:
-            state = "current"
-        else:
+        if pending:
             state = "stale"
-            old, new = set(entries), set(texts)
-            changes = TranslationChangesOut(added=len(new - old), removed=len(old - new))
+            changes = TranslationChangesOut(added=len(pending), removed=len(set(entries) - set(texts)))
+        else:
+            state = "current"
     elif pkg_out and pkg_out.is_current:
         state = "awaiting_upload"
     else:
