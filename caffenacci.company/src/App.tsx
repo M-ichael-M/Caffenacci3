@@ -1,8 +1,5 @@
-import { useState, useEffect } from 'react'
-import LoginForm from './components/LoginForm'
-import RegisterForm from './components/RegisterForm'
+import { useState, useEffect, lazy, Suspense } from 'react'
 import ForgotPasswordForm from './components/ForgotPasswordForm'
-import Dashboard from './components/Dashboard'
 import LanguageSwitcher from './components/LanguageSwitcher'
 import Landing from './landing/Landing'
 import logoTransparent from './assets/logo/logo_transparent.png'
@@ -13,6 +10,23 @@ import { useI18n } from './i18n'
 import { CafeSettingsProvider } from './components/CafeSettingsContext'
 import { loadAuth, saveAuth, clearAuth, type AuthState } from './authStorage'
 import { SESSION_EXPIRED_EVENT } from './sessionGuard'
+
+const LoginForm    = lazy(() => import('./components/LoginForm'))
+const RegisterForm = lazy(() => import('./components/RegisterForm'))
+const Dashboard    = lazy(() => import('./components/Dashboard'))
+
+function ViewFallback({ fullScreen }: { fullScreen?: boolean }) {
+  const { t } = useI18n()
+  return (
+    <div
+      className="loading-state"
+      style={fullScreen ? { minHeight: '100dvh', justifyContent: 'center' } : undefined}
+    >
+      <div className="loading-spinner" />
+      <p>{t('common.loading')}</p>
+    </div>
+  )
+}
 
 type View = 'landing' | 'login' | 'register' | 'reset' | 'dashboard'
 
@@ -150,12 +164,14 @@ export default function App() {
   if (view === 'dashboard' && auth) {
     return (
       <CafeSettingsProvider token={auth.token}>
-        <Dashboard
-          auth={auth}
-          profile={profile}
-          loadingProfile={loadingProfile}
-          onLogout={handleLogout}
-        />
+        <Suspense fallback={<ViewFallback fullScreen />}>
+          <Dashboard
+            auth={auth}
+            profile={profile}
+            loadingProfile={loadingProfile}
+            onLogout={handleLogout}
+          />
+        </Suspense>
       </CafeSettingsProvider>
     )
   }
@@ -191,23 +207,25 @@ export default function App() {
             <LanguageSwitcher />
           </div>
 
-          {view === 'login' ? (
-            <LoginForm
-              onSuccess={handleLoginSuccess}
-              onSwitchToRegister={() => { setRegisterSuccess(false); setResetSuccess(false); goTo('register') }}
-              onForgotPassword={() => { setResetSuccess(false); goTo('reset') }}
-              registerSuccess={registerSuccess}
-              resetSuccess={resetSuccess}
-              sessionExpired={sessionExpired}
-            />
-          ) : view === 'reset' ? (
-            <ForgotPasswordForm onDone={handleResetDone} onBack={() => goTo('login')} />
-          ) : (
-            <RegisterForm
-              onSuccess={handleRegisterSuccess}
-              onSwitchToLogin={() => goTo('login')}
-            />
-          )}
+          <Suspense fallback={<ViewFallback />}>
+            {view === 'login' ? (
+              <LoginForm
+                onSuccess={handleLoginSuccess}
+                onSwitchToRegister={() => { setRegisterSuccess(false); setResetSuccess(false); goTo('register') }}
+                onForgotPassword={() => { setResetSuccess(false); goTo('reset') }}
+                registerSuccess={registerSuccess}
+                resetSuccess={resetSuccess}
+                sessionExpired={sessionExpired}
+              />
+            ) : view === 'reset' ? (
+              <ForgotPasswordForm onDone={handleResetDone} onBack={() => goTo('login')} />
+            ) : (
+              <RegisterForm
+                onSuccess={handleRegisterSuccess}
+                onSwitchToLogin={() => goTo('login')}
+              />
+            )}
+          </Suspense>
           <p className="cross-app-link" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '0.35rem' }}>
             {t('app.crossLink.question')}{' '}
             <a href={CUSTOMER_URL} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
