@@ -1,6 +1,6 @@
 import uuid
 
-from sqlalchemy import Column, String
+from sqlalchemy import Column, Float, Integer, String
 from app.core.types import ID
 
 from app.core.database import Base
@@ -37,3 +37,9 @@ class Cafe(Base):
     # Preferowana waluta rozliczeń z Caffenacci (PLN/EUR/USD). NULL = domyślna z kraju
     # (patrz core/billing_prices.py). Zmiana możliwa tylko do pierwszej płatności.
     billing_currency = Column(String(3), nullable=True)
+
+    # Denormalizowane statystyki opinii (utrzymywane przez core/review_stats.py).
+    # Pozwalają wyszukiwarce sortować i filtrować bez agregacji całej tabeli reviews.
+    review_count = Column(Integer, nullable=False, default=0, server_default="0")
+    review_sum = Column(Integer, nullable=False, default=0, server_default="0")
+    avg_rating = Column(Float, nullable=True)

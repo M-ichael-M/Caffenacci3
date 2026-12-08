@@ -10,7 +10,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from sqlalchemy import and_, case, func, literal, or_, select, text, union
+from sqlalchemy import and_, case, distinct, func, literal, or_, select, text, union
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.database import get_db
@@ -23,11 +23,12 @@ from app.core.security import decode_access_token
 from app.core.images import logo_url
 from app.models.cafe import Cafe
 from app.models.client import Client
-from app.models.cafe_profile import CafeProfile, CafeProfileBadge, ProfileWeeklyHours
+from app.models.cafe_profile import (
+    CafeProfile, CafeProfileBadge, ProfileHourException, ProfileWeeklyHours,
+)
 from app.models.loyalty import LoyaltyTransaction
 from app.models.order import Order, OrderSettings, OrderStatus
 from app.models.reservation import Reservation, ReservationSettings, ReservationStatus
-from app.models.review import Review
 from app.models.site import CafeSite
 from app.models.translation import CafeLanguageSettings
 from app.schemas.badges import ALLOWED_BADGE_KEYS
@@ -302,10 +303,72 @@ def _relevance_score(
     return base
 
 
-def _chunks(items: list[str], size: int = 500):
-    for i in range(0, len(items), size):
-        yield items[i : i + size]
+# ── „Otwarte teraz” w SQL ────────────────────────────────────────────────────
+# Lustro logiki z _is_open_now / opening_hours.sessions_for:
+#   • godziny dnia = wyjątek z profilu (jeśli istnieje) albo plan tygodniowy,
+#   • sesja zaczęta dziś:  open <= teraz  i  (close <= open [przez północ]  lub  close > teraz),
+#   • ogon sesji nocnej z wczoraj:  close <= open  i  close > teraz.
+# Godziny to napisy "HH:MM" (zero-padded), więc porównanie tekstowe = porównanie minut.
 
+_TZ_NAMES_TTL = 60.0
+_tz_names_lock = threading.Lock()
+_tz_names_cache: dict[str, object] = {"at": 0.0, "names": None}
+
+
+def _timezone_names(db: Session) -> tuple[str, ...]:
+    """Różne strefy kawiarni (cache 60 s). Brak wiersza ustawień = strefa domyślna."""
+    now = time.monotonic()
+    with _tz_names_lock:
+        names = _tz_names_cache["names"]
+        if names is not None and now - _tz_names_cache["at"] < _TZ_NAMES_TTL:
+            return names
+        rows = db.query(CafeLanguageSettings.time_zone).distinct().all()
+        names = tuple(sorted({r[0] or DEFAULT_TIME_ZONE for r in rows} | {DEFAULT_TIME_ZONE}))
+        _tz_names_cache.update(at=time.monotonic(), names=names)
+        return names
+
+
+def _has_hours(o, c):
+    return and_(o.isnot(None), c.isnot(None), o != "", c != "")
+
+
+def _open_now_clause(tz_names: tuple[str, ...]):
+    P, W, E = CafeProfile, ProfileWeeklyHours, ProfileHourException
+    zone_col = func.coalesce(CafeLanguageSettings.time_zone, DEFAULT_TIME_ZONE)
+
+    def day_open(day, matcher):
+        day_s = day.isoformat()
+        base = lambda *conds: (  # noqa: E731
+            select(literal(1)).select_from(E).where(E.profile_id == P.id, E.date == day_s, *conds)
+            .correlate(P).exists()
+        )
+        exc_any = base()
+        exc_ok = base(E.is_closed.is_(False), matcher(E.open_time, E.close_time))
+        week_ok = (
+            select(literal(1)).select_from(W)
+            .where(W.profile_id == P.id, W.day_of_week == day.weekday(), matcher(W.open_time, W.close_time))
+            .correlate(P).exists()
+        )
+        # wyjątek ma pierwszeństwo: bez niego wracamy do planu tygodniowego
+        return or_(exc_ok, and_(~exc_any, week_ok))
+
+    groups = []
+    for tz_name in tz_names:
+        now = cafe_now(zone(tz_name))
+        cur = f"{now.hour:02d}:{now.minute:02d}"
+        today = now.date()
+
+        def started(o, c, cur=cur):
+            return and_(_has_hours(o, c), o <= cur, or_(c <= o, c > cur))
+
+        def tail(o, c, cur=cur):
+            return and_(_has_hours(o, c), c <= o, c > cur)
+
+        groups.append(and_(
+            zone_col == tz_name,
+            or_(day_open(today, started), day_open(today - timedelta(days=1), tail)),
+        ))
+    return or_(*groups)
 
 @dataclass
 class _Candidate:
@@ -463,22 +526,10 @@ def search_cafes(
         raise HTTPException(401, detail="Zaloguj si\u0119 na konto go\u015bcia, aby filtrowa\u0107 kawiarnie po odwiedzinach.")
     visited_sq = _visited_subquery(client_id, db) if client_id else None
 
-    # Średnia, suma i liczba ocen liczone w SQL (jedno zapytanie, bez N+1)
-    rating_sq = (
-        db.query(
-            Review.cafe_id.label("cafe_id"),
-            func.avg(Review.rating).label("avg"),
-            func.sum(Review.rating).label("sum"),
-            func.count(Review.id).label("cnt"),
-        )
-        .group_by(Review.cafe_id)
-        .subquery()
-    )
-
+    # Oceny pochodzą z denormalizowanych kolumn cafes — bez agregacji tabeli reviews.
     query = (
         db.query(Cafe)
         .join(CafeSite, CafeSite.cafe_id == Cafe.id)
-        .outerjoin(rating_sq, rating_sq.c.cafe_id == Cafe.id)
         .outerjoin(CafeProfile, CafeProfile.cafe_id == Cafe.id)
         .filter(Cafe.id.in_(live_cafe_ids()))
     )
@@ -521,11 +572,11 @@ def search_cafes(
     if country and country.strip():
         query = query.filter(func.lower(Cafe.country) == country.strip().lower())
 
-    # ── Opinie ──
+    # ── Opinie (denormalizowane) ──
     if min_rating is not None:
-        query = query.filter(rating_sq.c.avg >= min_rating)
+        query = query.filter(Cafe.avg_rating >= min_rating)
     if min_reviews is not None:
-        query = query.filter(rating_sq.c.cnt >= min_reviews)
+        query = query.filter(Cafe.review_count >= min_reviews)
 
     # ── Rezerwacje / zamówienia ──
     if reservations:
@@ -549,19 +600,27 @@ def search_cafes(
             .where(CafeProfileBadge.key == key)
         ))
 
-    # ── Dni otwarcia (kawiarnia musi mieć otwarte WSZYSTKIE wybrane dni) ──
-    for d in days:
-        query = query.filter(Cafe.id.in_(
-            select(CafeProfile.cafe_id)
-            .join(ProfileWeeklyHours, ProfileWeeklyHours.profile_id == CafeProfile.id)
+    # ── Dni otwarcia: jedno podzapytanie, profil musi mieć otwarte WSZYSTKIE wybrane dni ──
+    if days:
+        query = query.filter(CafeProfile.id.in_(
+            select(ProfileWeeklyHours.profile_id)
             .where(
-                ProfileWeeklyHours.day_of_week == d,
+                ProfileWeeklyHours.day_of_week.in_(days),
                 ProfileWeeklyHours.open_time.isnot(None),
                 ProfileWeeklyHours.open_time != "",
                 ProfileWeeklyHours.close_time.isnot(None),
                 ProfileWeeklyHours.close_time != "",
             )
+            .group_by(ProfileWeeklyHours.profile_id)
+            .having(func.count(distinct(ProfileWeeklyHours.day_of_week)) == len(days))
         ))
+
+    # ── Otwarte teraz — w SQL, z uwzględnieniem stref czasowych kawiarni ──
+    if open_now:
+        query = (
+            query.outerjoin(CafeLanguageSettings, CafeLanguageSettings.cafe_id == Cafe.id)
+            .filter(_open_now_clause(_timezone_names(db)))
+        )
 
     # ── W okolicy: prefiltr prostokątem (indeksowalny), dokładny dystans niżej ──
     if near:
@@ -577,25 +636,25 @@ def search_cafes(
 
     effective_sort = "relevance" if (sort == "distance" and not near) else sort
 
-    # Gdy nie trzeba liczyć odległości ani godzin "teraz", sortowanie, COUNT i paginacja idą w SQL.
-    if not near and not open_now:
+    # Bez odległości sortowanie, COUNT i paginacja idą w całości w SQL.
+    if not near:
         total = query.with_entities(func.count(Cafe.id)).scalar() or 0
         if total == 0 or offset >= total:
             return CafeSearchListOut(results=[], count=0, total=total, has_more=False)
 
-        cnt_expr = func.coalesce(rating_sq.c.cnt, 0)
-        bayesian_expr = (PRIOR_WEIGHT * PRIOR_RATING + func.coalesce(rating_sq.c.sum, 0)) / (PRIOR_WEIGHT + cnt_expr)
+        cnt_expr = Cafe.review_count
+        bayesian_expr = (PRIOR_WEIGHT * PRIOR_RATING + Cafe.review_sum) / (PRIOR_WEIGHT + cnt_expr)
         quality_expr = (bayesian_expr - 1.0) / 4.0
 
-        ordered = query.with_entities(Cafe, rating_sq.c.avg, rating_sq.c.cnt)
+        ordered = query.with_entities(Cafe, Cafe.avg_rating, Cafe.review_count)
         if effective_sort == "relevance":
             rank_expr = (text_score_expr + TEXT_QUALITY_WEIGHT * quality_expr) if text_score_expr is not None else quality_expr
             ordered = ordered.order_by(rank_expr.desc(), cnt_expr.desc(), func.lower(Cafe.cafe_name), Cafe.id)
         elif effective_sort == "rating":
-            has_rating = case((rating_sq.c.avg.isnot(None), 0), else_=1)
+            has_rating = case((Cafe.avg_rating.isnot(None), 0), else_=1)
             ordered = ordered.order_by(
                 has_rating.asc(),
-                func.coalesce(rating_sq.c.avg, 0.0).desc(),
+                func.coalesce(Cafe.avg_rating, 0.0).desc(),
                 cnt_expr.desc(),
                 func.lower(Cafe.cafe_name),
                 Cafe.id,
@@ -615,26 +674,24 @@ def search_cafes(
             has_more=offset + len(results) < total,
         )
 
-    # Ścieżka z dokładnym dystansem (haversine) i/lub statusem open_now —
-    # pobieramy tylko lekkie kolumny wszystkich kandydatów bez sztucznego ucinania.
+    # Ścieżka „w okolicy”: kandydaci to tylko kawiarnie z prostokąta (≤ MAX_RADIUS_KM),
+    # już po wszystkich filtrach SQL (w tym open_now) — Python liczy tylko haversine.
     candidate_rows = query.with_entities(
         Cafe.id.label("cafe_id"),
         Cafe.cafe_name.label("cafe_name"),
         CafeProfile.latitude.label("latitude"),
         CafeProfile.longitude.label("longitude"),
-        rating_sq.c.avg.label("avg"),
-        rating_sq.c.sum.label("sum"),
-        rating_sq.c.cnt.label("cnt"),
+        Cafe.avg_rating.label("avg"),
+        Cafe.review_sum.label("sum"),
+        Cafe.review_count.label("cnt"),
         (text_score_expr if text_score_expr is not None else literal(0.0)).label("text_score"),
     ).all()
 
     candidates: list[_Candidate] = []
     for row in candidate_rows:
-        dist = None
-        if near:
-            dist = _haversine_km(lat, lng, row.latitude, row.longitude)
-            if dist > radius_km:
-                continue
+        dist = _haversine_km(lat, lng, row.latitude, row.longitude)
+        if dist > radius_km:
+            continue
         candidates.append(_Candidate(
             cafe_id=row.cafe_id,
             cafe_name=row.cafe_name,
@@ -644,29 +701,6 @@ def search_cafes(
             dist=dist,
             text_score=float(row.text_score or 0.0),
         ))
-
-    if open_now and candidates:
-        cand_ids = [c.cafe_id for c in candidates]
-        open_profiles: dict[str, CafeProfile] = {}
-        open_tzs: dict[str, str | None] = {}
-        for batch in _chunks(cand_ids):
-            for p in (
-                db.query(CafeProfile)
-                .options(selectinload(CafeProfile.weekly_hours), selectinload(CafeProfile.hour_exceptions))
-                .filter(CafeProfile.cafe_id.in_(batch))
-                .all()
-            ):
-                open_profiles[p.cafe_id] = p
-            for cid, tz_name in (
-                db.query(CafeLanguageSettings.cafe_id, CafeLanguageSettings.time_zone)
-                .filter(CafeLanguageSettings.cafe_id.in_(batch))
-                .all()
-            ):
-                open_tzs[cid] = tz_name
-        candidates = [
-            c for c in candidates
-            if _is_open_now(open_profiles.get(c.cafe_id), cafe_now(zone(open_tzs.get(c.cafe_id)))) is True
-        ]
 
     total = len(candidates)
     if total == 0 or offset >= total:

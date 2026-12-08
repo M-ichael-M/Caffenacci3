@@ -3,6 +3,7 @@ from __future__ import annotations
 import threading
 import time
 import logging
+import hashlib
 from collections import OrderedDict
 from app.core.config import settings
 from app.core.time import utcnow
@@ -64,6 +65,18 @@ class _TTLCache:
 # Na teraz proponuję pozostać przy cache per proces z krótkim TTL; Redis warto
 # dodać dopiero, gdy potrzebna będzie natychmiastowa spójność między workerami.
 page_cache = _TTLCache(settings.PAGE_CACHE_TTL, CACHE_MAX)
+
+
+def cached_json(key: tuple, build) -> bytes:
+    """Cache serializowanego JSON-a (per proces, ten sam TTL i ta sama invalidacja co SSR).
+    Klucz MUSI zaczynać się od cafe_id — wtedy invalidate_cafe() go czyści.
+    Wyjątki z build() (np. 404) nie są cache'owane."""
+    hit = page_cache.get(key)
+    if hit is not None:
+        return hit[0]
+    body = build()
+    page_cache.set(key, body, hashlib.sha1(body).hexdigest()[:32])
+    return body
 
 
 def touch_cafe(cafe_id: str) -> None:

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile, status
 from sqlalchemy.orm import Session
 
 from app.core.cache_purge import cafe_page_urls, purge_urls
@@ -11,7 +11,7 @@ from app.core.database import get_db
 from app.core.access import is_site_live
 from app.core.languages import CURRENCIES, DEFAULT_PRIMARY_LANGUAGE, LANGUAGES
 from app.core.loyalty_rules import default_unit
-from app.core.page_cache import invalidate_cafe
+from app.core.page_cache import invalidate_cafe, cached_json
 from app.core.security import decode_access_token
 from app.core.slugs import resolve_slug
 from app.core.translations import (
@@ -112,7 +112,7 @@ def save_region(
 def create_package(cafe: Cafe = Depends(get_current_cafe_owner), db: Session = Depends(get_db)):
     s = get_settings(cafe.id, db)
     pkg = get_or_create_package(cafe, s, db)
-    return package_file(cafe, pkg, pending_hash(cafe.id, db))
+    return package_file(cafe, pkg, pkg.source_hash)
 
 
 @router.get("/i18n/packages/{package_id}", response_model=PackageFileOut,
@@ -154,6 +154,16 @@ def _translation_response(cafe: Cafe, language: str, db: Session) -> PublicTrans
     )
 
 
+def _translation_json(cafe: Cafe, language: str, db: Session) -> Response:
+    """Cache tylko sukcesów (język musi być drugim językiem kawiarni), więc dowolne
+    `language` z URL-a nie zapełni cache'u. Czyści go invalidate_cafe (upload / zmiana ustawień)."""
+    body = cached_json(
+        (cafe.id, "json", "tr", language),
+        lambda: _translation_response(cafe, language, db).model_dump_json().encode("utf-8"),
+    )
+    return Response(content=body, media_type="application/json")
+
+
 def _require_published(cafe: Cafe, db: Session) -> None:
     if not is_site_live(cafe.id, db):
         raise HTTPException(404, detail="Ta strona nie jest obecnie publicznie dostępna.")
@@ -166,7 +176,7 @@ def public_translation_by_slug(slug: str, language: str, db: Session = Depends(g
     if not cafe:
         raise HTTPException(404, detail="Kawiarnia nie istnieje.")
     _require_published(cafe, db)
-    return _translation_response(cafe, language, db)
+    return _translation_json(cafe, language, db)
 
 
 @router.get("/site/public/{cafe_id}/translations/{language}", response_model=PublicTranslationOut,
@@ -176,7 +186,7 @@ def public_translation(cafe_id: str, language: str, db: Session = Depends(get_db
     if not cafe:
         raise HTTPException(404, detail="Kawiarnia nie istnieje.")
     _require_published(cafe, db)
-    return _translation_response(cafe, language, db)
+    return _translation_json(cafe, language, db)
 
 
 @router.get("/site/preview/{cafe_id}/translations/{language}", response_model=PublicTranslationOut,

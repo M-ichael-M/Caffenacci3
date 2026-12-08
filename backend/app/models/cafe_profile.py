@@ -3,7 +3,7 @@ from app.core.time import utcnow
 
 from sqlalchemy import (
     Column, String, Integer, Boolean, DateTime,
-    ForeignKey, Text, Float,
+    ForeignKey, Text, Float, Index,
 )
 from app.core.types import ID
 from sqlalchemy.orm import relationship
@@ -107,6 +107,7 @@ class ProfileWeeklyHours(Base):
 
 class ProfileHourException(Base):
     __tablename__ = "profile_hour_exceptions"
+    __table_args__ = (Index("ix_profile_hour_exceptions_profile_date", "profile_id", "date"),)
 
     id          = Column(ID, primary_key=True, default=lambda: str(uuid.uuid4()))
     profile_id  = Column(ID, ForeignKey("cafe_profiles.id", ondelete="CASCADE"),

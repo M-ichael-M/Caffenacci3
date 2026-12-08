@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import func
 from sqlalchemy.orm import Session, selectinload
@@ -13,7 +13,7 @@ from app.core.access import is_site_live, live_cafe_ids
 from app.core.security import decode_access_token
 from app.core.time import utcnow
 from app.core.slugs import city_slug_of, generate_unique_slug, resolve_slug, slugify
-from app.core.page_cache import invalidate_cafe
+from app.core.page_cache import invalidate_cafe, cached_json
 from app.core.cache_purge import purge_urls, cafe_page_urls
 from app.core.config import settings
 from app.core.images import logo_url as _logo_url_v, gallery_url, news_image_url
@@ -404,6 +404,16 @@ def _build_public_site(cafe: Cafe, db: Session) -> PublicSiteOut:
     )
 
 
+def _public_site_response(cafe: Cafe, db: Session) -> Response:
+    """Bundle strony z cache'u procesu (klucz zaczyna się od cafe_id → czyści go invalidate_cafe).
+    Status publikacji jest sprawdzany przez wołającego przy KAŻDYM żądaniu."""
+    body = cached_json(
+        (cafe.id, "json", "site"),
+        lambda: _build_public_site(cafe, db).model_dump_json().encode("utf-8"),
+    )
+    return Response(content=body, media_type="application/json")
+
+
 @router.get("/public/by-slug/{slug}", response_model=PublicSiteOut,
             summary="Publiczna strona kawiarni po adresie (slug) — wymaga publikacji i ważnego dostępu")
 def get_public_site_by_slug(slug: str, db: Session = Depends(get_db)):
@@ -412,7 +422,7 @@ def get_public_site_by_slug(slug: str, db: Session = Depends(get_db)):
         raise HTTPException(404, detail="Kawiarnia nie istnieje.")
     if not is_site_live(cafe.id, db):
         raise HTTPException(404, detail="Ta strona nie jest obecnie publicznie dostępna.")
-    return _build_public_site(cafe, db)
+    return _public_site_response(cafe, db)
 
 
 @router.get("/public/{cafe_id}", response_model=PublicSiteOut,
@@ -423,7 +433,7 @@ def get_public_site(cafe_id: str, db: Session = Depends(get_db)):
         raise HTTPException(404, detail="Kawiarnia nie istnieje.")
     if not is_site_live(cafe.id, db):
         raise HTTPException(404, detail="Ta strona nie jest obecnie publicznie dostępna.")
-    return _build_public_site(cafe, db)
+    return _public_site_response(cafe, db)
 
 
 @router.get("/preview/{cafe_id}", response_model=PublicSiteOut,

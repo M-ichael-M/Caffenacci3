@@ -9,6 +9,7 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 
 from app.core.database import get_db
+from app.core.review_stats import refresh_review_stats
 from app.core.security import decode_access_token
 from app.models.cafe import Cafe
 from app.models.client import Client
@@ -86,6 +87,7 @@ def create_review_as_client(
     )
     db.add(review)
     try:
+        refresh_review_stats(db, cafe_id)   # flush + przeliczenie w tej samej transakcji
         db.commit()
     except IntegrityError:
         db.rollback()
@@ -133,6 +135,7 @@ def update_my_review(
 
     review.rating  = payload.rating
     review.comment = payload.comment
+    refresh_review_stats(db, review.cafe_id)
     db.commit()
     db.refresh(review)
     return review
@@ -153,7 +156,9 @@ def delete_my_review(
         raise HTTPException(404, detail="Opinia nie istnieje.")
     if review.client_id != current_client.id:
         raise HTTPException(403, detail="Nie możesz usunąć tej opinii.")
+    cafe_id = review.cafe_id
     db.delete(review)
+    refresh_review_stats(db, cafe_id)
     db.commit()
 
 # ══════════════════════════════════════════════════════════════════════════════
