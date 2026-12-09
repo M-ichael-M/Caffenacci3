@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import {
-  Check, X, Inbox, ClipboardList, CheckCircle2, XCircle, Link as LinkIcon, RefreshCw,
+  Check, X, Inbox, ClipboardList, CheckCircle2, XCircle, RefreshCw,
 } from 'lucide-react'
 import { API_URL } from '../config'
 import { useI18n } from '../i18n'
@@ -595,32 +595,6 @@ export default function SimpleReservationTab({ token, cafeId }: Props) {
               {t('common.refresh')}
             </button>
           </div>
-        </div>
-
-        {/* ── Public URL info ────────────────────────────────────────────── */}
-        <div style={{
-          background: 'var(--surface)',
-          border: '1px solid var(--border-soft)',
-          borderRadius: 'var(--radius-sm)',
-          padding: '0.875rem 1.125rem',
-          display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap',
-          boxShadow: 'var(--shadow-sm)',
-        }}>
-          <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
-            <LinkIcon size={15} />
-            {t('resSimple.link')}
-          </span>
-          <code translate="no" style={{
-            fontSize: '0.8rem', color: 'var(--gold)',
-            background: 'rgba(169,114,47,0.08)',
-            borderRadius: 4, padding: '2px 8px',
-            wordBreak: 'break-all',
-          }}>
-            POST /reservations/public/{cafeId}
-          </code>
-          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-            {t('resSimple.linkSoon')}
-          </span>
         </div>
 
         {/* ── Tabs ───────────────────────────────────────────────────────── */}

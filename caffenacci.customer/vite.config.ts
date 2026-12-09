@@ -39,6 +39,11 @@ export default defineConfig(() => {
       preloadFonts(['inter-latin-400-normal.woff2', 'inter-latin-ext-400-normal.woff2']),
       analyze && visualizer({ filename: 'stats.html', template: 'treemap', gzipSize: true, brotliSize: true, open: true }),
     ].filter(Boolean) as PluginOption[],
+    // MapLibre ładuje własny worker jako osobny moduł; Vite 8 potrafi
+    // zgubić jego plik w cache optymalizatora zależności.
+    optimizeDeps: {
+      exclude: ['maplibre-gl'],
+    },
     // …reszta bez zmian
   }
 })

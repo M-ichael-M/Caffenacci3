@@ -20,9 +20,6 @@ class CafeGalleryImage(Base):
     cafe_id = Column(ID, ForeignKey("cafes.id", ondelete="CASCADE"),
                       nullable=False, index=True)
 
-    width = Column(Integer, nullable=True)
-    height = Column(Integer, nullable=True)
-
     # Ścieżka względna w /uploads/gallery — plik jest już przeskalowany
     # i skompresowany w momencie zapisu (patrz routers/cafe_profile.py).
     image_path = Column(String(500), nullable=False)

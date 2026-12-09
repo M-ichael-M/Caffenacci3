@@ -331,8 +331,6 @@ export const pl = {
   'res.modal.save': 'Zapisz rezerwację',
 
   // Rezerwacje — tryb prosty
-  'resSimple.link': 'Link do rezerwacji dla klientów:',
-  'resSimple.linkSoon': '(panel klienta będzie dostępny wkrótce)',
   'resSimple.tab.pending': 'Oczekujące',
   'resSimple.tab.history': 'Historia',
   'resSimple.empty.pending.title': 'Brak nowych rezerwacji',
@@ -669,8 +667,8 @@ export const pl = {
   'website.palette.goldText': 'złoty tekst na jasnym tle',
   'website.palette.whiteButtonText': 'biały tekst na złotym przycisku',
   'website.palette.failsAA': 'poniżej AA',
-  'website.save': 'Zapisz i opublikuj',
-  'website.saved': 'Ustawienia strony zostały zapisane i opublikowane.',
+  'website.save': 'Zapisz zmiany',
+  'website.saved': 'Ustawienia strony zostały zapisane.',
   'website.err.save': 'Błąd zapisu.',
   'website.err.palette': 'Nie udało się wygenerować palety z logo. Spróbuj ponownie.',
 

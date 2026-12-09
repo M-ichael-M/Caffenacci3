@@ -310,8 +310,6 @@ export const en: Record<Exclude<keyof typeof pl, PolishOnlyPlural>, string> = {
   'res.modal.err.save': 'Failed to save the reservation.',
   'res.modal.save': 'Save reservation',
 
-  'resSimple.link': 'Reservation link for customers:',
-  'resSimple.linkSoon': '(the customer panel will be available soon)',
   'resSimple.tab.pending': 'Pending',
   'resSimple.tab.history': 'History',
   'resSimple.empty.pending.title': 'No new reservations',
@@ -636,8 +634,8 @@ export const en: Record<Exclude<keyof typeof pl, PolishOnlyPlural>, string> = {
   'website.palette.goldText': 'gold text on light surface',
   'website.palette.whiteButtonText': 'white text on gold button',
   'website.palette.failsAA': 'below AA',
-  'website.save': 'Save and publish',
-  'website.saved': 'Website settings have been saved and published.',
+  'website.save': 'Save changes',
+  'website.saved': 'Website settings have been saved.',
   'website.err.save': 'Failed to save.',
   'website.err.palette': 'Failed to generate a palette from the logo. Please try again.',
 
