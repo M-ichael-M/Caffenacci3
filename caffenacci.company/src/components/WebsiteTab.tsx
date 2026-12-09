@@ -13,6 +13,7 @@ import { SESSION_TOKEN_UPDATED_EVENT } from '../sessionGuard'
 import LanguagesCard from './LanguagesCard'
 import { useI18n } from '../i18n'
 import { thumbUrl } from '../utils/imageUrl'
+import { checkPaletteContrast } from '../utils/colorContrast'
 
 interface Props {
   token: string
@@ -406,6 +407,12 @@ export default function WebsiteTab({ token, cafeId }: Props) {
                   {palette === 'custom' ? (<><Check size={15} /> {t('website.logoPalette.selected')}</>) : t('website.logoPalette.use')}
                 </button>
               </div>
+              {(() => {
+                const contrast = checkPaletteContrast(customPaletteVars['--gold'], customPaletteVars['--gold-hover'], customPaletteVars['--cream'], customPaletteVars['--surface'])
+                return <div style={{ marginTop: '0.65rem', fontSize: '0.75rem', color: contrast.passes ? 'var(--text-muted)' : '#A12622' }}>
+                  {t('website.palette.contrast')}: {t('website.palette.goldText')} {contrast.text.toFixed(2)}:1 · {t('website.palette.whiteButtonText')} {contrast.hoverButton.toFixed(2)}:1 ({contrast.passes ? 'AA' : t('website.palette.failsAA')})
+                </div>
+              })()}
             </div>
           )}
         </div>
@@ -424,6 +431,7 @@ export default function WebsiteTab({ token, cafeId }: Props) {
           <div style={{ display: 'flex', gap: '0.875rem', flexWrap: 'wrap' }}>
             {PALETTES.map(p => {
               const label = t(`palette.${p.key}`)
+              const contrast = checkPaletteContrast(p.vars['--gold'], p.vars['--gold-hover'], p.vars['--cream'], p.vars['--surface'])
               return (
                 <button
                   key={p.key}
@@ -449,6 +457,9 @@ export default function WebsiteTab({ token, cafeId }: Props) {
                   }}>
                     {label}
                     {palette === p.key && <Check size={15} strokeWidth={3} style={{ color: 'var(--gold)' }} />}
+                  </span>
+                  <span style={{ fontSize: '0.625rem', color: contrast.passes ? 'var(--text-muted)' : '#A12622' }}>
+                    {contrast.text.toFixed(1)}:1 · {contrast.hoverButton.toFixed(1)}:1 {contrast.passes ? 'AA' : '⚠'}
                   </span>
                 </button>
               )

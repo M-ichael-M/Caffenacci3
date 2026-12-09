@@ -141,6 +141,34 @@ export const PALETTES: Palette[] = [
   },
 ]
 
+function contrastRatio(foreground: string, background: string): number {
+  const luminance = (hex: string) => {
+    const values = hex.replace('#', '').match(/.{2}/g)?.map(v => parseInt(v, 16) / 255) ?? [0, 0, 0]
+    const linear = values.map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+  }
+  const a = luminance(foreground), b = luminance(background)
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
+}
+
+function ensureLightSurfaceContrast(color: string, backgrounds: string[]): string {
+  const rgb = color.slice(1).match(/.{2}/g)?.map(v => parseInt(v, 16))
+  if (!rgb || backgrounds.every(background => contrastRatio(color, background) >= 4.5)) return color
+  let low = 0, high = 1
+  for (let i = 0; i < 24; i++) {
+    const factor = (low + high) / 2
+    const candidate = `#${rgb.map(value => Math.round(value * factor).toString(16).padStart(2, '0')).join('')}`
+    if (backgrounds.every(background => contrastRatio(candidate, background) >= 4.5)) low = factor
+    else high = factor
+  }
+  return `#${rgb.map(value => Math.round(value * low).toString(16).padStart(2, '0')).join('')}`.toUpperCase()
+}
+
+for (const palette of PALETTES) {
+  palette.vars['--gold'] = ensureLightSurfaceContrast(palette.vars['--gold'], [palette.vars['--cream'], palette.vars['--surface']])
+  palette.vars['--gold-hover'] = ensureLightSurfaceContrast(palette.vars['--gold-hover'], ['#FFFFFF'])
+}
+
 export function getPalette(key: string): Palette {
   return PALETTES.find(p => p.key === key) ?? PALETTES[0]
 }

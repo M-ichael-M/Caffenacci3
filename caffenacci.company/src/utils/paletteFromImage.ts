@@ -1,6 +1,7 @@
 // Narzędzie do generowania palety kolorów CSS na podstawie barw logo
 // kawiarni. Działa w całości po stronie przeglądarki (Canvas API).
 // Wynik ma taki sam kształt jak wpisy w PALETTES (src/palettes.ts).
+import { ensureLightSurfaceContrast } from './colorContrast'
 
 function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -177,13 +178,17 @@ function buildPaletteFromImage(img: HTMLImageElement): Record<string, string> {
     textMuted = hslToHex(0, 0, 46)
   }
 
+  const cream = hslToHex(ph.h, satFor(lightest, 3, 10), 98)
+  gold = ensureLightSurfaceContrast(gold, [cream, '#FFFFFF'])
+  goldHover = ensureLightSurfaceContrast(goldHover, ['#FFFFFF'])
+
   return {
     '--espresso':   hslToHex(eh.h, satFor(darkest, 8, 55), clamp(eh.l, 4, 13)),
     '--coffee':     hslToHex(eh.h, satFor(darkest, 8, 50), clamp(eh.l + 6, 8, 20)),
     '--gold':       gold,
     '--gold-hover': goldHover,
     '--parchment':  hslToHex(ph.h, satFor(lightest, 8, 28), clamp(Math.max(ph.l, 84), 84, 92)),
-    '--cream':      hslToHex(ph.h, satFor(lightest, 3, 10), 98),
+    '--cream':      cream,
     '--surface':    '#FFFFFF',
     '--text-dark':  hslToHex(eh.h, satFor(darkest, 10, 45), clamp(eh.l + 2, 6, 16)),
     '--text-body':  hslToHex(eh.h, satFor(darkest, 8, 35), clamp(eh.l + 18, 18, 32)),

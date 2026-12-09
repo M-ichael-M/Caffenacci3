@@ -1,3 +1,5 @@
+import { ensureLightSurfaceContrast } from './utils/colorContrast'
+
 export interface Palette {
   key: string
   label: string
@@ -140,6 +142,14 @@ export const PALETTES: Palette[] = [
     },
   },
 ]
+
+// Ensure all predefined text accents and white-on-hover buttons meet WCAG AA.
+for (const palette of PALETTES) {
+  const cream = palette.vars['--cream']
+  const surface = palette.vars['--surface']
+  palette.vars['--gold'] = ensureLightSurfaceContrast(palette.vars['--gold'], [cream, surface])
+  palette.vars['--gold-hover'] = ensureLightSurfaceContrast(palette.vars['--gold-hover'], ['#FFFFFF'])
+}
 
 export function getPalette(key: string): Palette {
   return PALETTES.find(p => p.key === key) ?? PALETTES[0]

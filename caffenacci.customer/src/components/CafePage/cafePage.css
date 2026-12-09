@@ -20,6 +20,7 @@
 
 .cafe-page {
   min-height: 100vh;
+  overflow-x: clip;
   background: var(--cream);
   color: var(--text-dark);
   font-family: 'Inter', system-ui, sans-serif;
