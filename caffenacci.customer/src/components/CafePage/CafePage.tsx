@@ -18,7 +18,6 @@ import InfoTooltip from './InfoTooltip'
 import { API_URL } from '../../config'
 import { syncCafeSlugInUrl, setCafeLangInUrl } from '../../utils/slugUrl'
 import { homePath, cafePath, langFromCafePath } from '../../utils/sitePaths'
-import { loadThemeFonts } from '../../fonts/themeFonts'
 import LazyLocationMap from './LazyLocationMap'
 import LazyOnVisible from '../LazyOnVisible'
 import SeoHandoff from '../SeoHandoff'
@@ -278,11 +277,6 @@ export default function CafePage({ identifier, mode = 'public', previewToken }: 
 
     window.addEventListener('click', spawnSparks)
     return () => window.removeEventListener('click', spawnSparks)
-  }, [data?.template])
-
-  // Ładowanie fontów motywu
-  useEffect(() => {
-    if (data?.template) loadThemeFonts(data.template)
   }, [data?.template])
 
   const themeReady = useThemeStyles(data?.template)

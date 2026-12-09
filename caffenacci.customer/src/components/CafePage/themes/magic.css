@@ -1,3 +1,6 @@
+@import '@fontsource/cinzel/latin-700.css';
+@import '@fontsource/cinzel/latin-ext-700.css';
+
 .cafe-page--magic      { --font-display: 'Cinzel', serif; }
 
 /* ════════════════════════════════════════════════
