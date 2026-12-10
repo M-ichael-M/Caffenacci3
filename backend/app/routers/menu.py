@@ -120,6 +120,7 @@ def save_menu(
                 is_vege=item_data.is_vege,
                 is_hot=item_data.is_hot,
                 is_unavailable=item_data.is_unavailable,
+                allergens=item_data.allergens,
             )
             db.add(item)
 

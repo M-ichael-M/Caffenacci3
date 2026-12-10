@@ -24,7 +24,7 @@ from app.core.database import get_db
 from app.core.images import LOGO_TIERS, logo_url as _logo_url_v, gallery_url
 from app.core.page_cache import page_cache
 from app.core.seo_i18 import (
-    BADGE_LABELS, badge_label, badge_path, city_path, home_path, reviews_label, site_lang, ui,
+    BADGE_LABELS, allergen_label, badge_label, badge_path, city_path, home_path, reviews_label, site_lang, ui,
 )
 from app.core.social_links import public_same_as
 from app.core.slugs import city_slug_of, resolve_slug
@@ -51,6 +51,7 @@ DAYS_SCHEMA = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday
 
 HOME_LIST_LIMIT = 12
 ROBOTS_INDEX = "index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1"
+DEFAULT_OG_IMAGE = "/1200og.jpg"
 TITLE_MAX = 70
 DESC_MAX = 160
 LD_MAX_MENU_ITEMS = 200
@@ -147,7 +148,7 @@ _CAFE_BODY_TPL = _env.from_string("""\
 {% endfor %}</section>{% endif %}
 {% if c.menu %}<section><h2>{{ c.u.h_menu }}</h2>
 {% for s in c.menu %}<h3>{{ s.name }}</h3><ul>
-{% for i in s.dishes %}<li><strong>{{ i.name }}</strong> – {{ i.price }}{% if i.description %}. {{ i.description }}{% endif %}</li>
+{% for i in s.dishes %}<li><strong>{{ i.name }}</strong> – {{ i.price }}{% if i.description %}. {{ i.description }}{% endif %}{% if i.allergens %} ({{ c.u.allergens }}: {{ i.allergens }}){% endif %}</li>
 {% endfor %}</ul>
 {% endfor %}</section>{% endif %}
 {% if c.services %}<section><h2>{{ c.u.h_services }}</h2><ul>
@@ -520,7 +521,8 @@ def _body_context(site: PublicSiteOut, u: dict, lang_code: str) -> dict:
         {
             "name": s.name,
             "dishes": [
-                {"name": i.name, "description": i.description, "price": _fmt_price(i.price, cur, lang_code)}
+                {"name": i.name, "description": i.description, "price": _fmt_price(i.price, cur, lang_code),
+                 "allergens": ", ".join(allergen_label(k, lang_code) for k in i.allergens)}
                 for i in s.items
             ],
         }
@@ -789,6 +791,8 @@ def _build_home(index_html: str, db: Session, lang: str) -> str:
         title=u["home_title"], description=u["home_desc"], canonical=canonical,
         alternates=_home_alternates(), og_locale=_OG_LOCALES[lang],
         og_alternates=[_OG_LOCALES["en" if lang == "pl" else "pl"]],
+        image=_abs(DEFAULT_OG_IMAGE), image_type="image/jpeg", image_w=1200, image_h=630,
+        image_alt="Caffenacci – kawiarnie w Twojej okolicy", image_large=True,
         jsonld_list=[_safe_json(x) for x in ld],
     )
     body = _LIST_TPL.render(crumbs=None, h1=u["home_h1"], intro=u["home_intro"], sections=sections)
@@ -898,6 +902,8 @@ def _build_city(index_html: str, db: Session, lang: str, city_slug: str, badge_k
         title=title, description=description, canonical=canonical,
         alternates=_listing_alternates(city_slug, badge_key), og_locale=_OG_LOCALES[lang],
         og_alternates=[_OG_LOCALES["en" if lang == "pl" else "pl"]],
+        image=_abs(DEFAULT_OG_IMAGE), image_type="image/jpeg", image_w=1200, image_h=630,
+        image_alt=f"Caffenacci – kawiarnie w {city}", image_large=True,
         jsonld_list=[_safe_json(x) for x in ld],
     )
     body = _LIST_TPL.render(crumbs=crumbs, h1=h1, intro=intro, sections=sections)

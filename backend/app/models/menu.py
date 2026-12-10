@@ -1,6 +1,6 @@
 import uuid
 
-from sqlalchemy import Column, String, Boolean, Integer, ForeignKey, Text
+from sqlalchemy import Column, String, Boolean, Integer, ForeignKey, Text, JSON
 from app.core.types import ID, Money
 from sqlalchemy.orm import relationship
 
@@ -37,5 +37,7 @@ class MenuItem(Base):
     is_vege = Column(Boolean, nullable=False, default=False)
     is_hot = Column(Boolean, nullable=False, default=False)
     is_unavailable = Column(Boolean, nullable=False, default=False)
+    # Klucze alergenów (patrz app/schemas/allergens.py). Pusta lista = brak deklaracji.
+    allergens = Column(JSON, nullable=False, default=list, server_default="[]")
 
     section = relationship("MenuSection", back_populates="items")

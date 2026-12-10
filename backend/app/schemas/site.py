@@ -147,6 +147,7 @@ class SiteMenuItemOut(BaseModel):
     is_vege:        bool
     is_hot:         bool
     is_unavailable: bool
+    allergens:      List[str] = []
     model_config = {"from_attributes": True}
 
 

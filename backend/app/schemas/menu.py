@@ -1,10 +1,12 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from typing import List, Optional
+
+from app.schemas.allergens import ALLOWED_ALLERGEN_KEYS, normalize_allergens
 
 
 # ── Items ──────────────────────────────────────────────────────────────
 
-class MenuItemIn(BaseModel):
+class MenuItemBase(BaseModel):
     name: str = Field(..., min_length=1, max_length=200)
     description: Optional[str] = Field(None, max_length=1000)
     price: float = Field(..., ge=0)
@@ -12,9 +14,21 @@ class MenuItemIn(BaseModel):
     is_vege: bool = False
     is_hot: bool = False
     is_unavailable: bool = False
+    # Opcjonalne, per pozycja. Pusta lista = brak zadeklarowanych alergenów.
+    allergens: List[str] = []
 
 
-class MenuItemOut(MenuItemIn):
+class MenuItemIn(MenuItemBase):
+    @field_validator("allergens")
+    @classmethod
+    def validate_allergens(cls, v: List[str]) -> List[str]:
+        unknown = sorted(set(v) - ALLOWED_ALLERGEN_KEYS)
+        if unknown:
+            raise ValueError(f"Nieprawidłowe alergeny: {', '.join(unknown)}")
+        return normalize_allergens(v)
+
+
+class MenuItemOut(MenuItemBase):
     id: str
 
     model_config = {"from_attributes": True}

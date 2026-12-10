@@ -10,7 +10,7 @@ const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').repl
 export function buildHead(lang: LandingLang, origin: string): string {
   const { meta } = COPY[lang]
   const url = pageUrl(origin, lang)
-  const image = `${origin}/og-landing.png`
+  const image = `${origin}/1200og.jpg`
   return [
     `<title>${esc(meta.title)}</title>`,
     `<meta name="description" content="${esc(meta.description)}" />`,
@@ -42,7 +42,7 @@ export function buildJsonLd(lang: LandingLang, origin: string) {
     '@context': 'https://schema.org',
     '@graph': [
       { '@type': 'Organization', '@id': `${origin}/#org`, name: BRAND, alternateName: PRODUCT,
-        url: pageUrl(origin, 'pl'), logo: `${origin}/og-landing.png` },
+        url: pageUrl(origin, 'pl'), logo: `${origin}/1200og.jpg` },
       { '@type': 'WebSite', '@id': `${origin}/#site`, url, name: BRAND, alternateName: [PRODUCT],
         inLanguage: lang, publisher: { '@id': `${origin}/#org` } },
       {

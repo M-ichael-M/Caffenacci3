@@ -60,6 +60,31 @@ def badge_label(key: str, lang: str) -> str:
     return entry.get(site_lang(lang)) or entry.get("en") or key
 
 
+# ── Alergeny: etykiety do SSR (klucze = ALLERGEN_KEYS z schemas/allergens.py) ──
+
+ALLERGEN_LABELS: dict[str, dict[str, str]] = {
+    "gluten":      {"pl": "gluten", "en": "gluten"},
+    "crustaceans": {"pl": "skorupiaki", "en": "crustaceans"},
+    "eggs":        {"pl": "jaja", "en": "eggs"},
+    "fish":        {"pl": "ryby", "en": "fish"},
+    "peanuts":     {"pl": "orzeszki ziemne", "en": "peanuts"},
+    "soy":         {"pl": "soja", "en": "soy"},
+    "milk":        {"pl": "mleko", "en": "milk"},
+    "nuts":        {"pl": "orzechy", "en": "tree nuts"},
+    "celery":      {"pl": "seler", "en": "celery"},
+    "mustard":     {"pl": "gorczyca", "en": "mustard"},
+    "sesame":      {"pl": "sezam", "en": "sesame"},
+    "sulphites":   {"pl": "siarczyny", "en": "sulphites"},
+    "lupin":       {"pl": "łubin", "en": "lupin"},
+    "molluscs":    {"pl": "mięczaki", "en": "molluscs"},
+}
+
+
+def allergen_label(key: str, lang: str) -> str:
+    entry = ALLERGEN_LABELS.get(key, {})
+    return entry.get(site_lang(lang)) or entry.get("en") or key
+
+
 def reviews_label(n: int, lang: str | None) -> str:
     if site_lang(lang) == "pl":
         if n == 1:
@@ -77,6 +102,7 @@ def reviews_label(n: int, lang: str | None) -> str:
 
 UI: dict[str, dict] = {
     "pl": {
+        "allergens": "Alergeny",
         "crumb_home": "Caffenacci",
         "days": ["Poniedziałek", "Wtorek", "Środa", "Czwartek", "Piątek", "Sobota", "Niedziela"],
         "closed": "Zamknięte",
@@ -121,6 +147,7 @@ UI: dict[str, dict] = {
         "h_other_cities": "Inne miasta", "h_other_badges": "Inne udogodnienia",
     },
     "en": {
+        "allergens": "Allergens",
         "crumb_home": "Caffenacci",
         "days": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
         "closed": "Closed",
