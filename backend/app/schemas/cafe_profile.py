@@ -141,7 +141,6 @@ class CafeProfileIn(BaseModel):
     owner_name:  str = Field(..., min_length=2, max_length=100)
     phone:       str = Field(..., min_length=7, max_length=30)
     cafe_name:   str = Field(..., min_length=2, max_length=150)
-    country:         str = Field(..., min_length=2, max_length=100)
     city:            str = Field(..., min_length=2, max_length=100)
     street:          str = Field(..., min_length=2, max_length=150)
     building_number: str = Field(..., min_length=1, max_length=20)

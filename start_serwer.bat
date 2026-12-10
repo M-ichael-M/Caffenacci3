@@ -9,6 +9,12 @@ set "COMPANY=%ROOT%caffenacci.company"
 if not exist "%BACKEND%\.env" goto missing_env
 if not exist "%CUSTOMER%\node_modules" goto missing_customer_deps
 if not exist "%COMPANY%\node_modules" goto missing_company_deps
+
+rem Prefer the backend's own environment so Alembic and Uvicorn use the
+rem dependencies declared in backend\requirements.txt, not unrelated globals.
+if exist "%BACKEND%\venv\Scripts\python.exe" set "PATH=%BACKEND%\venv\Scripts;%PATH%"
+if not exist "%BACKEND%\venv\Scripts\python.exe" if exist "%BACKEND%\.venv\Scripts\python.exe" set "PATH=%BACKEND%\.venv\Scripts;%PATH%"
+
 where docker >nul 2>&1
 if errorlevel 1 goto missing_docker
 where alembic >nul 2>&1
@@ -17,6 +23,9 @@ where uvicorn >nul 2>&1
 if errorlevel 1 goto missing_python_commands
 where npm >nul 2>&1
 if errorlevel 1 goto missing_npm
+
+python -c "import babel" >nul 2>&1
+if errorlevel 1 goto missing_backend_dependencies
 
 pushd "%BACKEND%"
 echo Starting PostgreSQL...
@@ -83,6 +92,11 @@ goto startup_error
 
 :missing_python_commands
 echo ERROR: alembic or uvicorn was not found on PATH.
+goto startup_error
+
+:missing_backend_dependencies
+echo ERROR: Backend dependencies are missing from the selected Python environment.
+echo Run: cd backend ^&^& venv\Scripts\python.exe -m pip install -r requirements.txt
 goto startup_error
 
 :missing_npm

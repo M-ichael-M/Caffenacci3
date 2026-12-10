@@ -735,6 +735,7 @@ export const en: Record<Exclude<keyof typeof pl, PolishOnlyPlural>, string> = {
   'profile.address.postalCode': 'Postal code',
   'profile.address.city': 'City',
   'profile.address.country': 'Country',
+  'profile.address.countryLocked': 'You choose the country once, at registration — it cannot be changed.',
   'profile.contact.title': 'Café contact',
   'profile.contact.email': 'Café email (optional)',
   'profile.contact.emailPlaceholder': 'contact@yourcafe.com',
@@ -889,6 +890,7 @@ export const en: Record<Exclude<keyof typeof pl, PolishOnlyPlural>, string> = {
 // Backend zwraca komunikaty błędów po polsku — tu mapujemy je na angielski.
 // Dopisujemy kolejne w miarę przechodzenia przez zakładki.
 export const enApiErrors: Record<string, string> = {
+  'Wybierz kraj z listy.': 'Choose a country from the list.',
   'Podaj prawidłowy adres e-mail.': 'Enter a valid email address.',
   'Podaj numer telefonu w formacie międzynarodowym, np. +48123456789.': 'Enter the phone number in international format, e.g. +48123456789.',
   'Hasło musi mieć co najmniej 8 znaków, wielką i małą literę, cyfrę oraz znak specjalny.': 'The password must be at least 8 characters and include an upper and lower case letter, a digit and a special character.',

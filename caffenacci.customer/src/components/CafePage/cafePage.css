@@ -1294,9 +1294,7 @@ select.me-input { cursor: pointer; }
 
 [dir='rtl'] .cp-dir-arrow,[dir='rtl'] .cp-lightbox__nav svg{transform:scaleX(-1)}
 
-/* ── Breadcrumbs, "Inne kawiarnie", FAB jako link ───────────────── */
-
-.cp-nearby { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.625rem 1.25rem; }
+/* ── Breadcrumbs, FAB jako link ───────────────── */
 
 a.cp-home-fab { text-decoration: none; }
 /* Cele dotykowe ≥ 44×44 px */

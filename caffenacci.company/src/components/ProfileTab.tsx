@@ -660,7 +660,7 @@ export default function ProfileTab({ token }: Props) {
         owner_name: ownerName,
         phone,
         cafe_name: cafeName,
-        country, city, street,
+        city, street,
         building_number: buildingNumber,
         postal_code: postalCode,
         contact_email: contactEmail.trim() || null,
@@ -857,7 +857,10 @@ export default function ProfileTab({ token }: Props) {
           </div>
           <div className="field">
             <label className="field__label">{t('profile.address.country')}</label>
-            <input className="field__input" value={country} onChange={e => setCountry(e.target.value)} />
+            <input className="field__input" value={country} disabled style={{ opacity: 0.6 }} translate="no" />
+            <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', lineHeight: 1.5, margin: '0.25rem 0 0' }}>
+              {t('profile.address.countryLocked')}
+            </p>
           </div>
         </SectionCard>
 

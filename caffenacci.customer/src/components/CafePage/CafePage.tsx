@@ -76,7 +76,6 @@ interface PublicSiteData {
   cafe_id: string
   slug?: string | null
   city_slug?: string
-  nearby_cafes?: { slug: string; cafe_name: string }[]
   cafe_name: string
   template: SiteTemplate
   palette: string
@@ -434,7 +433,6 @@ function CafeContent({
 
   const gmapsUrl = hasLocation ? `https://www.google.com/maps?q=${data.latitude},${data.longitude}` : null
   useCafeHead(data, !isPreview, language.code)
-  const nearby = data.nearby_cafes ?? []
 
   return (
     <>
@@ -729,16 +727,6 @@ function CafeContent({
             previewMode={isPreview}
           />
         </section>
-        {!isPreview && nearby.length > 0 && (
-          <section id="cp-nearby">
-            <h2 className="cp-section__title">{t('section.nearby', { city: data.city })}</h2>
-            <ul className="cp-nearby">
-              {nearby.map(n => (
-                <li key={n.slug}><a className="link" href={cafePath(n.slug)}>{n.cafe_name}</a></li>
-              ))}
-            </ul>
-          </section>
-        )}
       </main>
 
       {/* Modal logowania/rejestracji — nigdy nie renderowany w trybie podglądu */}

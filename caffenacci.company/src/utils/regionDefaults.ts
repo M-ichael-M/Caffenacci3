@@ -9,9 +9,7 @@ function browserRegion(): string | null {
   try { return new Intl.Locale(navigator.language).region?.toUpperCase() ?? null } catch { return null }
 }
 
-/** Polska nazwa kraju (taka sama konwencja jak dotąd: „Polska”, „Kambodża”) albo pusty tekst. */
-export function detectCountryName(): string {
-  const code = browserRegion()
-  if (!code) return ''
-  try { return new Intl.DisplayNames(['pl'], { type: 'region' }).of(code) ?? '' } catch { return '' }
+/** Kod ISO kraju z jawnego kodu języka przeglądarki (km-KH → KH) albo pusty tekst. */
+export function detectCountryCode(): string {
+  return browserRegion() ?? ''
 }

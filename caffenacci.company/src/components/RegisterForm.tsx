@@ -1,22 +1,18 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { Check, X } from 'lucide-react'
 import { API_URL } from '../config'
 import { useI18n } from '../i18n'
-import { browserTimeZone, detectCountryName } from '../utils/regionDefaults'
+import { browserTimeZone, detectCountryCode } from '../utils/regionDefaults'
 import PhoneField from './PhoneField'
 import { buildPhone, detectRegion } from '../utils/phone'
 import {
   PASSWORD_RULES, checkPassword, isPasswordValid, isPasswordTooLong, normalizeSpaces,
   isValidEmail, isValidOwnerName, isValidCafeName, isValidStreet, isValidBuildingNumber,
-  isValidPostalCode, isValidCity, isValidCountry,
+  isValidPostalCode, isValidCity,
 } from '../utils/validation'
 import VerifyEmailStep from './VerifyEmailStep'
 
 const COUNTRY_CODES = `AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW`.split(' ')
-
-const PL_REGION_NAMES = new Intl.DisplayNames(['pl'], { type: 'region' })
-/** Wartość selecta kraju to polska nazwa — odwracamy ją na kod ISO (do domyślnego kierunkowego). */
-const countryCodeFromName = (name: string) => COUNTRY_CODES.find(c => PL_REGION_NAMES.of(c) === name) ?? null
 
 interface FormData {
   owner_name: string
@@ -60,15 +56,21 @@ const INITIAL: FormData = {
 export default function RegisterForm({ onSuccess, onSwitchToLogin }: Props) {
   const { t, tApi, lang, locale } = useI18n()
   const [form, setForm] = useState<FormData>(() => {
-    const country = detectCountryName()
-    return { ...INITIAL, country, phone_country: countryCodeFromName(country) ?? detectRegion() }
+    const detected = detectCountryCode()
+    const country = COUNTRY_CODES.includes(detected) ? detected : ''
+    return { ...INITIAL, country, phone_country: country || detectRegion() }
   })
   const [phoneCountryTouched, setPhoneCountryTouched] = useState(false)
   const [emailStatus, setEmailStatus] = useState<'idle' | 'checking' | 'available' | 'taken' | 'error'>('idle')
   const pwChecks = checkPassword(form.password)
   const timeZone = browserTimeZone()
-  const countryNames = new Intl.DisplayNames([lang === 'pl' ? 'pl' : 'en'], { type: 'region' })
-  const polishCountryNames = new Intl.DisplayNames(['pl'], { type: 'region' })
+  const countryOptions = useMemo(() => {
+    const names = new Intl.DisplayNames([locale], { type: 'region' })
+    const collator = new Intl.Collator(locale)
+    return COUNTRY_CODES
+      .map(code => ({ code, label: names.of(code) ?? code }))
+      .sort((a, b) => collator.compare(a.label, b.label))
+  }, [locale])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
@@ -111,7 +113,7 @@ export default function RegisterForm({ onSuccess, onSwitchToLogin }: Props) {
     if (!isValidBuildingNumber(n(form.building_number))) e.building_number = 'register.err.numberInvalid'
     if (!isValidPostalCode(n(form.postal_code))) e.postal_code = 'register.err.postalInvalid'
     if (!isValidCity(n(form.city))) e.city = 'register.err.cityInvalid'
-    if (!isValidCountry(n(form.country))) e.country = 'register.err.country'
+    if (!COUNTRY_CODES.includes(form.country)) e.country = 'register.err.country'
     if (!form.terms) e.terms = 'register.err.terms'
     setFieldErrors(e)
     return Object.keys(e).length === 0
@@ -135,7 +137,7 @@ export default function RegisterForm({ onSuccess, onSwitchToLogin }: Props) {
           phone: buildPhone(form.phone_country, form.phone),
           password: form.password,
           address: {
-            country: n(form.country),
+            country_code: form.country,
             city: n(form.city),
             street: n(form.street),
             building_number: n(form.building_number),
@@ -352,18 +354,14 @@ export default function RegisterForm({ onSuccess, onSwitchToLogin }: Props) {
               className={`field__input${fe.country ? ' field__input--error' : ''}`}
               value={form.country}
               onChange={e => {
-                const value = e.target.value
-                set('country', value)
-                const code = countryCodeFromName(value)
+                const code = e.target.value
+                set('country', code)
                 if (!phoneCountryTouched && code) set('phone_country', code)
               }}
               autoComplete="country-name"
             >
               <option value="">{lang === 'pl' ? 'Wybierz kraj' : 'Select a country'}</option>
-              {COUNTRY_CODES.map(code => {
-                const value = polishCountryNames.of(code) ?? code
-                return <option key={code} value={value}>{countryNames.of(code) ?? value}</option>
-              })}
+              {countryOptions.map(o => <option key={o.code} value={o.code}>{o.label}</option>)}
             </select>
             {err('country')}
             {timeZone && (

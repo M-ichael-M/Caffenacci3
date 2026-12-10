@@ -774,6 +774,7 @@ export const pl = {
   'profile.address.postalCode': 'Kod pocztowy',
   'profile.address.city': 'Miasto',
   'profile.address.country': 'Kraj',
+  'profile.address.countryLocked': 'Kraj wybierasz raz, przy rejestracji — nie można go zmienić.',
   'profile.contact.title': 'Kontakt kawiarni',
   'profile.contact.email': 'E-mail kawiarni (opcjonalnie)',
   'profile.contact.emailPlaceholder': 'kontakt@kawiarnia.pl',

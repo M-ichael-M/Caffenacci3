@@ -224,7 +224,7 @@ def save_profile(
     current_cafe.owner_name      = payload.owner_name
     current_cafe.phone           = payload.phone
     current_cafe.cafe_name       = payload.cafe_name
-    current_cafe.country         = payload.country
+    # Kraj jest ustawiany tylko przy rejestracji.
     current_cafe.city            = payload.city
     current_cafe.street          = payload.street
     current_cafe.building_number = payload.building_number

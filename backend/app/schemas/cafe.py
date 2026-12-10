@@ -5,18 +5,31 @@ from pydantic import BaseModel, EmailStr, Field, field_validator
 from app.core.validators import (
     normalize_phone, validate_password, validate_owner_name, validate_cafe_name,
     validate_street, validate_building_number, validate_postal_code,
-    validate_city, validate_country,
+    validate_city,
 )
+from app.core.countries import country_name
 
 
 class AddressIn(BaseModel):
-    country: str = Field(..., examples=["Polska"])
+    country_code: str = Field(..., min_length=2, max_length=2, examples=["PL"])
     city: str = Field(..., examples=["Warszawa"])
     street: str = Field(..., examples=["Marszałkowska"])
     building_number: str = Field(..., examples=["12A"])
     postal_code: str = Field(..., examples=["00-001"])
 
-    _country = field_validator("country")(classmethod(lambda cls, v: validate_country(v)))
+    @field_validator("country_code")
+    @classmethod
+    def _country_code(cls, v: str) -> str:
+        v = v.strip().upper()
+        if not country_name(v):
+            raise ValueError("Wybierz kraj z listy.")
+        return v
+
+    @property
+    def country(self) -> str:
+        """Kanoniczna polska nazwa; routers/auth.py czyta address.country."""
+        return country_name(self.country_code)  # type: ignore[return-value]
+
     _city = field_validator("city")(classmethod(lambda cls, v: validate_city(v)))
     _street = field_validator("street")(classmethod(lambda cls, v: validate_street(v)))
     _building = field_validator("building_number")(classmethod(lambda cls, v: validate_building_number(v)))
