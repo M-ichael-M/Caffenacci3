@@ -16,6 +16,7 @@ interface MenuItem {
   is_vege: boolean
   is_hot: boolean
   is_unavailable: boolean
+  allergens?: string[]
 }
 interface MenuSection { id: string; name: string; items: MenuItem[] }
 interface CartLine { item: MenuItem; qty: number }
@@ -29,6 +30,23 @@ interface Props {
   weeklyHours: WeeklyHours[]
   hourExceptions: HourException[]
   previewMode?: boolean
+}
+
+/** Lista alergenów pozycji menu — nic nie renderuje, gdy brak deklaracji. */
+function AllergenList({ keys }: { keys: string[] }) {
+  const { t } = useI18n()
+  const known = keys.filter(k => t.has(`allergen.${k}`))
+  if (known.length === 0) return null
+  return (
+    <div className="cp-allergens">
+      <span className="cp-allergens__label">{t('menu.allergens')}:</span>
+      <ul className="cp-allergens__list">
+        {known.map(k => (
+          <li key={k} className="cp-allergen">{t(`allergen.${k}`)}</li>
+        ))}
+      </ul>
+    </div>
+  )
 }
 
 export default function MenuOrdering({
@@ -88,6 +106,7 @@ export default function MenuOrdering({
                       {item.is_unavailable && <span className="menu-badge menu-badge--unavail">{t('menu.badge.unavailable')}</span>}
                     </div>
                     {item.description && <div className="cp-menu-item__desc">{item.description}</div>}
+                    {item.allergens && item.allergens.length > 0 && <AllergenList keys={item.allergens} />}
                     <div className="cp-menu-item__price">{money(item.price)}</div>
                   </div>
 

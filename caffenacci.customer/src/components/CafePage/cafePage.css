@@ -1311,3 +1311,46 @@ a.cp-home-fab { text-decoration: none; }
 .dashboard-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
 .an-kpis        { grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); }
 .nw-grid        { grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
+
+/* ── Alergeny pozycji menu ─────────────────────────── */
+
+.cp-allergens {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+  margin-top: 0.375rem;
+  font-size: 0.6875rem;
+  color: var(--text-muted);
+}
+
+.cafe-page--magic .cp-allergens,
+.cafe-page--futuristic .cp-allergens { color: rgba(240,228,204,0.6); }
+
+.cp-allergens__label {
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.cp-allergens__list {
+  display: contents;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.cp-allergen {
+  border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+  border-radius: 100px;
+  padding: 1px 8px;
+  line-height: 1.6;
+  font-weight: 500;
+}
+
+/* motywy kanciaste */
+.cafe-page--modern .cp-allergen,
+.cafe-page--usa80s .cp-allergen,
+.cafe-page--industrial .cp-allergen,
+.cafe-page--futuristic .cp-allergen,
+.cafe-page--premium .cp-allergen { border-radius: 0; }

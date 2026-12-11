@@ -44,6 +44,7 @@ interface Employee { full_name: string; role: string; bio: string | null }
 interface MenuItem {
   id: string; name: string; description: string | null; price: number
   is_vege: boolean; is_hot: boolean; is_unavailable: boolean
+  allergens?: string[]
 }
 interface MenuSection { id: string; name: string; items: MenuItem[] }
 interface ReviewItem { id: string; nick: string; rating: number; comment: string | null; created_at: string }
