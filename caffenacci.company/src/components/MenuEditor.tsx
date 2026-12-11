@@ -5,6 +5,7 @@ import { useI18n } from '../i18n'
 import { useCafeSettings } from './CafeSettingsContext'
 import { currencyExponent } from '../utils/currency'
 import { useDialog } from '../hooks/useDialogs'
+import { ALLERGEN_KEYS, toggleAllergen } from '../allergens'
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -16,6 +17,7 @@ interface MenuItemDraft {
   is_vege: boolean
   is_hot: boolean
   is_unavailable: boolean
+  allergens: string[]
 }
 
 interface MenuSectionDraft {
@@ -36,7 +38,7 @@ function uid() {
 }
 
 function emptyItem(): MenuItemDraft {
-  return { id: uid(), name: '', description: '', price: '', is_vege: false, is_hot: false, is_unavailable: false }
+  return { id: uid(), name: '', description: '', price: '', is_vege: false, is_hot: false, is_unavailable: false, allergens: [] }
 }
 
 function emptySection(): MenuSectionDraft {
@@ -52,6 +54,7 @@ function serverToLocal(sections: ServerSection[]): MenuSectionDraft[] {
       name: it.name,
       description: it.description ?? '',
       price: String(it.price),
+      allergens: it.allergens ?? [],
       is_vege: it.is_vege,
       is_hot: it.is_hot,
       is_unavailable: it.is_unavailable,
@@ -70,6 +73,7 @@ interface ServerItem {
   is_vege: boolean
   is_hot: boolean
   is_unavailable: boolean
+  allergens?: string[]
 }
 
 interface ServerSection {
@@ -229,6 +233,7 @@ export default function MenuEditor({ token, onClose }: Props) {
             name: it.name.trim(),
             description: it.description.trim() || null,
             price: parseFloat(it.price),
+            allergens: it.allergens,
             position: ii,
             is_vege: it.is_vege,
             is_hot: it.is_hot,
@@ -388,6 +393,30 @@ export default function MenuEditor({ token, onClose }: Props) {
                         color="#8A7362"
                       />
                     </div>
+
+                    <details className="me-allergens">
+                      <summary>
+                        <span className="me-label">{t('menuEditor.allergens')}</span>
+                        <span className="me-allergens__sum">
+                          {item.allergens.length
+                            ? item.allergens.map(k => t(`allergen.${k}`)).join(', ')
+                            : t('menuEditor.allergens.none')}
+                        </span>
+                      </summary>
+                      <div className="me-allergens__list" role="group" aria-label={t('menuEditor.allergens')}>
+                        {ALLERGEN_KEYS.map(k => (
+                          <button
+                            key={k}
+                            type="button"
+                            className="me-allergen"
+                            aria-pressed={item.allergens.includes(k)}
+                            onClick={() => updateItem(sec.id, item.id, { allergens: toggleAllergen(item.allergens, k) })}
+                          >
+                            {t(`allergen.${k}`)}
+                          </button>
+                        ))}
+                      </div>
+                    </details>
                   </div>
                 ))}
 

@@ -107,6 +107,23 @@ export const en: Record<Exclude<keyof typeof pl, PolishOnlyPlural>, string> = {
   'menu.badge.vege': 'VEGE',
   'menu.badge.hot': 'HOT',
   'menu.badge.unavailable': 'UNAVAILABLE',
+  'menuEditor.allergens': 'Allergens (optional)',
+  'menuEditor.allergens.none': 'not specified',
+  'menuEditor.allergens.short': 'Allergens',
+  'allergen.gluten': 'gluten',
+  'allergen.crustaceans': 'crustaceans',
+  'allergen.eggs': 'eggs',
+  'allergen.fish': 'fish',
+  'allergen.peanuts': 'peanuts',
+  'allergen.soy': 'soy',
+  'allergen.milk': 'milk',
+  'allergen.nuts': 'tree nuts',
+  'allergen.celery': 'celery',
+  'allergen.mustard': 'mustard',
+  'allergen.sesame': 'sesame',
+  'allergen.sulphites': 'sulphites',
+  'allergen.lupin': 'lupin',
+  'allergen.molluscs': 'molluscs',
 
   'dashboard.greeting.night': 'Good night',
   'dashboard.greeting.morning': 'Good morning',
@@ -999,6 +1016,7 @@ export const enApiErrors: Record<string, string> = {
 }
 
 export const enApiPatterns: [RegExp, (m: RegExpMatchArray) => string][] = [
+  [/^Nieprawidłowe alergeny: (.+)$/, m => `Invalid allergens: ${m[1]}`],
   [/^Za mało punktów — potrzeba (\d+), dostępne (\d+)\.$/, m => `Not enough points — ${m[1]} needed, ${m[2]} available.`],
   [/^Godzina poza zakresem pracy \((.+)\)\.$/, m => `The time is outside working hours (${m[1]}).`],
   [/^Za mało wolnych miejsc przy stole \((\d+) total\)\.$/, m => `Not enough free seats at the table (${m[1]} total).`],

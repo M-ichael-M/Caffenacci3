@@ -49,6 +49,7 @@ interface ServerItem {
   is_vege: boolean
   is_hot: boolean
   is_unavailable: boolean
+  allergens?: string[]
 }
 
 interface ServerSection {
@@ -468,6 +469,11 @@ export default function Dashboard({ auth, profile, loadingProfile, onLogout }: P
                                   </div>
                                   {item.description && (
                                     <div className="menu-item-preview__desc" translate="no">{item.description}</div>
+                                  )}
+                                  {!!item.allergens?.length && (
+                                    <div className="menu-item-preview__desc">
+                                      {t('menuEditor.allergens.short')}: {item.allergens.map(k => t(`allergen.${k}`)).join(', ')}
+                                    </div>
                                   )}
                                 </div>
                                 <div className="menu-item-preview__price">
