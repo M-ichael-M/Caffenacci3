@@ -69,7 +69,7 @@ interface MeProfile {
   city?: string
   street?: string
   building_number?: string
-  postal_code?: string
+  postal_code?: string | null
 }
 
 interface ReviewSummary {
@@ -279,7 +279,7 @@ export default function Dashboard({ auth, profile, loadingProfile, onLogout }: P
                             </div>
                             <div className="info-row">
                               <span className="info-row__label">{t('dashboard.label.locality')}</span>
-                              <span className="info-row__value" translate="no">{p.postal_code} {p.city}</span>
+                              <span className="info-row__value" translate="no">{[p.postal_code, p.city].filter(Boolean).join(' ')}</span>
                             </div>
                             <div className="info-row">
                               <span className="info-row__label">

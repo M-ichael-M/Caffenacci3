@@ -36,7 +36,7 @@ class IdxCafe:
     country: str
     street: str
     building_number: str
-    postal_code: str
+    postal_code: str | None
     rating: float | None
     reviews: int
     badges: frozenset

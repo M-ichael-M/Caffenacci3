@@ -17,7 +17,7 @@ class CafeSearchResultOut(BaseModel):
     city: str
     street: str
     building_number: str
-    postal_code: str
+    postal_code: Optional[str] = None
     logo_url: Optional[str] = None
     today_hours: Optional[TodayHoursOut] = None
     featured_badges: List[str] = []

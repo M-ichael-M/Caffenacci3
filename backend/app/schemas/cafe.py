@@ -15,7 +15,7 @@ class AddressIn(BaseModel):
     city: str = Field(..., examples=["Warszawa"])
     street: str = Field(..., examples=["Marszałkowska"])
     building_number: str = Field(..., examples=["12A"])
-    postal_code: str = Field(..., examples=["00-001"])
+    postal_code: Optional[str] = Field(None, examples=["00-001"])
 
     @field_validator("country_code")
     @classmethod
@@ -87,7 +87,7 @@ class CafeProfile(BaseModel):
     city: str
     street: str
     building_number: str
-    postal_code: str
+    postal_code: Optional[str] = None
 
     model_config = {"from_attributes": True}
 

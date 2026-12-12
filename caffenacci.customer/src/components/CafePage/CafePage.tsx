@@ -81,7 +81,7 @@ interface PublicSiteData {
   template: SiteTemplate
   palette: string
   custom_palette: Record<string, string> | null
-  country: string; city: string; street: string; building_number: string; postal_code: string
+  country: string; city: string; street: string; building_number: string; postal_code?: string | null
   contact_email: string | null
   contact_phone: string | null
   description: string | null
@@ -513,7 +513,7 @@ function CafeContent({
         )}
         <div>
           <h1 className="cp-hero__name">{data.cafe_name}</h1>
-          <p className="cp-hero__address">{data.street} {data.building_number}, {data.postal_code} {data.city}</p>
+          <p className="cp-hero__address">{[`${data.street} ${data.building_number}`, [data.postal_code, data.city].filter(Boolean).join(' ')].filter(Boolean).join(', ')}</p>
           <span className={`cp-hero__status cp-hero__status--${status.open ? 'open' : 'closed'}`}>{status.label}</span>
           {differsFromBrowser(tz) && <span className="cp-hero__tz">{t('time.cafe_local', { offset: offsetLabel(tz) })}</span>}
         </div>

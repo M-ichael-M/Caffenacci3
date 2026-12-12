@@ -49,8 +49,16 @@ def validate_building_number(value: str) -> str:
     return _validate_text(value, "Numer budynku", 1, 20)
 
 
-def validate_postal_code(value: str) -> str:
-    return _validate_text(value, "Kod pocztowy", 3, 20)
+def validate_postal_code(value: str | None) -> str | None:
+    """Kod pocztowy jest opcjonalny: pusty/biały ciąg → None."""
+    if value is None:
+        return None
+    value = clean(value)
+    if not value:
+        return None
+    if not 3 <= len(value) <= 20:
+        raise ValueError("Kod pocztowy musi mieć od 3 do 20 znaków.")
+    return value
 
 
 def validate_city(value: str) -> str:

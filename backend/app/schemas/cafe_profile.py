@@ -6,6 +6,7 @@ from datetime import datetime
 from app.schemas.gallery import GalleryImageOut, PublicGalleryImageOut
 from app.schemas.badges import ALLOWED_BADGE_KEYS, MAX_FEATURED_BADGES
 from app.core.social_links import normalize_social_url
+from app.core.validators import validate_postal_code
 
 
 # ── Stałe ──────────────────────────────────────────────────────────────────
@@ -144,7 +145,7 @@ class CafeProfileIn(BaseModel):
     city:            str = Field(..., min_length=2, max_length=100)
     street:          str = Field(..., min_length=2, max_length=150)
     building_number: str = Field(..., min_length=1, max_length=20)
-    postal_code:     str = Field(..., min_length=3, max_length=20)
+    postal_code:     Optional[str] = Field(None, max_length=20)
 
     # Kontakt kawiarni — opcjonalny, widoczność zarządzana
     contact_email:         Optional[str] = Field(None, max_length=255)
@@ -186,6 +187,11 @@ class CafeProfileIn(BaseModel):
         if (lat is None) != (v is None):
             raise ValueError("latitude i longitude muszą być podane razem.")
         return v
+
+    @field_validator("postal_code")
+    @classmethod
+    def _postal(cls, v):
+        return validate_postal_code(v)
 
     @field_validator("location_visible")
     @classmethod
@@ -231,7 +237,7 @@ class CafeProfileOut(BaseModel):
     city:            str
     street:          str
     building_number: str
-    postal_code:     str
+    postal_code:     Optional[str] = None
 
     contact_email:         Optional[str]
     contact_email_visible: bool
@@ -300,7 +306,7 @@ class PublicCafeProfileOut(BaseModel):
     city:            str
     street:          str
     building_number: str
-    postal_code:     str
+    postal_code:     Optional[str] = None
 
     contact_email: Optional[str] = None
     contact_phone: Optional[str] = None

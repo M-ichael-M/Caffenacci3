@@ -69,7 +69,8 @@ def _when(date: str, time: str, t: Catalog) -> str:
 
 
 def _addr(cafe) -> str:
-    return f"{cafe.street} {cafe.building_number}, {cafe.postal_code} {cafe.city}"
+    city = " ".join(p for p in (cafe.postal_code, cafe.city) if p)
+    return f"{cafe.street} {cafe.building_number}, {city}"
 
 
 def _maps_url(cafe) -> str:

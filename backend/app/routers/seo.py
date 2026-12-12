@@ -400,12 +400,13 @@ def _json_ld(site: PublicSiteOut, url: str, base_url: str, lang_code: str,
             "@type": "PostalAddress",
             "streetAddress": f"{site.street} {site.building_number}",
             "addressLocality": site.city,
-            "postalCode": site.postal_code,
             "addressCountry": site.country,
         },
         "currenciesAccepted": cur,
         "acceptsReservations": f"{url}#cp-reservations" if site.reservations_enabled else False,
     }
+    if site.postal_code:
+        data["address"]["postalCode"] = site.postal_code
     images: list[str] = []
     if og_url:
         images.append(og_url)
@@ -510,6 +511,7 @@ def _cafe_crumbs(site: PublicSiteOut, u: dict, lang_code: str) -> list[dict]:
 
 def _body_context(site: PublicSiteOut, u: dict, lang_code: str) -> dict:
     cur = site.i18n.currency if site.i18n else "PLN"
+    city_line = " ".join(p for p in (site.postal_code, site.city) if p)
     hours = []
     for h in sorted(site.weekly_hours, key=lambda x: x.day_of_week):
         if not 0 <= h.day_of_week <= 6:
@@ -560,7 +562,7 @@ def _body_context(site: PublicSiteOut, u: dict, lang_code: str) -> dict:
         "u": u,
         "crumbs": _cafe_crumbs(site, u, lang_code),
         "name": site.cafe_name,
-        "address": f"{site.street} {site.building_number}, {site.postal_code} {site.city}",
+        "address": f"{site.street} {site.building_number}, {city_line}",
         "phone": site.contact_phone,
         "email": site.contact_email,
         "description": site.description,

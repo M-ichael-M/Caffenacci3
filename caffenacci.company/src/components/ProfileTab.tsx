@@ -71,7 +71,7 @@ interface CafeProfileData {
   city: string
   street: string
   building_number: string
-  postal_code: string
+  postal_code?: string | null
   contact_email: string | null
   contact_email_visible: boolean
   contact_phone: string | null
@@ -339,7 +339,7 @@ export default function ProfileTab({ token }: Props) {
         setCity(data.city)
         setStreet(data.street)
         setBuildingNumber(data.building_number)
-        setPostalCode(data.postal_code)
+        setPostalCode(data.postal_code ?? '')
         setContactEmail(data.contact_email ?? '')
         setContactEmailVisible(data.contact_email_visible)
         setContactPhone(data.contact_phone ?? '')
@@ -662,7 +662,7 @@ export default function ProfileTab({ token }: Props) {
         cafe_name: cafeName,
         city, street,
         building_number: buildingNumber,
-        postal_code: postalCode,
+        postal_code: postalCode.trim() || null,
         contact_email: contactEmail.trim() || null,
         contact_email_visible: contactEmailVisible,
         contact_phone: contactPhone.trim() || null,

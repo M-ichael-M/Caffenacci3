@@ -33,6 +33,6 @@ export const isValidOwnerName = (v: string) => v.length >= 2 && v.length <= 100 
 export const isValidCafeName = (v: string) => v.length >= 2 && v.length <= 150 && /[\p{L}\p{N}]/u.test(v)
 export const isValidStreet = (v: string) => v.length >= 2 && v.length <= 150 && /\p{L}/u.test(v)
 export const isValidBuildingNumber = (v: string) => v.length <= 20 && /^[\p{L}\p{N}][\p{L}\p{N} ./-]*$/u.test(v)
-export const isValidPostalCode = (v: string) => /^[A-Za-z0-9][A-Za-z0-9 -]{1,18}[A-Za-z0-9]$/.test(v)
+export const isValidPostalCode = (v: string) => /^[A-Za-z0-9](?:[A-Za-z0-9 -]{0,18}[A-Za-z0-9])?$/.test(v)
 export const isValidCity = (v: string) => v.length >= 2 && v.length <= 100 && /^\p{L}[\p{L}\p{M} .'’()-]*$/u.test(v)
 export const isValidCountry = (v: string) => v.length >= 2 && v.length <= 100 && /\p{L}/u.test(v)

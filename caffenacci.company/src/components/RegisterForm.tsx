@@ -111,7 +111,8 @@ export default function RegisterForm({ onSuccess, onSwitchToLogin }: Props) {
     else if (!isPasswordValid(form.password)) e.password = 'register.err.passwordWeak'
     if (!isValidStreet(n(form.street))) e.street = 'register.err.streetInvalid'
     if (!isValidBuildingNumber(n(form.building_number))) e.building_number = 'register.err.numberInvalid'
-    if (!isValidPostalCode(n(form.postal_code))) e.postal_code = 'register.err.postalInvalid'
+    const postalCode = n(form.postal_code)
+    if (postalCode && !isValidPostalCode(postalCode)) e.postal_code = 'register.err.postalInvalid'
     if (!isValidCity(n(form.city))) e.city = 'register.err.cityInvalid'
     if (!COUNTRY_CODES.includes(form.country)) e.country = 'register.err.country'
     if (!form.terms) e.terms = 'register.err.terms'
@@ -141,7 +142,7 @@ export default function RegisterForm({ onSuccess, onSwitchToLogin }: Props) {
             city: n(form.city),
             street: n(form.street),
             building_number: n(form.building_number),
-            postal_code: n(form.postal_code),
+            postal_code: n(form.postal_code) || null,
           },
           time_zone: timeZone || null,
         }),

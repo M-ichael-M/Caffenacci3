@@ -107,7 +107,7 @@ def register_verify(payload: VerifyEmailIn, db: Session = Depends(get_db)):
         owner_name=data["owner_name"], cafe_name=data["cafe_name"], email=data["email"],
         phone=data["phone"], password_hash=data["password_hash"],
         country=data["country"], city=data["city"], street=data["street"],
-        building_number=data["building_number"], postal_code=data["postal_code"],
+        building_number=data["building_number"], postal_code=data.get("postal_code"),
     )
     cafe.slug = generate_unique_slug(data["cafe_name"], data["city"], db)
 

@@ -200,7 +200,7 @@ class PublicSiteOut(BaseModel):
     city:            str
     street:          str
     building_number: str
-    postal_code:     str
+    postal_code:     Optional[str] = None
 
     contact_email: Optional[str] = None
     contact_phone: Optional[str] = None

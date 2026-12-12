@@ -24,7 +24,7 @@ interface CafeResult {
   city: string
   street: string
   building_number: string
-  postal_code: string
+  postal_code?: string | null
   logo_url: string | null
   today_hours: TodayHours | null
   average_rating?: number | null
@@ -592,7 +592,7 @@ export default function HomePage({ token = null, initial }: { token?: string | n
                       )}
                     </div>
                     <p className="cafe-card__address">
-                      {cafe.street} {cafe.building_number}, {cafe.postal_code} {cafe.city}
+                      {[`${cafe.street} ${cafe.building_number}`, [cafe.postal_code, cafe.city].filter(Boolean).join(' ')].filter(Boolean).join(', ')}
                     </p>
                     <p
                       className={`cafe-card__hours${
