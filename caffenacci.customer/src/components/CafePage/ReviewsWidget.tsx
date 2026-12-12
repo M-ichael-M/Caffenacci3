@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
-import { Star, Pencil } from 'lucide-react'
+import { BadgeCheck, Star, Pencil } from 'lucide-react'
 import { API_URL } from '../../config'
 import { formatDateTime, formatNumber } from '../../i18n/localeFormat' // dostosuj ścieżkę jeśli inna
 import { useI18n } from '../../i18n/I18nProvider'
@@ -8,6 +8,9 @@ interface ReviewItem {
   nick: string
   rating: number
   comment: string | null
+  verified_visit?: boolean
+  owner_reply?: string | null
+  owner_reply_at?: string | null
   created_at: string
 }
 
@@ -112,8 +115,14 @@ function MyReviewCard({ r, onEdit, onDelete, deleting }: {
   return (
     <div className="rv-card" style={{ borderColor: 'var(--gold)', borderWidth: '1.5px' }}>
       <div className="rv-card__header">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
           <div className="rv-card__nick">{r.nick}</div>
+          {r.verified_visit && (
+            <span className="rv-verified-badge">
+              <BadgeCheck size={13} />
+              {t('reviews.verified_visit')}
+            </span>
+          )}
           <span style={{
             fontSize: '0.65rem', fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase',
             background: 'rgba(181,114,10,0.12)', color: 'var(--gold)', borderRadius: 100, padding: '1px 8px',
@@ -124,6 +133,15 @@ function MyReviewCard({ r, onEdit, onDelete, deleting }: {
         <Stars rating={r.rating} />
       </div>
       {r.comment && <div className="rv-card__comment">„{r.comment}"</div>}
+      {r.owner_reply && (
+        <div className="rv-reply">
+          <div className="rv-reply__header">
+            <span className="rv-reply__label">{t('reviews.owner_reply')}</span>
+            {r.owner_reply_at && <span className="rv-reply__date">{fmtDate(r.owner_reply_at)}</span>}
+          </div>
+          <div className="rv-reply__text" translate="no">{r.owner_reply}</div>
+        </div>
+      )}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', flexWrap: 'wrap' }}>
         <div className="rv-card__date">{fmtDate(r.created_at)}</div>
         <div style={{ display: 'flex', gap: '0.5rem' }}>
@@ -364,10 +382,27 @@ export default function ReviewsWidget({ cafeId, average, count, reviews, require
           {otherReviews.map(r => (
             <div key={r.id} className="rv-card">
               <div className="rv-card__header">
-                <div className="rv-card__nick">{r.nick}</div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                  <div className="rv-card__nick">{r.nick}</div>
+                  {r.verified_visit && (
+                    <span className="rv-verified-badge">
+                      <BadgeCheck size={13} />
+                      {t('reviews.verified_visit')}
+                    </span>
+                  )}
+                </div>
                 <Stars rating={r.rating} />
               </div>
               {r.comment && <div className="rv-card__comment">„{r.comment}"</div>}
+              {r.owner_reply && (
+                <div className="rv-reply">
+                  <div className="rv-reply__header">
+                    <span className="rv-reply__label">{t('reviews.owner_reply')}</span>
+                    {r.owner_reply_at && <span className="rv-reply__date">{fmtDate(r.owner_reply_at)}</span>}
+                  </div>
+                  <div className="rv-reply__text" translate="no">{r.owner_reply}</div>
+                </div>
+              )}
               <div className="rv-card__date">{fmtDate(r.created_at)}</div>
             </div>
           ))}

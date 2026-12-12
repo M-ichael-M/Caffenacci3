@@ -114,6 +114,8 @@
   "rev.loading": "Wczytywanie opinii…", "rev.title": "Twoje opinie",
   "rev.empty_title": "Nie dodałeś jeszcze żadnej opinii",
   "rev.empty_sub": "Odwiedź stronę swojej ulubionej kawiarni i podziel się wrażeniami.",
+  "rev.verified_visit": "Potwierdzona wizyta",
+  "rev.owner_reply": "Odpowiedź właściciela",
 
   "map.open_until": "Otwarte do {time}", "map.open_now": "Otwarte teraz", "map.closed_today": "Dziś zamknięte",
   "map.closed_hours": "Zamknięte · dziś {open}–{close}", "map.closed": "Zamknięte", "map.no_hours": "Brak informacji o godzinach",

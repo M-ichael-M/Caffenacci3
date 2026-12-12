@@ -18,6 +18,7 @@ from app.core.cache_purge import purge_urls, cafe_page_urls
 from app.core.config import settings
 from app.core.images import logo_url as _logo_url_v, gallery_url, news_image_url
 from app.core.translations import build_public_i18n
+from app.core.visited import get_verified_visitor_ids
 from app.models.cafe import Cafe
 from app.models.site import CafeSite
 from app.models.cafe_profile import CafeProfile
@@ -31,7 +32,7 @@ from app.schemas.gallery import PublicGalleryImageOut
 from app.schemas.cafe_profile import PublicBadgeOut
 from app.schemas.site import (
     CafeSiteSettingsIn, CafeSiteSettingsOut, PublicSiteOut, PublishStatusOut,
-    SiteNewsPostOut,
+    SiteNewsPostOut, SiteReviewOut,
     ALLOWED_TEMPLATES, ALLOWED_PALETTES,
 )
 from app.models.loyalty import LoyaltySettings
@@ -286,6 +287,22 @@ def _build_public_site(cafe: Cafe, db: Session) -> PublicSiteOut:
     )
     reviews_average = round(float(agg[0]), 2) if agg and agg[0] is not None else 0.0
     reviews_count = agg[1] if agg else 0
+    verified_visitor_ids = get_verified_visitor_ids(
+        db, cafe.id, [r.client_id for r in reviews_rows]
+    )
+    reviews_out = [
+        SiteReviewOut(
+            id=r.id,
+            nick=r.nick,
+            rating=r.rating,
+            comment=r.comment,
+            verified_visit=bool(r.client_id and r.client_id in verified_visitor_ids),
+            owner_reply=r.owner_reply,
+            owner_reply_at=r.owner_reply_at,
+            created_at=r.created_at,
+        )
+        for r in reviews_rows
+    ]
 
     gallery_images: list[PublicGalleryImageOut] = []
     if profile and profile.gallery_visible:
@@ -378,7 +395,7 @@ def _build_public_site(cafe: Cafe, db: Session) -> PublicSiteOut:
 
         reviews_average=reviews_average,
         reviews_count=reviews_count,
-        reviews=reviews_rows,
+        reviews=reviews_out,
 
         loyalty_enabled=bool(loyalty_settings and loyalty_settings.enabled),
         loyalty_mode=(loyalty_settings.mode if loyalty_settings else "points"),

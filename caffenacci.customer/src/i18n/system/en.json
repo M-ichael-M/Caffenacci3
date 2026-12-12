@@ -69,6 +69,7 @@
   "reviews.confirm_delete": "Are you sure you want to delete your review?",
   "reviews.err_more": "Could not load more reviews.", "reviews.err_add": "Could not add the review.",
   "reviews.err_edit": "Could not edit the review.", "reviews.err_delete": "Could not delete the review.",
+  "reviews.verified_visit": "Confirmed visit", "reviews.owner_reply": "Owner's reply",
   "loyalty.how_points": "Earn points on every purchase at our café — {points} for every {amount} spent. Redeem them for the rewards listed below.",
   "loyalty.stamp_earn": "You get a stamp {desc}.",
   "loyalty.stamp_reward": "Collect {max} stamps to receive: {desc}.",

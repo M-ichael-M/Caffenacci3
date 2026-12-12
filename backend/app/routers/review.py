@@ -11,13 +11,15 @@ from sqlalchemy.exc import IntegrityError
 from app.core.database import get_db
 from app.core.review_stats import refresh_review_stats
 from app.core.security import decode_access_token
+from app.core.time import utcnow
+from app.core.visited import get_client_visited_cafe_ids, get_verified_visitor_ids
 from app.models.cafe import Cafe
 from app.models.client import Client
 from app.models.review import Review
 from app.routers.client_auth import get_current_client
 from app.schemas.review import (
     ReviewOut, ReviewListOut, ReviewSummaryOut, ClientReviewIn, ReviewUpdateIn,
-    ClientReviewOut, ClientReviewListOut,
+    ReviewReplyIn, ClientReviewOut, ClientReviewListOut,
 )
 router = APIRouter(prefix="/reviews", tags=["reviews"])
 bearer_scheme = HTTPBearer()
@@ -47,6 +49,24 @@ def _aggregate(cafe_id: str, db: Session) -> tuple[float, int]:
         .first()
     )
     return (round(float(avg), 2) if avg is not None else 0.0, count or 0)
+
+
+def _to_review_out(review: Review, verified_ids: set[str]) -> ReviewOut:
+    return ReviewOut(
+        id=review.id,
+        nick=review.nick,
+        rating=review.rating,
+        comment=review.comment,
+        verified_visit=bool(review.client_id and review.client_id in verified_ids),
+        owner_reply=review.owner_reply,
+        owner_reply_at=review.owner_reply_at,
+        created_at=review.created_at,
+    )
+
+
+def _serialize_reviews(db: Session, cafe_id: str, rows: list[Review]) -> list[ReviewOut]:
+    verified_ids = get_verified_visitor_ids(db, cafe_id, [r.client_id for r in rows])
+    return [_to_review_out(r, verified_ids) for r in rows]
 
 
 
@@ -93,7 +113,8 @@ def create_review_as_client(
         db.rollback()
         raise HTTPException(status.HTTP_409_CONFLICT, detail="Dodałeś już opinię o tej kawiarni.")
     db.refresh(review)
-    return review
+    verified_ids = get_verified_visitor_ids(db, cafe_id, [review.client_id])
+    return _to_review_out(review, verified_ids)
 
 # ══════════════════════════════════════════════════════════════════════════════
 # WŁASNA OPINIA — sprawdzenie / edycja / usunięcie przez zalogowanego klienta
@@ -109,11 +130,15 @@ def get_my_review(
     current_client: Client  = Depends(get_current_client),
     db:             Session = Depends(get_db),
 ):
-    return (
+    review = (
         db.query(Review)
         .filter(Review.cafe_id == cafe_id, Review.client_id == current_client.id)
         .first()
     )
+    if not review:
+        return None
+    verified_ids = get_verified_visitor_ids(db, cafe_id, [review.client_id])
+    return _to_review_out(review, verified_ids)
 
 
 @router.patch(
@@ -138,7 +163,8 @@ def update_my_review(
     refresh_review_stats(db, review.cafe_id)
     db.commit()
     db.refresh(review)
-    return review
+    verified_ids = get_verified_visitor_ids(db, review.cafe_id, [review.client_id])
+    return _to_review_out(review, verified_ids)
 
 
 @router.delete(
@@ -186,7 +212,11 @@ def list_reviews_public(
         .all()
     )
     avg, count = _aggregate(cafe_id, db)
-    return ReviewListOut(reviews=rows, average_rating=avg, count=count)
+    return ReviewListOut(
+        reviews=_serialize_reviews(db, cafe_id, rows),
+        average_rating=avg,
+        count=count,
+    )
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -206,7 +236,64 @@ def list_reviews(
         .offset(offset).limit(limit).all()
     )
     avg, count = _aggregate(current_cafe.id, db)
-    return ReviewListOut(reviews=rows, average_rating=avg, count=count)
+    return ReviewListOut(
+        reviews=_serialize_reviews(db, current_cafe.id, rows),
+        average_rating=avg,
+        count=count,
+    )
+
+
+@router.put(
+    "/{review_id}/reply",
+    response_model=ReviewOut,
+    summary="Dodaj lub edytuj odpowiedź właściciela na opinię",
+)
+def reply_to_review(
+    review_id: str,
+    payload: ReviewReplyIn,
+    current_cafe: Cafe = Depends(get_current_cafe),
+    db: Session = Depends(get_db),
+):
+    reply_text = payload.reply.strip()
+    if not reply_text:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Treść odpowiedzi nie może być pusta.",
+        )
+
+    review = db.query(Review).filter(Review.id == review_id).first()
+    if not review:
+        raise HTTPException(status_code=404, detail="Opinia nie istnieje.")
+    if review.cafe_id != current_cafe.id:
+        raise HTTPException(status_code=403, detail="Nie możesz odpowiedzieć na tę opinię.")
+
+    review.owner_reply = reply_text
+    review.owner_reply_at = utcnow()
+    db.commit()
+    db.refresh(review)
+    verified_ids = get_verified_visitor_ids(db, current_cafe.id, [review.client_id])
+    return _to_review_out(review, verified_ids)
+
+
+@router.delete(
+    "/{review_id}/reply",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Usuń odpowiedź właściciela na opinię",
+)
+def delete_review_reply(
+    review_id: str,
+    current_cafe: Cafe = Depends(get_current_cafe),
+    db: Session = Depends(get_db),
+):
+    review = db.query(Review).filter(Review.id == review_id).first()
+    if not review:
+        raise HTTPException(status_code=404, detail="Opinia nie istnieje.")
+    if review.cafe_id != current_cafe.id:
+        raise HTTPException(status_code=403, detail="Nie możesz usunąć odpowiedzi z tej opinii.")
+
+    review.owner_reply = None
+    review.owner_reply_at = None
+    db.commit()
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -245,9 +332,13 @@ def list_my_reviews(
         {cafe.id: cafe for cafe in db.query(Cafe).filter(Cafe.id.in_(cafe_ids)).all()}
         if cafe_ids else {}
     )
+    visited_cafe_ids = get_client_visited_cafe_ids(db, current_client.id, cafe_ids)
     result = [
         ClientReviewOut(
-            **ReviewOut.model_validate(review).model_dump(),
+            **_to_review_out(
+                review,
+                {current_client.id} if review.cafe_id in visited_cafe_ids else set(),
+            ).model_dump(),
             cafe_id=review.cafe_id,
             cafe_name=(cafes[review.cafe_id].cafe_name
                        if review.cafe_id in cafes else "Nieznana kawiarnia"),

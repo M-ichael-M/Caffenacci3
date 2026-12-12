@@ -241,6 +241,18 @@ export const pl = {
   'reviews.count_other': '{count} opinii',
   'reviews.empty.title': 'Brak opinii',
   'reviews.empty.sub': 'Gdy klienci zaczną dodawać opinie, pojawią się tutaj.',
+  'reviews.verifiedVisit': 'Potwierdzona wizyta',
+  'reviews.reply.label': 'Twoja odpowiedź',
+  'reviews.reply.add': 'Odpowiedz',
+  'reviews.reply.edit': 'Edytuj odpowiedź',
+  'reviews.reply.delete': 'Usuń odpowiedź',
+  'reviews.reply.placeholder': 'Napisz odpowiedź do opinii klienta…',
+  'reviews.reply.save': 'Zapisz odpowiedź',
+  'reviews.reply.saving': 'Zapisywanie…',
+  'reviews.reply.cancel': 'Anuluj',
+  'reviews.reply.confirmDelete': 'Czy na pewno chcesz usunąć odpowiedź?',
+  'reviews.reply.errSave': 'Nie udało się zapisać odpowiedzi.',
+  'reviews.reply.errDelete': 'Nie udało się usunąć odpowiedzi.',
 
   // Aktualności
   'news.title': 'Aktualności',

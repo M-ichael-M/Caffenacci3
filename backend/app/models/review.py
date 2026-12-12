@@ -26,6 +26,9 @@ class Review(Base):
     # zacznie być wypełniane.
     client_id = Column(ID, nullable=True)
 
+    owner_reply    = Column(Text, nullable=True)
+    owner_reply_at = Column(DateTime, nullable=True)
+
     created_at = Column(DateTime, nullable=False, default=utcnow)
 
     __table_args__ = (

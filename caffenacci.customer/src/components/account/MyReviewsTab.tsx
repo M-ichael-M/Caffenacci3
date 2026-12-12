@@ -1,5 +1,5 @@
 import { useCallback } from 'react'
-import { MessageCircle } from 'lucide-react'
+import { BadgeCheck, MessageCircle } from 'lucide-react'
 import { API_URL } from '../../config'
 import { useI18n } from '../../i18n/I18nProvider'
 import { formatDateTime } from '../../i18n/localeFormat'
@@ -12,6 +12,9 @@ interface ClientReview {
   nick: string
   rating: number
   comment: string | null
+  verified_visit?: boolean
+  owner_reply?: string | null
+  owner_reply_at?: string | null
   created_at: string
 }
 
@@ -28,14 +31,35 @@ function Stars({ rating, size = '1rem' }: { rating: number; size?: string }) {
 }
 
 function ReviewCard({ r }: { r: ClientReview }) {
-  const { fmt } = useI18n()
+  const { t, fmt } = useI18n()
   return (
     <div className="rv-card">
       <div className="rv-card__header">
-        <div className="rv-card__nick">{r.cafe_name}</div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+          <div className="rv-card__nick">{r.cafe_name}</div>
+          {r.verified_visit && (
+            <span className="rv-verified-badge">
+              <BadgeCheck size={13} />
+              {t('rev.verified_visit')}
+            </span>
+          )}
+        </div>
         <Stars rating={r.rating} />
       </div>
       {r.comment && <div className="rv-card__comment">„{r.comment}”</div>}
+      {r.owner_reply && (
+        <div className="rv-reply">
+          <div className="rv-reply__header">
+            <span className="rv-reply__label">{t('rev.owner_reply')}</span>
+            {r.owner_reply_at && (
+              <span className="rv-reply__date">
+                {formatDateTime(r.owner_reply_at, fmt, { day: 'numeric', month: 'long', year: 'numeric' })}
+              </span>
+            )}
+          </div>
+          <div className="rv-reply__text" translate="no">{r.owner_reply}</div>
+        </div>
+      )}
       <div className="rv-card__date">
         {formatDateTime(r.created_at, fmt, { day: 'numeric', month: 'long', year: 'numeric' })}
       </div>

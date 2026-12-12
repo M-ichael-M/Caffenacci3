@@ -114,6 +114,8 @@
   "rev.loading": "Loading reviews…", "rev.title": "Your reviews",
   "rev.empty_title": "You haven't left any reviews yet",
   "rev.empty_sub": "Visit your favourite café's page and share your thoughts.",
+  "rev.verified_visit": "Confirmed visit",
+  "rev.owner_reply": "Owner's reply",
 
   "map.open_until": "Open until {time}", "map.open_now": "Open now", "map.closed_today": "Closed today",
   "map.closed_hours": "Closed · today {open}–{close}", "map.closed": "Closed", "map.no_hours": "Opening hours unavailable",

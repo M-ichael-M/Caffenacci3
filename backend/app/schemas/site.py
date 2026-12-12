@@ -159,11 +159,14 @@ class SiteMenuSectionOut(BaseModel):
 
 
 class SiteReviewOut(BaseModel):
-    id:         str
-    nick:       str
-    rating:     int
-    comment:    Optional[str]
-    created_at: datetime
+    id:             str
+    nick:           str
+    rating:         int
+    comment:        Optional[str]
+    verified_visit: bool = False
+    owner_reply:    Optional[str] = None
+    owner_reply_at: Optional[datetime] = None
+    created_at:     datetime
     model_config = {"from_attributes": True}
 
 class SiteLoyaltyRewardOut(BaseModel):

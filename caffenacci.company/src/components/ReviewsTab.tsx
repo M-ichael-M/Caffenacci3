@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
-import { MessageCircle, RefreshCw } from 'lucide-react'
+import { BadgeCheck, MessageCircle, Pencil, RefreshCw, Reply, Trash2 } from 'lucide-react'
 import { API_URL } from '../config'
 import { useI18n } from '../i18n'
 import { useCafeSettings } from './CafeSettingsContext'
@@ -8,11 +8,14 @@ import { parseUtc } from '../utils/cafeTime'
 // ── Types ─────────────────────────────────────────────────────────────────
 
 interface ReviewOut {
-  id:         string
-  nick:       string
-  rating:     number
-  comment:    string | null
-  created_at: string
+  id:             string
+  nick:           string
+  rating:         number
+  comment:        string | null
+  verified_visit?: boolean
+  owner_reply?:    string | null
+  owner_reply_at?: string | null
+  created_at:     string
 }
 
 interface ReviewListOut {
@@ -40,19 +43,175 @@ function Stars({ rating, size = '1rem' }: { rating: number; size?: string }) {
 
 // ── Review card ──────────────────────────────────────────────────────────
 
-function ReviewCard({ r }: { r: ReviewOut }) {
-  const { locale } = useI18n()
+function ReviewCard({
+  r,
+  token,
+  onUpdated,
+}: {
+  r: ReviewOut
+  token: string
+  onUpdated: (updated: ReviewOut) => void
+}) {
+  const { t, locale } = useI18n()
   const { timeZone } = useCafeSettings()
-  const date = parseUtc(r.created_at).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone })
+  const [replyOpen, setReplyOpen] = useState(false)
+  const [draft, setDraft] = useState(r.owner_reply ?? '')
+  const [saving, setSaving] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const fmtDate = (iso: string) =>
+    parseUtc(iso).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone })
+
+  const handleSave = async () => {
+    const trimmed = draft.trim()
+    if (!trimmed) return
+    setSaving(true)
+    setError(null)
+    try {
+      const res = await fetch(`${API_URL}/reviews/${r.id}/reply`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ reply: trimmed }),
+      })
+      if (!res.ok) {
+        const err = await res.json().catch(() => null)
+        throw new Error(err?.detail || t('reviews.reply.errSave'))
+      }
+      const updated: ReviewOut = await res.json()
+      onUpdated(updated)
+      setReplyOpen(false)
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : t('reviews.reply.errSave'))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleDelete = async () => {
+    if (!confirm(t('reviews.reply.confirmDelete'))) return
+    setDeleting(true)
+    setError(null)
+    try {
+      const res = await fetch(`${API_URL}/reviews/${r.id}/reply`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      if (!res.ok && res.status !== 204) {
+        const err = await res.json().catch(() => null)
+        throw new Error(err?.detail || t('reviews.reply.errDelete'))
+      }
+      onUpdated({ ...r, owner_reply: null, owner_reply_at: null })
+      setDraft('')
+      setReplyOpen(false)
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : t('reviews.reply.errDelete'))
+    } finally {
+      setDeleting(false)
+    }
+  }
+
   return (
     <div className="rv-card">
       <div className="rv-card__header">
-        {/* Nick i komentarz napisał gość — nie tłumaczymy ich automatycznie */}
-        <div className="rv-card__nick" translate="no">{r.nick}</div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+          {/* Nick i komentarz napisał gość — nie tłumaczymy ich automatycznie */}
+          <div className="rv-card__nick" translate="no">{r.nick}</div>
+          {r.verified_visit && (
+            <span className="rv-verified-badge">
+              <BadgeCheck size={13} />
+              {t('reviews.verifiedVisit')}
+            </span>
+          )}
+        </div>
         <Stars rating={r.rating} />
       </div>
       {r.comment && <div className="rv-card__comment" translate="no">„{r.comment}”</div>}
-      <div className="rv-card__date">{date}</div>
+      <div className="rv-card__date">{fmtDate(r.created_at)}</div>
+
+      {r.owner_reply && !replyOpen && (
+        <div className="rv-reply">
+          <div className="rv-reply__header">
+            <span className="rv-reply__label">{t('reviews.reply.label')}</span>
+            {r.owner_reply_at && <span className="rv-reply__date">{fmtDate(r.owner_reply_at)}</span>}
+          </div>
+          <div className="rv-reply__text" translate="no">{r.owner_reply}</div>
+          <div className="rv-reply__actions" style={{ marginTop: '0.25rem' }}>
+            <button
+              type="button"
+              className="btn btn--outline-dark"
+              style={{ width: 'auto', padding: '0.25rem 0.65rem', fontSize: '0.75rem', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}
+              onClick={() => { setDraft(r.owner_reply ?? ''); setError(null); setReplyOpen(true) }}
+            >
+              <Pencil size={12} />
+              {t('reviews.reply.edit')}
+            </button>
+            <button
+              type="button"
+              className="btn btn--outline-dark"
+              style={{ width: 'auto', padding: '0.25rem 0.65rem', fontSize: '0.75rem', display: 'inline-flex', alignItems: 'center', gap: '0.3rem', color: 'var(--error)', borderColor: 'rgba(184,50,50,0.4)' }}
+              onClick={handleDelete}
+              disabled={deleting}
+            >
+              <Trash2 size={12} />
+              {t('reviews.reply.delete')}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {!r.owner_reply && !replyOpen && (
+        <div style={{ marginTop: '0.25rem' }}>
+          <button
+            type="button"
+            className="btn btn--outline-dark"
+            style={{ width: 'auto', padding: '0.3rem 0.75rem', fontSize: '0.78rem', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
+            onClick={() => { setDraft(''); setError(null); setReplyOpen(true) }}
+          >
+            <Reply size={14} />
+            {t('reviews.reply.add')}
+          </button>
+        </div>
+      )}
+
+      {replyOpen && (
+        <div className="rv-reply__form">
+          <textarea
+            className="rv-reply__textarea"
+            value={draft}
+            onChange={e => setDraft(e.target.value)}
+            placeholder={t('reviews.reply.placeholder')}
+            maxLength={1000}
+            disabled={saving}
+          />
+          {error && <div className="form-error">{error}</div>}
+          <div className="rv-reply__actions">
+            <button
+              type="button"
+              className="btn btn--primary"
+              style={{ width: 'auto', padding: '0.4rem 0.9rem', fontSize: '0.8rem' }}
+              onClick={handleSave}
+              disabled={saving || !draft.trim()}
+            >
+              {saving ? t('reviews.reply.saving') : t('reviews.reply.save')}
+            </button>
+            <button
+              type="button"
+              className="btn btn--outline-dark"
+              style={{ width: 'auto', padding: '0.4rem 0.9rem', fontSize: '0.8rem' }}
+              onClick={() => { setReplyOpen(false); setError(null) }}
+              disabled={saving}
+            >
+              {t('reviews.reply.cancel')}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {error && !replyOpen && <div className="form-error">{error}</div>}
     </div>
   )
 }
@@ -150,7 +309,16 @@ export default function ReviewsTab({ token }: Props) {
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.875rem' }}>
-          {reviews.map(r => <ReviewCard key={r.id} r={r} />)}
+          {reviews.map(r => (
+            <ReviewCard
+              key={r.id}
+              r={r}
+              token={token}
+              onUpdated={updated =>
+                setReviews(prev => prev.map(item => (item.id === updated.id ? updated : item)))
+              }
+            />
+          ))}
         </div>
       )}
 
