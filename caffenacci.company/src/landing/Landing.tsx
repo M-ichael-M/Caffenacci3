@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import {
   ArrowRight, BarChart3, CalendarDays, Check, Coffee, Gift, Languages,
   Palette, ShoppingCart, Smartphone,
@@ -62,6 +62,7 @@ const money = (v: number, cur: string, locale: string) =>
 
 export default function Landing({ lang }: { lang: LandingLang }) {
   const { setLang } = useI18n()
+  const [openFaq, setOpenFaq] = useState<Set<string>>(() => new Set())
   const c = COPY[lang]
   const locale = lang === 'pl' ? 'pl-PL' : 'en-GB'
 
@@ -202,10 +203,20 @@ export default function Landing({ lang }: { lang: LandingLang }) {
           <div className="lp-wrap lp-narrow">
             <h2 id="lp-faq" className="lp-h2">{c.faq.title}</h2>
             {c.faq.items.map(i => (
-              <details key={i.q} className="lp-faq">
-                <summary>{i.q}</summary>
-                <p>{i.a}</p>
-              </details>
+              <section key={i.q} className={`lp-faq${openFaq.has(i.q) ? ' is-open' : ''}`}>
+                <h3 className="lp-faq__question">
+                  <button type="button" aria-expanded={openFaq.has(i.q)}
+                    onClick={() => setOpenFaq(current => {
+                      const next = new Set(current)
+                      if (next.has(i.q)) next.delete(i.q)
+                      else next.add(i.q)
+                      return next
+                    })}>{i.q}</button>
+                </h3>
+                <div className="lp-faq__answer" aria-hidden={!openFaq.has(i.q)}>
+                  <div className="lp-faq__answer-inner"><p>{i.a}</p></div>
+                </div>
+              </section>
             ))}
           </div>
         </section>
