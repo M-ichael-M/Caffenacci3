@@ -1,7 +1,20 @@
 import { COPY, PRICES, type LandingLang } from './landingCopy'
+import { CUSTOMER_URL } from '../config'
 
 export const BRAND = 'Caffenacci'
 export const PRODUCT = 'Caffenacci Business'
+export const ORG_ID = `${CUSTOMER_URL}/#org`
+export const BRAND_SAME_AS = [
+  'https://www.instagram.com/caffenacci',
+  'https://www.facebook.com/caffenacci',
+  'https://www.tiktok.com/@caffenacci',
+]
+
+// Lustro backend/app/core/brand.py — zmieniasz tu, zmień tam.
+const orgNode = () => ({
+  '@type': 'Organization', '@id': ORG_ID, name: BRAND, alternateName: PRODUCT,
+  url: `${CUSTOMER_URL}/`, logo: `${CUSTOMER_URL}/1200og.jpg`, sameAs: BRAND_SAME_AS,
+})
 
 export const pageUrl = (origin: string, l: LandingLang) => `${origin}${l === 'en' ? '/en' : '/'}`
 
@@ -41,10 +54,9 @@ export function buildJsonLd(lang: LandingLang, origin: string) {
   return {
     '@context': 'https://schema.org',
     '@graph': [
-      { '@type': 'Organization', '@id': `${origin}/#org`, name: BRAND, alternateName: PRODUCT,
-        url: pageUrl(origin, 'pl'), logo: `${origin}/1200og.jpg` },
+      orgNode(),
       { '@type': 'WebSite', '@id': `${origin}/#site`, url, name: BRAND, alternateName: [PRODUCT],
-        inLanguage: lang, publisher: { '@id': `${origin}/#org` } },
+        inLanguage: lang, publisher: { '@id': ORG_ID } },
       {
         '@type': 'SoftwareApplication', name: PRODUCT, alternateName: BRAND,
         applicationCategory: 'BusinessApplication', operatingSystem: 'Web',

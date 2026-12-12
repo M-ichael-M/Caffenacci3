@@ -19,10 +19,12 @@ from sqlalchemy.orm import Session
 
 from app.core import seo_listenings as listings
 from app.core.access import is_site_live, live_cafe_ids
+from app.core.brand import organization_ld, org_id
 from app.core.config import settings
 from app.core.currency import currency_exponent
 from app.core.database import get_db
 from app.core.images import LOGO_TIERS, logo_url as _logo_url_v, gallery_url
+from app.core.languages import DEFAULT_PRIMARY_LANGUAGE
 from app.core.page_cache import page_cache
 from app.core.seo_i18 import (
     BADGE_LABELS, allergen_label, badge_label, badge_path, city_path, home_path, reviews_label, site_lang, ui,
@@ -30,12 +32,13 @@ from app.core.seo_i18 import (
 from app.core.social_links import public_same_as
 from app.core.slugs import city_slug_of, resolve_slug
 from app.core.translations import (
-    get_current_translation, get_settings as lang_settings, language_out, normalize_text,
+    get_current_translation, language_out, normalize_text,
 )
 from app.models.cafe import Cafe
 from app.models.site import CafeSite
 from app.models.cafe_profile import CafeProfile
 from app.models.gallery import CafeGalleryImage
+from app.models.translation import CafeLanguageSettings, CafeTranslation
 from app.routers.site import _build_public_site, PUBLIC_REVIEWS_PAGE
 from app.schemas.badges import ALLOWED_BADGE_KEYS
 from app.schemas.site import PublicSiteOut
@@ -801,18 +804,17 @@ def _build_home(index_html: str, db: Session, lang: str) -> str:
 
     canonical = _abs(home_path(lang))
     ld = [
-        {"@context": "https://schema.org", "@type": "WebSite", "name": "Caffenacci",
+        {"@context": "https://schema.org", "@type": "WebSite", "@id": _abs("/#site"),
+         "name": "Caffenacci",
          "alternateName": ["Caffenacci cafe finder", "Caffenacci wyszukiwarka kawiarni"],
          "url": _abs("/"), "inLanguage": lang,
+         "publisher": {"@id": org_id()},
          "potentialAction": {
              "@type": "SearchAction",
-             "target": {
-                 "@type": "EntryPoint",
-                 "urlTemplate": f"{canonical}?q={{search_term_string}}",
-             },
+             "target": {"@type": "EntryPoint", "urlTemplate": f"{canonical}?q={{search_term_string}}"},
              "query-input": "required name=search_term_string",
          }},
-        {"@context": "https://schema.org", "@type": "Organization", "name": "Caffenacci", "url": _abs("/")},
+        {"@context": "https://schema.org", **organization_ld()},
     ]
     head = _head(
         title=u["home_title"], description=u["home_desc"], canonical=canonical,
@@ -988,8 +990,15 @@ def city_badge_en(city: str, badge: str, request: Request, db: Session = Depends
 # ══════════════════════════════════════════════════════════════════════════════
 
 _sm_lock = threading.Lock()
-_sm: dict = {"at": 0.0, "xml": None}
-SITEMAP_TTL = 600.0     # budowa sprawdza aktualność tłumaczeń każdej kawiarni — nie robimy tego na każde żądanie
+_sm: dict = {"at": 0.0, "chunks": None}
+SITEMAP_TTL = 600.0
+SITEMAP_MAX_URLS = 10_000
+
+_SM_NS = (
+    'xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
+    'xmlns:xhtml="http://www.w3.org/1999/xhtml" '
+    'xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"'
+)
 
 
 def _sm_entries(alts: list[tuple[str, str]], lastmod: str | None = None, images=()) -> list[str]:
@@ -1022,7 +1031,30 @@ def _sitemap_images(db: Session, cafe_ids: list[str]) -> dict[str, list[str]]:
     return out
 
 
-def _build_sitemap(db: Session) -> str:
+def _sitemap_languages(db: Session) -> tuple[dict[str, tuple[str, str | None]], set[tuple[str, str, str]]]:
+    live = live_cafe_ids()
+    langs = {
+        cid: (primary, secondary)
+        for cid, primary, secondary in db.query(
+            CafeLanguageSettings.cafe_id,
+            CafeLanguageSettings.primary_language,
+            CafeLanguageSettings.secondary_language,
+        ).filter(CafeLanguageSettings.cafe_id.in_(live))
+    }
+    translated = {
+        (cid, src, dst)
+        for cid, src, dst in db.query(
+            CafeTranslation.cafe_id, CafeTranslation.source_language, CafeTranslation.target_language,
+        ).filter(
+            CafeTranslation.cafe_id.in_(live),
+            CafeTranslation.entries != "",
+            CafeTranslation.entries != "{}",
+        )
+    }
+    return langs, translated
+
+
+def _build_sitemap_entries(db: Session) -> list[str]:
     rows = listings.load_cafes(db)
     cafe_rows = (
         db.query(Cafe.id, Cafe.slug, CafeSite.published_at, CafeSite.updated_at)
@@ -1056,31 +1088,58 @@ def _build_sitemap(db: Session) -> str:
                 ], newest(r.slug for r in city_rows if key in r.badges))
 
     images = _sitemap_images(db, [c[0] for c in cafe_rows])
+    langs, translated = _sitemap_languages(db)
     for cafe_id, slug, _, _ in cafe_rows:
-        s = lang_settings(cafe_id, db)
-        alts = [(s.primary_language, _public_url(slug))]
-        if s.secondary_language and get_current_translation(cafe_id, s.secondary_language, db):
-            alts.append((s.secondary_language, _public_url(slug, s.secondary_language)))
+        primary, secondary = langs.get(cafe_id, (DEFAULT_PRIMARY_LANGUAGE, None))
+        alts = [(primary, _public_url(slug))]
+        if secondary and (cafe_id, primary, secondary) in translated:
+            alts.append((secondary, _public_url(slug, secondary)))
         entries += _sm_entries(alts, lm[slug], images.get(cafe_id, ()))
+    return entries
 
-    return (
-        '<?xml version="1.0" encoding="UTF-8"?>\n'
-        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
-        'xmlns:xhtml="http://www.w3.org/1999/xhtml" '
-        'xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n' + "\n".join(entries) + "\n</urlset>"
+
+def _urlset(entries: list[str]) -> str:
+    return f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset {_SM_NS}>\n' + "\n".join(entries) + "\n</urlset>"
+
+
+def _build_sitemap_chunks(db: Session) -> list[str]:
+    entries = _build_sitemap_entries(db)
+    parts = [entries[i:i + SITEMAP_MAX_URLS] for i in range(0, len(entries), SITEMAP_MAX_URLS)] or [[]]
+    return [_urlset(part) for part in parts]
+
+
+def _sitemap_index(count: int) -> str:
+    items = "\n".join(
+        f"<sitemap><loc>{xml_escape(_abs(f'/sitemap-{i}.xml'))}</loc></sitemap>"
+        for i in range(1, count + 1)
     )
+    return ('<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + items + "\n</sitemapindex>")
+
+
+def _sitemap_chunks(db: Session) -> list[str]:
+    with _sm_lock:
+        if _sm["chunks"] is not None and time.monotonic() - _sm["at"] < SITEMAP_TTL:
+            return _sm["chunks"]
+    chunks = _build_sitemap_chunks(db)
+    with _sm_lock:
+        _sm["chunks"], _sm["at"] = chunks, time.monotonic()
+    return chunks
 
 
 @router.get("/sitemap.xml", include_in_schema=False)
 def sitemap(db: Session = Depends(get_db)):
-    with _sm_lock:
-        fresh = _sm["xml"] is not None and time.monotonic() - _sm["at"] < SITEMAP_TTL
-        xml = _sm["xml"] if fresh else None
-    if xml is None:
-        xml = _build_sitemap(db)
-        with _sm_lock:
-            _sm["xml"], _sm["at"] = xml, time.monotonic()
+    chunks = _sitemap_chunks(db)
+    xml = chunks[0] if len(chunks) == 1 else _sitemap_index(len(chunks))
     return Response(content=xml, media_type="application/xml", headers={"Cache-Control": "public, max-age=300"})
+
+
+@router.get("/sitemap-{n}.xml", include_in_schema=False)
+def sitemap_part(n: int, db: Session = Depends(get_db)):
+    chunks = _sitemap_chunks(db)
+    if n < 1 or n > len(chunks) or len(chunks) == 1:
+        return PlainTextResponse("Not Found", status_code=404)
+    return Response(content=chunks[n - 1], media_type="application/xml", headers={"Cache-Control": "public, max-age=300"})
 
 
 @router.get("/robots.txt", include_in_schema=False)

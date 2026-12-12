@@ -221,7 +221,7 @@ export default function App() {
       />
 
       {showAccount ? (
-        <Suspense fallback={<Spinner />}><AccountDashboard auth={auth as ClientAuthState} /></Suspense>
+        <Suspense fallback={<Spinner />}><AccountDashboard auth={auth as ClientAuthState} onAccountDeleted={handleLogout} /></Suspense>
       ) : (
         <>
           <Suspense fallback={<PageSpinner />}>

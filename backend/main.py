@@ -38,6 +38,7 @@ from app.routers import cafe_profile as cafe_profile_router
 from app.routers import review as review_router
 from app.routers import order as order_router
 from app.routers import client_auth as client_auth_router
+from app.routers import client_account as client_account_router
 from app.routers import cafe_search as cafe_search_router
 from app.routers import billing as billing_router
 from app.routers import site as site_router
@@ -131,6 +132,7 @@ app.include_router(cafe_profile_router.router)
 app.include_router(review_router.router)
 app.include_router(order_router.router)
 app.include_router(client_auth_router.router)
+app.include_router(client_account_router.router)
 app.include_router(cafe_search_router.router)
 app.include_router(billing_router.router)
 app.include_router(site_router.router)

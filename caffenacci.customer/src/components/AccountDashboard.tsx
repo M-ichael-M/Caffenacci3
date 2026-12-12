@@ -1,5 +1,5 @@
 import { useState, lazy, Suspense } from 'react'
-import { Home, CalendarDays, ShoppingCart, Gift, Star, User, Zap, Coffee } from 'lucide-react'
+import { Home, CalendarDays, ShoppingCart, Gift, Star, User, Zap, Coffee, Settings } from 'lucide-react'
 import type { ClientAuthState } from '../authStorage'
 import LoyaltyCodeButton from './LoyaltyCodeButton'
 import { useI18n } from '../i18n/I18nProvider'
@@ -8,10 +8,11 @@ const MyReviewsTab      = lazy(() => import('./account/MyReviewsTab'))
 const MyOrdersTab       = lazy(() => import('./account/MyOrdersTab'))
 const MyReservationsTab = lazy(() => import('./account/MyReservationsTab'))
 const MyLoyaltyTab      = lazy(() => import('./account/MyLoyaltyTab'))
+const AccountSettingsTab = lazy(() => import('./account/AccountSettingsTab'))
 
-interface Props { auth: ClientAuthState }
+interface Props { auth: ClientAuthState; onAccountDeleted: () => void }
 
-type TabId = 'overview' | 'reservations' | 'orders' | 'reviews' | 'loyalty'
+type TabId = 'overview' | 'reservations' | 'orders' | 'reviews' | 'loyalty' | 'settings'
 
 const TABS: { id: TabId; labelKey: string; icon: React.ComponentType<{ size?: number }> }[] = [
   { id: 'overview',     labelKey: 'acc.tab_overview',     icon: Home },
@@ -19,11 +20,12 @@ const TABS: { id: TabId; labelKey: string; icon: React.ComponentType<{ size?: nu
   { id: 'orders',       labelKey: 'acc.tab_orders',       icon: ShoppingCart },
   { id: 'loyalty',      labelKey: 'acc.tab_loyalty',      icon: Gift },
   { id: 'reviews',      labelKey: 'acc.tab_reviews',      icon: Star },
+  { id: 'settings',     labelKey: 'acc.tab_settings',     icon: Settings },
 ]
 
 const wideBtn = { width: '100%', padding: '0.75rem', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' } as const
 
-export default function AccountDashboard({ auth }: Props) {
+export default function AccountDashboard({ auth, onAccountDeleted }: Props) {
   const { t } = useI18n()
   const [activeTab, setActiveTab] = useState<TabId>('overview')
 
@@ -119,6 +121,7 @@ export default function AccountDashboard({ auth }: Props) {
           {activeTab === 'orders'       && <div className="dashboard-content"><MyOrdersTab token={auth.token} /></div>}
           {activeTab === 'loyalty'      && <div className="dashboard-content"><MyLoyaltyTab token={auth.token} /></div>}
           {activeTab === 'reviews'      && <div className="dashboard-content"><MyReviewsTab token={auth.token} /></div>}
+          {activeTab === 'settings'     && <div className="dashboard-content"><AccountSettingsTab token={auth.token} onAccountDeleted={onAccountDeleted} /></div>}
         </Suspense>
       </main>
     </div>

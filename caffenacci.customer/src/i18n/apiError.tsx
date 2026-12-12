@@ -21,6 +21,9 @@ const API_ERRORS: Record<string, string> = {
   'Zbyt wiele błędnych prób. Poproś o nowy kod.': 'api.code_too_many',
   'Brak oczekującej rejestracji dla tego adresu. Wypełnij formularz ponownie.': 'api.no_pending',
   'Ten nick został w międzyczasie zajęty. Zarejestruj się ponownie z innym nickiem.': 'api.nick_taken_meanwhile',
+  'Obecne hasło jest nieprawidłowe.': 'api.wrong_password',
+  'Nowe hasło musi różnić się od obecnego.': 'api.same_password',
+  'To jest Twój obecny adres e-mail.': 'api.same_email',
 }
 
 /** Tłumaczy `detail` z API (string albo tablica 422) na język bieżącego słownika. */

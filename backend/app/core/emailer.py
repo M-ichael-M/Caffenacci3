@@ -134,6 +134,11 @@ _TXT = {
                        "a potem ustaw nowe hasło.",
         "reset_pre": "Twój kod do resetu hasła: {code}",
         "reset_ttl": "Kod jest ważny {ttl} minut. Jeśli to nie Ty, zignoruj tę wiadomość — Twoje hasło pozostanie bez zmian.",
+        "change_subject": "Potwierdź nowy adres e-mail: {code}",
+        "change_title": "Potwierdź nowy adres e-mail",
+        "change_intro": "Poprosiłeś/aś o zmianę adresu e-mail w koncie Caffenacci. Wpisz poniższy kod w aplikacji, aby potwierdzić ten adres.",
+        "change_pre": "Twój kod: {code}",
+        "change_ttl": "Kod jest ważny {ttl} minut. Jeśli to nie Ty, zignoruj tę wiadomość — adres w koncie pozostanie bez zmian.",
     },
     "en": {
         "ttl": "The code is valid for {ttl} minutes. If this wasn't you, please ignore this message.",
@@ -150,6 +155,11 @@ _TXT = {
         "reset_pre": "Your password reset code: {code}",
         "reset_ttl": "The code is valid for {ttl} minutes. If this wasn't you, please ignore this message "
                      "— your password will stay unchanged.",
+        "change_subject": "Confirm your new e-mail address: {code}",
+        "change_title": "Confirm your new e-mail address",
+        "change_intro": "You asked to change the e-mail address of your Caffenacci account. Enter the code below in the app to confirm this address.",
+        "change_pre": "Your code: {code}",
+        "change_ttl": "The code is valid for {ttl} minutes. If this wasn't you, please ignore this message — the address on the account will stay unchanged.",
     },
 }
 
@@ -182,5 +192,18 @@ def send_password_reset_email(to_email: str, code: str, ttl_minutes: int, lang: 
         lang=lang, tone="info", preheader=x["reset_pre"].format(code=code),
         code=code, code_label=x["code_label"],
         note=f'{x["reset_ttl"].format(ttl=ttl_minutes)}\n{x["security"]}', title=subject,
+    )
+    _send_safely(to_email, subject, text, html)
+
+
+def send_email_change_code_email(to_email: str, code: str, ttl_minutes: int, lang: str = "pl") -> None:
+    x = _t(lang)
+    lang = lang if lang in _TXT else "en"
+    subject = x["change_subject"].format(code=code)
+    text, html = render_email(
+        heading=x["change_title"], paragraphs=[x["change_intro"]],
+        lang=lang, tone="info", preheader=x["change_pre"].format(code=code),
+        code=code, code_label=x["code_label"],
+        note=f'{x["change_ttl"].format(ttl=ttl_minutes)}\n{x["security"]}', title=subject,
     )
     _send_safely(to_email, subject, text, html)
