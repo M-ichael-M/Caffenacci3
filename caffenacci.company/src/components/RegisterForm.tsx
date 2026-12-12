@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
-import { Check, X } from 'lucide-react'
+import { Check, Eye, EyeOff, X } from 'lucide-react'
 import { API_URL } from '../config'
 import { useI18n } from '../i18n'
 import { browserTimeZone, detectCountryCode } from '../utils/regionDefaults'
@@ -30,7 +30,7 @@ interface FormData {
   marketing: boolean
 }
 
-type FieldErrors = Partial<Record<keyof FormData, string>>
+type FieldErrors = Partial<Record<keyof FormData | 'confirmPassword', string>>
 
 interface Props {
   onSuccess: () => void
@@ -61,6 +61,9 @@ export default function RegisterForm({ onSuccess, onSwitchToLogin }: Props) {
     return { ...INITIAL, country, phone_country: country || detectRegion() }
   })
   const [phoneCountryTouched, setPhoneCountryTouched] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
+  const [confirmPassword, setConfirmPassword] = useState('')
   const [emailStatus, setEmailStatus] = useState<'idle' | 'checking' | 'available' | 'taken' | 'error'>('idle')
   const pwChecks = checkPassword(form.password)
   const timeZone = browserTimeZone()
@@ -93,7 +96,7 @@ export default function RegisterForm({ onSuccess, onSwitchToLogin }: Props) {
 
   function set<K extends keyof FormData>(key: K, value: FormData[K]) {
     setForm(prev => ({ ...prev, [key]: value }))
-    setFieldErrors(prev => ({ ...prev, [key]: undefined }))
+    setFieldErrors(prev => ({ ...prev, [key]: undefined, ...(key === 'password' ? { confirmPassword: undefined } : {}) }))
   }
 
   // Błędy trzymamy jako klucze tłumaczeń, a tłumaczymy dopiero przy renderze —
@@ -109,6 +112,7 @@ export default function RegisterForm({ onSuccess, onSwitchToLogin }: Props) {
     else if (!buildPhone(form.phone_country, form.phone)) e.phone = 'register.err.phoneInvalid'
     if (isPasswordTooLong(form.password)) e.password = 'register.err.passwordLong'
     else if (!isPasswordValid(form.password)) e.password = 'register.err.passwordWeak'
+    if (form.password !== confirmPassword) e.confirmPassword = 'register.err.passwordMismatch'
     if (!isValidStreet(n(form.street))) e.street = 'register.err.streetInvalid'
     if (!isValidBuildingNumber(n(form.building_number))) e.building_number = 'register.err.numberInvalid'
     const postalCode = n(form.postal_code)
@@ -164,7 +168,8 @@ export default function RegisterForm({ onSuccess, onSwitchToLogin }: Props) {
   }
 
   const fe = fieldErrors
-  const err = (k: keyof FormData) => fe[k] && <span className="field__error">{t(fe[k]!)}</span>
+  const err = (k: keyof FormData | 'confirmPassword') => fe[k] && <span className="field__error">{t(fe[k]!)}</span>
+  const requiredLabel = (label: string) => <>{label} <span className="required-mark" aria-hidden="true">*</span></>
 
   if (pending) {
     return (
@@ -191,7 +196,7 @@ export default function RegisterForm({ onSuccess, onSwitchToLogin }: Props) {
           <span className="form-section__label">{t('register.section.owner')}</span>
 
           <div className="field">
-            <label className="field__label" htmlFor="reg-owner_name">{t('register.ownerName')}</label>
+            <label className="field__label" htmlFor="reg-owner_name">{requiredLabel(t('register.ownerName'))}</label>
             <input
               id="reg-owner_name"
               type="text"
@@ -206,7 +211,7 @@ export default function RegisterForm({ onSuccess, onSwitchToLogin }: Props) {
           </div>
 
           <div className="field">
-            <label className="field__label" htmlFor="reg-email">{t('register.email')}</label>
+            <label className="field__label" htmlFor="reg-email">{requiredLabel(t('register.email'))}</label>
             <input
               id="reg-email"
               type="email"
@@ -226,7 +231,7 @@ export default function RegisterForm({ onSuccess, onSwitchToLogin }: Props) {
 
           <PhoneField
             id="reg-phone"
-            label={t('register.phone')}
+            label={t('register.phone') + ' *'}
             country={form.phone_country}
             national={form.phone}
             locale={locale}
@@ -241,16 +246,11 @@ export default function RegisterForm({ onSuccess, onSwitchToLogin }: Props) {
           />
 
           <div className="field">
-            <label className="field__label" htmlFor="reg-password">{t('register.password')}</label>
-            <input
-              id="reg-password"
-              type="password"
-              className={`field__input${fe.password ? ' field__input--error' : ''}`}
-              value={form.password}
-              onChange={e => set('password', e.target.value)}
-              placeholder={t('register.passwordPlaceholder')}
-              autoComplete="new-password"
-            />
+            <label className="field__label" htmlFor="reg-password">{requiredLabel(t('register.password'))}</label>
+            <div className="password-input-wrap">
+              <input id="reg-password" type={showPassword ? 'text' : 'password'} className={`field__input${fe.password ? ' field__input--error' : ''}`} value={form.password} onChange={e => set('password', e.target.value)} placeholder={t('register.passwordPlaceholder')} autoComplete="new-password" />
+              <button type="button" className="password-toggle" onClick={() => setShowPassword(v => !v)} aria-label={showPassword ? t('password.hide') : t('password.show')} aria-pressed={showPassword}>{showPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button>
+            </div>
             {err('password')}
             <ul className="pw-rules" aria-live="polite">
               {PASSWORD_RULES.map(r => (
@@ -260,6 +260,15 @@ export default function RegisterForm({ onSuccess, onSwitchToLogin }: Props) {
               ))}
             </ul>
           </div>
+
+          <div className="field">
+            <label className="field__label" htmlFor="reg-confirm-password">{requiredLabel(t('register.confirmPassword'))}</label>
+            <div className="password-input-wrap">
+              <input id="reg-confirm-password" type={showConfirmPassword ? 'text' : 'password'} className={`field__input${fe.confirmPassword ? ' field__input--error' : ''}`} value={confirmPassword} onChange={e => { setConfirmPassword(e.target.value); setFieldErrors(prev => ({ ...prev, confirmPassword: undefined })) }} placeholder={t('register.passwordPlaceholder')} autoComplete="new-password" />
+              <button type="button" className="password-toggle" onClick={() => setShowConfirmPassword(v => !v)} aria-label={showConfirmPassword ? t('password.hide') : t('password.show')} aria-pressed={showConfirmPassword}>{showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button>
+            </div>
+            {err('confirmPassword')}
+          </div>
         </div>
 
         {/* ── Kawiarnia ── */}
@@ -267,7 +276,7 @@ export default function RegisterForm({ onSuccess, onSwitchToLogin }: Props) {
           <span className="form-section__label">{t('register.section.cafe')}</span>
 
           <div className="field">
-            <label className="field__label" htmlFor="reg-cafe_name">{t('register.cafeName')}</label>
+            <label className="field__label" htmlFor="reg-cafe_name">{requiredLabel(t('register.cafeName'))}</label>
             <input
               id="reg-cafe_name"
               type="text"
@@ -287,7 +296,7 @@ export default function RegisterForm({ onSuccess, onSwitchToLogin }: Props) {
 
           <div className="field-row">
             <div className="field field--grow">
-              <label className="field__label" htmlFor="reg-street">{t('register.street')}</label>
+              <label className="field__label" htmlFor="reg-street">{requiredLabel(t('register.street'))}</label>
               <input
                 id="reg-street"
                 type="text"
@@ -302,7 +311,7 @@ export default function RegisterForm({ onSuccess, onSwitchToLogin }: Props) {
             </div>
 
             <div className="field field--small">
-              <label className="field__label" htmlFor="reg-building_number">{t('register.number')}</label>
+              <label className="field__label" htmlFor="reg-building_number">{requiredLabel(t('register.number'))}</label>
               <input
                 id="reg-building_number"
                 type="text"
@@ -333,7 +342,7 @@ export default function RegisterForm({ onSuccess, onSwitchToLogin }: Props) {
             </div>
 
             <div className="field field--grow">
-              <label className="field__label" htmlFor="reg-city">{t('register.city')}</label>
+              <label className="field__label" htmlFor="reg-city">{requiredLabel(t('register.city'))}</label>
               <input
                 id="reg-city"
                 type="text"
@@ -349,7 +358,7 @@ export default function RegisterForm({ onSuccess, onSwitchToLogin }: Props) {
           </div>
 
           <div className="field">
-            <label className="field__label" htmlFor="reg-country">{t('register.country')}</label>
+            <label className="field__label" htmlFor="reg-country">{requiredLabel(t('register.country'))}</label>
             <select
               id="reg-country"
               className={`field__input${fe.country ? ' field__input--error' : ''}`}

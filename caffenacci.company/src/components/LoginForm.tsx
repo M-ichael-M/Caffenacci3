@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Eye, EyeOff } from 'lucide-react'
 import { API_URL } from '../config'
 import { useI18n } from '../i18n'
 
@@ -30,6 +31,7 @@ export default function LoginForm({
   const { t, tApi } = useI18n()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -95,16 +97,16 @@ export default function LoginForm({
 
         <div className="field">
           <label className="field__label" htmlFor="login-password">{t('login.password')}</label>
-          <input
+          <div className="password-input-wrap"><input
             id="login-password"
-            type="password"
+            type={showPassword ? 'text' : 'password'}
             className="field__input"
             value={password}
             onChange={e => setPassword(e.target.value)}
             placeholder="••••••••"
             autoComplete="current-password"
             required
-          />
+          /><button type="button" className="password-toggle" onClick={() => setShowPassword(v => !v)} aria-label={showPassword ? t('password.hide') : t('password.show')} aria-pressed={showPassword}>{showPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button></div>
         </div>
 
         <div style={{ textAlign: 'right', marginTop: '-0.5rem' }}>
