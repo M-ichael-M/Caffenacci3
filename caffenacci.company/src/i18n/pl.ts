@@ -944,4 +944,12 @@ export const pl = {
   'gv.check.sameAs.on': 'Profil dodany w Caffenacci',
   'gv.check.sameAs.off': 'Dodaj ten profil w Profil → Social media',
   'gv.note': 'Linki do social mediów mają znacznik, dzięki któremu wejścia zobaczysz w Statystykach jako „Social media”. Link do Google Business Profile jest czysty, bez parametrów. Nikt nie gwarantuje pozycji w Google, ale spójne, wzajemne linki to jeden z najmocniejszych sygnałów, że strona jest oficjalna.',
+
+  // 404
+  'notFound.metaTitle': '404 – Nie znaleziono strony | Caffenacci',
+  'notFound.eyebrow': 'Błąd 404',
+  'notFound.title': 'Nie znaleziono strony',
+  'notFound.description': 'Wygląda na to, że ta strona nie istnieje lub została przeniesiona. Wróć na stronę główną albo zaloguj się do panelu swojej kawiarni.',
+  'notFound.home': 'Wróć na stronę główną',
+  'notFound.login': 'Zaloguj się',
 }

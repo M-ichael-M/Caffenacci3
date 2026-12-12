@@ -6,7 +6,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const dist = path.join(root, 'dist')
 const ssr = path.join(root, 'dist-ssr')
 
-const { render } = await import(pathToFileURL(path.join(ssr, 'entry-prerender.js')).href)
+const { render, renderNotFound } = await import(pathToFileURL(path.join(ssr, 'entry-prerender.js')).href)
 const template = await readFile(path.join(dist, 'index.html'), 'utf8')
 
 const HEAD_RE = /<!--SEO_HEAD_START-->[\s\S]*?<!--SEO_HEAD_END-->/
@@ -33,5 +33,9 @@ for (const route of ['logowanie', 'rejestracja']) {
   await mkdir(routeDir, { recursive: true })
   await writeFile(path.join(routeDir, 'index.html'), authTemplate)
 }
+const notFoundHtml = template
+  .replace(HEAD_RE, `<title>404 – Nie znaleziono strony | Caffenacci</title>\n    <meta name="robots" content="noindex, nofollow" />`)
+  .replace(ROOT, () => `<div id="root">${renderNotFound('pl')}</div>`)
+await writeFile(path.join(dist, '404.html'), notFoundHtml)
 await rm(ssr, { recursive: true, force: true })
-console.log('Prerender OK: landing PL/EN and auth URLs (noindex)')
+console.log('Prerender OK: landing PL/EN, auth URLs (noindex), and 404.html')

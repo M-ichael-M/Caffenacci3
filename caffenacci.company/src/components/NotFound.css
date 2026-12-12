@@ -1,0 +1,219 @@
+.nf-page {
+  position: relative;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(120% 100% at 15% 0%, rgba(169, 114, 47, 0.24), transparent 55%),
+    radial-gradient(80% 70% at 85% 95%, rgba(217, 160, 94, 0.10), transparent 55%),
+    var(--sidebar-bg);
+  color: var(--parchment);
+  overflow: hidden;
+}
+
+.nf-rings {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.nf-rings::before,
+.nf-rings::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.nf-rings::before {
+  width: min(680px, 120vw);
+  height: min(680px, 120vw);
+  border: 1px solid rgba(217, 160, 94, 0.12);
+}
+
+.nf-rings::after {
+  width: min(440px, 85vw);
+  height: min(440px, 85vw);
+  border: 1px solid rgba(217, 160, 94, 0.08);
+}
+
+.nf-header {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 1.25rem 1.25rem 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.nf-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  text-decoration: none;
+  color: var(--parchment);
+  font-family: 'Playfair Display', serif;
+  font-style: italic;
+  font-weight: 600;
+  font-size: 1.35rem;
+}
+
+.nf-brand img {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  box-shadow: var(--shadow-pop);
+}
+
+.nf-main {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2.5rem 1.25rem 3.5rem;
+}
+
+.nf-card {
+  width: 100%;
+  max-width: 540px;
+  text-align: center;
+  padding: 2.75rem 2.25rem;
+  background: rgba(28, 19, 12, 0.72);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(240, 228, 204, 0.14);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-pop);
+}
+
+.nf-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: rgba(169, 114, 47, 0.16);
+  border: 1px solid rgba(217, 160, 94, 0.35);
+  color: var(--gold-soft);
+  margin-bottom: 1.25rem;
+}
+
+.nf-eyebrow {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--gold-soft);
+  margin-bottom: 0.75rem;
+}
+
+.nf-code {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(3.5rem, 10vw, 5.25rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--parchment);
+  margin-bottom: 0.75rem;
+}
+
+.nf-title {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(1.5rem, 3.5vw, 2rem);
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--parchment);
+  margin-bottom: 1rem;
+}
+
+.nf-rule {
+  width: 2.5rem;
+  height: 1px;
+  background: var(--gold-soft);
+  margin: 0 auto 1.25rem;
+  opacity: 0.7;
+}
+
+.nf-desc {
+  font-size: 0.975rem;
+  line-height: 1.65;
+  color: rgba(240, 228, 204, 0.72);
+  max-width: 42ch;
+  margin: 0 auto 2rem;
+}
+
+.nf-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.nf-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.85rem 1.5rem;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  font-size: 0.9375rem;
+  text-decoration: none;
+  border: 1.5px solid transparent;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, transform 0.1s;
+}
+
+.nf-btn:active {
+  transform: translateY(1px);
+}
+
+.nf-btn--primary {
+  background: var(--gold);
+  color: #fff;
+}
+
+.nf-btn--primary:hover {
+  background: var(--gold-hover);
+}
+
+.nf-btn--ghost {
+  border-color: rgba(240, 228, 204, 0.3);
+  color: var(--parchment);
+  background: transparent;
+}
+
+.nf-btn--ghost:hover {
+  border-color: var(--parchment);
+}
+
+.nf-footer {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  padding: 1.25rem;
+  font-size: 0.75rem;
+  color: rgba(240, 228, 204, 0.35);
+}
+
+@media (max-width: 480px) {
+  .nf-card {
+    padding: 2rem 1.25rem;
+  }
+
+  .nf-actions {
+    flex-direction: column;
+  }
+
+  .nf-btn {
+    width: 100%;
+  }
+}

@@ -99,5 +99,11 @@
   "map.empty": "Brak kawiarni z udostępnioną lokalizacją.",
   "map.c_zoom_in": "Przybliż", "map.c_zoom_out": "Oddal", "map.c_reset": "Ustaw północ u góry",
   "map.c_locate": "Pokaż moją lokalizację", "map.c_unavailable": "Lokalizacja niedostępna",
-  "home.cities": "Kawiarnie według miast"
+  "home.cities": "Kawiarnie według miast",
+
+  "not_found.meta_title": "404 – Nie znaleziono strony | Caffenacci",
+  "not_found.eyebrow": "Błąd 404",
+  "not_found.title": "Nie znaleziono strony",
+  "not_found.description": "Wygląda na to, że ta strona nie istnieje lub została przeniesiona. Wróć na stronę główną, aby znaleźć swoją ulubioną kawiarnię.",
+  "not_found.home": "Wróć na stronę główną"
 }

@@ -1,6 +1,7 @@
 import { useState, useEffect, lazy, Suspense } from 'react'
 import ForgotPasswordForm from './components/ForgotPasswordForm'
 import LanguageSwitcher from './components/LanguageSwitcher'
+import NotFound from './components/NotFound'
 import Landing from './landing/Landing'
 import logoTransparent from './assets/logo/logo_transparent.png'
 import './index.css'
@@ -28,7 +29,7 @@ function ViewFallback({ fullScreen }: { fullScreen?: boolean }) {
   )
 }
 
-type View = 'landing' | 'login' | 'register' | 'reset' | 'dashboard'
+type View = 'landing' | 'login' | 'register' | 'reset' | 'dashboard' | 'notFound'
 
 export type { AuthState } from './authStorage'
 
@@ -37,11 +38,14 @@ function viewFromLocation(): View {
   const path = window.location.pathname.replace(/\/+$/, '')
   if (path === '/logowanie') return window.location.hash === '#reset-hasla' ? 'reset' : 'login'
   if (path === '/rejestracja') return 'register'
-  const h = window.location.hash
-  return h === '#rejestracja' ? 'register'
-    : h === '#logowanie' ? 'login'
-    : h === '#reset-hasla' ? 'reset'
-    : 'landing'
+  if (path === '' || path === '/en') {
+    const h = window.location.hash
+    return h === '#rejestracja' ? 'register'
+      : h === '#logowanie' ? 'login'
+      : h === '#reset-hasla' ? 'reset'
+      : 'landing'
+  }
+  return 'notFound'
 }
 const landingLang = () => (window.location.pathname.replace(/\/+$/, '') === '/en' ? 'en' : 'pl')
 const authPath = (v: 'login' | 'register' | 'reset') =>
@@ -50,7 +54,11 @@ const authPath = (v: 'login' | 'register' | 'reset') =>
 export default function App() {
   const { t } = useI18n()
   const [auth, setAuth] = useState<AuthState | null>(loadAuth)
-  const [view, setView] = useState<View>(() => (loadAuth() ? 'dashboard' : viewFromLocation()))
+  const [view, setView] = useState<View>(() => {
+    const v = viewFromLocation()
+    if (v === 'notFound') return 'notFound'
+    return loadAuth() ? 'dashboard' : v
+  })
   const [profile, setProfile] = useState<Record<string, unknown> | null>(null)
   const [loadingProfile, setLoadingProfile] = useState(false)
   const [registerSuccess, setRegisterSuccess] = useState(false)
@@ -60,7 +68,7 @@ export default function App() {
   function goTo(v: 'landing' | 'login' | 'register' | 'reset') {
     const url = v === 'landing' ? (landingLang() === 'en' ? '/en' : '/') : authPath(v)
     history.pushState(null, '', url)
-    setView(v)
+    setView(v === 'landing' && auth ? 'dashboard' : v)
   }
 
   useEffect(() => {
@@ -75,8 +83,11 @@ export default function App() {
         document.head.appendChild(canonical)
       }
       canonical.href = `${window.location.origin}${window.location.pathname}`
+    } else if (view === 'notFound') {
+      if (robots) robots.content = 'noindex, nofollow'
+      document.title = t('notFound.metaTitle')
     }
-  }, [view])
+  }, [view, t])
 
   useEffect(() => {
     const onExpired = () => {
@@ -91,7 +102,11 @@ export default function App() {
 
   // Stare linki z hashami oraz przyciski wstecz/dalej.
   useEffect(() => {
-    const onLocation = () => { if (!loadAuth()) setView(viewFromLocation()) }
+    const onLocation = () => {
+      const v = viewFromLocation()
+      if (v === 'notFound') setView('notFound')
+      else if (!loadAuth()) setView(v)
+    }
     window.addEventListener('hashchange', onLocation)
     window.addEventListener('popstate', onLocation)
     return () => {
@@ -173,6 +188,16 @@ export default function App() {
           />
         </Suspense>
       </CafeSettingsProvider>
+    )
+  }
+
+  // ── 404 ────────────────────────────────────────
+  if (view === 'notFound') {
+    return (
+      <NotFound
+        onGoHome={() => goTo('landing')}
+        onGoLogin={() => goTo('login')}
+      />
     )
   }
 

@@ -99,5 +99,11 @@
   "map.empty": "No cafés with a shared location.",
   "map.c_zoom_in": "Zoom in", "map.c_zoom_out": "Zoom out", "map.c_reset": "Reset bearing to north",
   "map.c_locate": "Show my location", "map.c_unavailable": "Location unavailable",
-  "home.cities": "Cafés by city"
+  "home.cities": "Cafés by city",
+
+  "not_found.meta_title": "404 – Page not found | Caffenacci",
+  "not_found.eyebrow": "Error 404",
+  "not_found.title": "Page not found",
+  "not_found.description": "It looks like this page doesn't exist or has been moved. Return to the home page to find your favourite café.",
+  "not_found.home": "Back to home"
 }

@@ -902,6 +902,14 @@ export const en: Record<Exclude<keyof typeof pl, PolishOnlyPlural>, string> = {
   'gv.check.sameAs.on': 'Profile added in Caffenacci',
   'gv.check.sameAs.off': 'Add this profile under Profile → Social media',
   'gv.note': 'Social media links carry a tag so those visits appear in Analytics as “Social media”. The Google Business Profile link is clean, with no parameters. Nobody can guarantee Google rankings, but consistent two-way links are one of the strongest signals that a site is official.',
+
+  // 404
+  'notFound.metaTitle': '404 – Page not found | Caffenacci',
+  'notFound.eyebrow': 'Error 404',
+  'notFound.title': 'Page not found',
+  'notFound.description': 'It looks like this page does not exist or has been moved. Return to the home page or log in to your café panel.',
+  'notFound.home': 'Back to home',
+  'notFound.login': 'Log in',
 }
 
 // Backend zwraca komunikaty błędów po polsku — tu mapujemy je na angielski.

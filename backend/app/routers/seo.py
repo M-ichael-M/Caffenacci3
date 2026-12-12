@@ -9,6 +9,7 @@ import time
 from datetime import date as date_cls, timedelta
 from pathlib import Path
 from urllib.parse import quote
+from html import escape
 from xml.sax.saxutils import escape as xml_escape
 
 from fastapi import APIRouter, Depends, Request
@@ -643,12 +644,22 @@ def _not_found_response(status_code: int = 404) -> Response:
     if loaded is None:
         return _no_template()
     index_html, _ = loaded
+    is_gone = status_code == 410
+    title = "Strona wycofana" if is_gone else "Nie znaleziono strony"
+    desc = "Ta strona nie jest już dostępna." if is_gone else "Wygląda na to, że ta strona nie istnieje lub została przeniesiona."
     head = _head(
-        title=("Strona wycofana" if status_code == 410 else "Nie znaleziono strony") + " | Caffenacci",
-        description="Ta strona nie jest dostępna.", robots="noindex",
+        title=f"{title} | Caffenacci",
+        description=desc, robots="noindex, nofollow",
+    )
+    body = (
+        '<main class="seo-content">'
+        f"<h1>{escape(title)}</h1>"
+        f"<p>{escape(desc)}</p>"
+        '<p><a href="/">Wróć na stronę główną Caffenacci</a></p>'
+        "</main>"
     )
     return Response(
-        content=_inject(index_html, head, ""),
+        content=_inject(index_html, head, body),
         status_code=status_code,
         media_type="text/html; charset=utf-8",
         headers={"Cache-Control": "public, max-age=30"},
@@ -744,6 +755,20 @@ def legacy_cafe_redirect(slug: str, db: Session = Depends(get_db)):
     if cafe is None:
         return _not_found_response()
     return _redirect(_cafe_path(cafe.slug))
+
+
+@router.get("/preview/{cafe_id}", include_in_schema=False)
+def cafe_preview(cafe_id: str):
+    loaded = _load_index()
+    if loaded is None:
+        return _no_template()
+    index_html, _ = loaded
+    head = _head(title="Podgląd strony | Caffenacci", description="Podgląd strony kawiarni.", robots="noindex, nofollow")
+    return Response(
+        content=_inject(index_html, head, ""),
+        media_type="text/html; charset=utf-8",
+        headers={"Cache-Control": "private, no-store"},
+    )
 
 
 # ══════════════════════════════════════════════════════════════════════════════

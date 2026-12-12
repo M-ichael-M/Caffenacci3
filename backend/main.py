@@ -2,10 +2,11 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pathlib import Path
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from contextlib import asynccontextmanager
 from apscheduler.schedulers.background import BackgroundScheduler
 import hashlib
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.responses import Response
 from datetime import datetime, timezone
 
@@ -147,6 +148,17 @@ if settings.CUSTOMER_DIST_DIR:
     _assets_dir = Path(settings.CUSTOMER_DIST_DIR) / "assets"
     if _assets_dir.is_dir():
         app.mount("/assets", StaticFiles(directory=_assets_dir), name="customer-assets")
+
+
+@app.exception_handler(StarletteHTTPException)
+async def http_exception_handler(request: Request, exc: StarletteHTTPException):
+    if (
+        exc.status_code == 404
+        and settings.CUSTOMER_DIST_DIR
+        and "text/html" in request.headers.get("accept", "").lower()
+    ):
+        return seo_router._not_found_response(404)
+    return JSONResponse({"detail": exc.detail}, status_code=exc.status_code, headers=exc.headers)
 
 @app.get("/health", tags=["health"])
 def health(db: Session = Depends(get_db)):

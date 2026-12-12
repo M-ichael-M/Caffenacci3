@@ -4,6 +4,7 @@ import CityLinks from './components/CityLinks'
 import ListingLinks from './components/ListingLinks'
 import SeoHandoff from './components/SeoHandoff'
 import TopBar from './components/TopBar'
+import NotFound from './components/NotFound'
 import { loadClientAuth, saveClientAuth, clearClientAuth } from './authStorage'
 import type { ClientAuthState } from './authStorage'
 import { SESSION_EXPIRED_EVENT } from './sessionGuard'
@@ -38,8 +39,19 @@ function getPreviewParamsFromPath(): { cafeId: string; token: string } | null {
   return { cafeId, token }
 }
 
+function isKnownCustomerPath(pathname: string): boolean {
+  const path = pathname.replace(/\/+$/, '') || '/'
+  if (path === '/' || path === '/en') return true
+  if (/^\/kawiarnia\/[^/]+(?:\/[^/]+)?$/.test(path)) return true
+  if (/^\/(?:cafe|preview)\/[^/]+$/.test(path)) return true
+  if (/^\/kawiarnie(?:\/[^/]+(?:\/[^/]+)?)?$/.test(path)) return true
+  if (/^\/en\/cafes(?:\/[^/]+(?:\/[^/]+)?)?$/.test(path)) return true
+  return false
+}
+
 export default function App() {
   const { t } = useI18n()
+  const knownPath = isKnownCustomerPath(window.location.pathname)
   const cafeIdFromUrl = getCafeIdFromPath()
   const previewParams = getPreviewParamsFromPath()
   const listing = window.__LISTING__
@@ -73,7 +85,7 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    if (cafeIdFromUrl || previewParams) {
+    if (!knownPath || cafeIdFromUrl || previewParams) {
       setCheckingSession(false)
       return
     }
@@ -113,6 +125,9 @@ export default function App() {
     setView('home')
   }
 
+  if (!knownPath) {
+    return <NotFound />
+  }
   if (previewParams) {
     return <Suspense fallback={<Spinner />}><CafePage identifier={previewParams.cafeId} mode="preview" previewToken={previewParams.token} /></Suspense>
   }
