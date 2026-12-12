@@ -522,9 +522,9 @@ export default function LoyaltyTab({ token }: Props) {
                           {lookup.rewards.map(r => (
                             <div key={r.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem' }}>
                               <span style={{ fontSize: '0.875rem', color: 'var(--text-dark)' }}>
-                                {/* Nazwa nagrody wpisana przez właściciela */}
+                                {/* Nazwa nagrody wpisana przez właściciela – nie tłumaczyć */}
                                 <span translate="no">{r.name}</span>{' '}
-                                {t('loyalty.till.rewardLine', { name: '', cost: r.cost_points }).replace(/^\s*—\s*/, '— ')}
+                                {t('loyalty.till.rewardCost', { cost: r.cost_points })}
                               </span>
                               <button type="button" className="btn btn--outline-dark btn--sm" style={{ width: 'auto' }}
                                 onClick={() => handleRedeem(r.id)}

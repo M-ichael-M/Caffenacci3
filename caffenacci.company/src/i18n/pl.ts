@@ -423,7 +423,7 @@ export const pl = {
   'loyalty.till.earn': '+ Dolicz punkty',
   'loyalty.till.redeemTitle': 'Wymiana na nagrodę',
   'loyalty.till.noRewards': 'Nie skonfigurowano żadnych nagród.',
-  'loyalty.till.rewardLine': '{name} — {cost} pkt.',
+  'loyalty.till.rewardCost': '— {cost} pkt.',
   'loyalty.till.redeem': 'Wymień',
   'loyalty.till.addStamp': '+ Podbij pieczątkę',
   'loyalty.till.resetStamps': '✓ Zeruj (nagroda odebrana)',

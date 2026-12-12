@@ -399,7 +399,7 @@ export const en: Record<Exclude<keyof typeof pl, PolishOnlyPlural>, string> = {
   'loyalty.till.earn': '+ Add points',
   'loyalty.till.redeemTitle': 'Redeem for a reward',
   'loyalty.till.noRewards': 'No rewards configured.',
-  'loyalty.till.rewardLine': '{name} — {cost} pts',
+  'loyalty.till.rewardCost': '— {cost} pts',
   'loyalty.till.redeem': 'Redeem',
   'loyalty.till.addStamp': '+ Add a stamp',
   'loyalty.till.resetStamps': '✓ Reset (reward collected)',
