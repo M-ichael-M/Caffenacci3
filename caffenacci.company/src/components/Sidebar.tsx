@@ -1,6 +1,6 @@
 import {
   Home, BarChart3, ClipboardList, ShoppingCart, CalendarDays, Gift, Star,
-  Newspaper, Settings, Globe, CreditCard, X, LogOut, Bell, BellOff,
+  Newspaper, Settings, Globe, CreditCard, X, LogOut, Bell, BellOff, UserCog,
 } from 'lucide-react'
 import { useState } from 'react'
 import logoTransparent from '../assets/logo/logo_transparent.png'
@@ -11,7 +11,7 @@ import { useDialog } from '../hooks/useDialogs'
 
 export type TabId =
   | 'overview' | 'analytics' | 'menu' | 'orders' | 'reservations'
-  | 'loyalty'  | 'reviews' | 'news' | 'profile' | 'website' | 'billing'
+  | 'loyalty'  | 'reviews' | 'news' | 'profile' | 'website' | 'billing' | 'account'
 
 type TabIcon = React.ComponentType<{ size?: number; strokeWidth?: number }>
 
@@ -27,6 +27,7 @@ const TABS: { id: TabId; icon: TabIcon }[] = [
   { id: 'profile',      icon: Settings },
   { id: 'website',      icon: Globe },
   { id: 'billing',      icon: CreditCard },
+  { id: 'account',      icon: UserCog },
 ]
 
 function initials(name: string): string {

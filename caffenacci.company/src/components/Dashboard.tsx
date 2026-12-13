@@ -22,6 +22,7 @@ const LoyaltyTab      = lazy(() => import('./LoyaltyTab'))
 const BillingTab      = lazy(() => import('./BillingTab'))
 const NewsTab         = lazy(() => import('./NewsTab'))
 const AnalyticsTab    = lazy(() => import('./AnalyticsTab'))
+const AccountTab      = lazy(() => import('./AccountTab'))
 
 function TabFallback() {
   const { t } = useI18n()
@@ -541,6 +542,13 @@ export default function Dashboard({ auth, profile, loadingProfile, onLogout }: P
               {activeTab === 'billing' && (
                 <div className="dashboard-content">
                   <BillingTab token={auth.token} cafeId={cafeId} />
+                </div>
+              )}
+
+              {/* KONTO */}
+              {activeTab === 'account' && (
+                <div className="dashboard-content">
+                  <AccountTab token={auth.token} onDeleted={onLogout} />
                 </div>
               )}
             </Suspense>
