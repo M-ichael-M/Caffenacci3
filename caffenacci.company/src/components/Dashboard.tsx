@@ -1,14 +1,12 @@
 import { useState, useEffect, lazy, Suspense } from 'react'
 import Sidebar, { type TabId } from './Sidebar'
-import logoCircle from '../assets/logo/logo_circle.png'
-import {
-  ClipboardList, CalendarDays, Gift, Star, Settings, Globe, Coffee, User,
-  MapPin, Zap, Pencil, Mail, Phone, Flag, Leaf, Flame, Ban,
-} from 'lucide-react'
+import { ClipboardList, Coffee, Pencil, Leaf, Flame, Ban } from 'lucide-react'
 import { API_URL } from '../config'
 import { useI18n } from '../i18n'
 import { useCafeSettings, useMoney } from './CafeSettingsContext'
 import { NotificationsProvider } from './NotificationsProvider'
+import OverviewTab from './OverviewTab'
+import AccountDetails, { type MeProfile } from './AccountDetails'
 
 // Zakładki ładowane na żądanie — maplibre-gl (ProfileTab → LocationPicker)
 // nie trafia do głównego bundla.
@@ -60,24 +58,6 @@ interface ServerSection {
   items: ServerItem[]
 }
 
-interface MeProfile {
-  id?: string
-  owner_name?: string
-  cafe_name?: string
-  email?: string
-  phone?: string
-  country?: string
-  city?: string
-  street?: string
-  building_number?: string
-  postal_code?: string | null
-}
-
-interface ReviewSummary {
-  average_rating: number
-  count: number
-}
-
 interface Props {
   auth: AuthState
   profile: Record<string, unknown> | null
@@ -85,18 +65,8 @@ interface Props {
   onLogout: () => void
 }
 
-function Stars({ rating }: { rating: number }) {
-  return (
-    <div style={{ color: 'var(--gold)', fontSize: '1.125rem', letterSpacing: '1px' }}>
-      {[1, 2, 3, 4, 5].map(i => (
-        <span key={i} style={{ opacity: i <= Math.round(rating) ? 1 : 0.25 }}>★</span>
-      ))}
-    </div>
-  )
-}
-
 export default function Dashboard({ auth, profile, loadingProfile, onLogout }: Props) {
-  const { t, locale } = useI18n()
+  const { t } = useI18n()
   const money = useMoney()
   const { loaded, regionConfirmed, timeZone, currency } = useCafeSettings()
   const [regionHintHidden, setRegionHintHidden] = useState(false)
@@ -110,12 +80,8 @@ export default function Dashboard({ auth, profile, loadingProfile, onLogout }: P
   const [menuSections, setMenuSections]     = useState<ServerSection[]>([])
   const [loadingMenu, setLoadingMenu]       = useState(true)
 
-  const [reviewSummary, setReviewSummary]   = useState<ReviewSummary | null>(null)
-  const [loadingReviews, setLoadingReviews] = useState(true)
-
   useEffect(() => {
     fetchMenu()
-    fetchReviewSummary()
   }, [])
 
   async function fetchMenu() {
@@ -132,33 +98,12 @@ export default function Dashboard({ auth, profile, loadingProfile, onLogout }: P
     finally { setLoadingMenu(false) }
   }
 
-  async function fetchReviewSummary() {
-    setLoadingReviews(true)
-    try {
-      const res = await fetch(`${API_URL}/reviews/summary`, {
-        headers: { Authorization: `Bearer ${auth.token}` },
-      })
-      if (res.ok) {
-        setReviewSummary(await res.json())
-      }
-    } catch { /* ignore */ }
-    finally { setLoadingReviews(false) }
-  }
-
   function handleMenuEditorClose() {
     setShowMenuEditor(false)
     fetchMenu()
   }
 
   const hasMenu = menuSections.length > 0
-
-  function greeting(): string {
-    const h = new Date().getHours()
-    if (h < 5)  return t('dashboard.greeting.night')
-    if (h < 12) return t('dashboard.greeting.morning')
-    if (h < 18) return t('dashboard.greeting.afternoon')
-    return t('dashboard.greeting.evening')
-  }
 
   return (
     <NotificationsProvider token={auth.token} cafeId={cafeId} onOpenTab={setActiveTab}>
@@ -195,192 +140,14 @@ export default function Dashboard({ auth, profile, loadingProfile, onLogout }: P
 
               {/* PRZEGLĄD */}
               {activeTab === 'overview' && (
-                <div className="dashboard-content">
-                  <div className="welcome-banner">
-                    <div className="welcome-banner__text">
-                      <div className="welcome-banner__eyebrow">{t('dashboard.eyebrow')}</div>
-                      <h1 className="welcome-banner__title">
-                        {greeting()}, <span translate="no">{ownerName.split(' ')[0]}</span>
-                      </h1>
-                      <p className="welcome-banner__sub">
-                        {t('dashboard.welcomeSub', { cafe: cafeName })}
-                      </p>
-                    </div>
-                    <img src={logoCircle} alt={cafeName} className="welcome-banner__logo" />
-                  </div>
-
-                  {loadingProfile ? (
-                    <div className="loading-state">
-                      <div className="loading-spinner" />
-                      <p>{t('dashboard.loadingProfile')}</p>
-                    </div>
-                  ) : (
-                    <div className="dashboard-grid">
-                      {/* Kawiarnia */}
-                      <div className="info-card">
-                        <div className="info-card__header">
-                          <span className="info-card__icon"><Coffee size={20} /></span>
-                          <h2 className="info-card__title">{t('dashboard.card.cafe')}</h2>
-                        </div>
-                        <div className="info-card__body">
-                          <div className="info-row">
-                            <span className="info-row__label">{t('dashboard.label.name')}</span>
-                            <span className="info-row__value" translate="no">{cafeName}</span>
-                          </div>
-                          <div className="info-row">
-                            <span className="info-row__label">{t('dashboard.label.identifier')}</span>
-                            <span className="info-row__value info-row__value--mono" translate="no">{cafeId}</span>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Właściciel */}
-                      <div className="info-card">
-                        <div className="info-card__header">
-                          <span className="info-card__icon"><User size={20} /></span>
-                          <h2 className="info-card__title">{t('dashboard.card.owner')}</h2>
-                        </div>
-                        <div className="info-card__body">
-                          <div className="info-row">
-                            <span className="info-row__label">{t('dashboard.label.fullName')}</span>
-                            <span className="info-row__value" translate="no">{ownerName}</span>
-                          </div>
-                          {p?.email && (
-                            <div className="info-row">
-                              <span className="info-row__label">
-                                <Mail size={12} style={{ display: 'inline', marginRight: 4, verticalAlign: -1 }} />
-                                {t('dashboard.label.email')}
-                              </span>
-                              <span className="info-row__value" translate="no">{p.email}</span>
-                            </div>
-                          )}
-                          {p?.phone && (
-                            <div className="info-row">
-                              <span className="info-row__label">
-                                <Phone size={12} style={{ display: 'inline', marginRight: 4, verticalAlign: -1 }} />
-                                {t('dashboard.label.phone')}
-                              </span>
-                              <span className="info-row__value" translate="no">{p.phone}</span>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Adres */}
-                      {p && p.street && (
-                        <div className="info-card">
-                          <div className="info-card__header">
-                            <span className="info-card__icon"><MapPin size={20} /></span>
-                            <h2 className="info-card__title">{t('dashboard.card.address')}</h2>
-                          </div>
-                          <div className="info-card__body">
-                            <div className="info-row">
-                              <span className="info-row__label">{t('dashboard.label.street')}</span>
-                              <span className="info-row__value" translate="no">{p.street} {p.building_number}</span>
-                            </div>
-                            <div className="info-row">
-                              <span className="info-row__label">{t('dashboard.label.locality')}</span>
-                              <span className="info-row__value" translate="no">{[p.postal_code, p.city].filter(Boolean).join(' ')}</span>
-                            </div>
-                            <div className="info-row">
-                              <span className="info-row__label">
-                                <Flag size={12} style={{ display: 'inline', marginRight: 4, verticalAlign: -1 }} />
-                                {t('dashboard.label.country')}
-                              </span>
-                              <span className="info-row__value" translate="no">{p.country}</span>
-                            </div>
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Opinie */}
-                      <div className="info-card">
-                        <div className="info-card__header">
-                          <span className="info-card__icon"><Star size={20} /></span>
-                          <h2 className="info-card__title">{t('dashboard.card.reviews')}</h2>
-                        </div>
-                        <div className="info-card__body">
-                          {loadingReviews ? (
-                            <div className="loading-state" style={{ padding: '0.5rem' }}>
-                              <div className="loading-spinner" />
-                            </div>
-                          ) : reviewSummary && reviewSummary.count > 0 ? (
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.875rem' }}>
-                              <div style={{ fontFamily: "'Playfair Display', serif", fontSize: '2rem', fontWeight: 600, color: 'var(--text-dark)' }}>
-                                {reviewSummary.average_rating.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
-                              </div>
-                              <div>
-                                <Stars rating={reviewSummary.average_rating} />
-                                <div style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
-                                  {t('dashboard.reviews.count', { count: reviewSummary.count })}
-                                </div>
-                              </div>
-                            </div>
-                          ) : (
-                            <p style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>{t('dashboard.reviews.none')}</p>
-                          )}
-                          <button
-                            className="btn btn--outline-dark"
-                            style={{ width: '100%', padding: '0.625rem', marginTop: '0.5rem' }}
-                            onClick={() => setActiveTab('reviews')}
-                          >
-                            {t('dashboard.reviews.seeAll')}
-                          </button>
-                        </div>
-                      </div>
-
-                      {/* Szybkie akcje */}
-                      <div className="info-card">
-                        <div className="info-card__header">
-                          <span className="info-card__icon"><Zap size={20} /></span>
-                          <h2 className="info-card__title">{t('dashboard.card.quickActions')}</h2>
-                        </div>
-                        <div className="info-card__body" style={{ gap: '0.625rem' }}>
-                          <button
-                            className="btn btn--primary"
-                            style={{ width: '100%', padding: '0.75rem', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}
-                            onClick={() => setActiveTab('menu')}
-                          >
-                            <ClipboardList size={18} />
-                            {hasMenu ? t('dashboard.quick.editMenu') : t('dashboard.quick.createMenu')}
-                          </button>
-                          <button
-                            className="btn btn--outline-dark"
-                            style={{ width: '100%', padding: '0.75rem', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}
-                            onClick={() => setActiveTab('reservations')}
-                          >
-                            <CalendarDays size={18} />
-                            {t('dashboard.quick.reservations')}
-                          </button>
-                          <button
-                            className="btn btn--outline-dark"
-                            style={{ width: '100%', padding: '0.75rem', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}
-                            onClick={() => setActiveTab('loyalty')}
-                          >
-                            <Gift size={18} />
-                            {t('dashboard.quick.loyalty')}
-                          </button>
-                          <button
-                            className="btn btn--outline-dark"
-                            style={{ width: '100%', padding: '0.75rem', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}
-                            onClick={() => setActiveTab('profile')}
-                          >
-                            <Settings size={18} />
-                            {t('dashboard.quick.profile')}
-                          </button>
-                          <button
-                            className="btn btn--outline-dark"
-                            style={{ width: '100%', padding: '0.75rem', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}
-                            onClick={() => setActiveTab('website')}
-                          >
-                            <Globe size={18} />
-                            {t('dashboard.quick.website')}
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </div>
+                <OverviewTab
+                  token={auth.token}
+                  cafeId={cafeId}
+                  cafeName={cafeName}
+                  ownerName={ownerName}
+                  hasMenu={hasMenu}
+                  onOpenTab={setActiveTab}
+                />
               )}
 
               {/* STATYSTYKI */}
@@ -548,7 +315,20 @@ export default function Dashboard({ auth, profile, loadingProfile, onLogout }: P
               {/* KONTO */}
               {activeTab === 'account' && (
                 <div className="dashboard-content">
-                  <AccountTab token={auth.token} onDeleted={onLogout} />
+                  <AccountTab
+                    token={auth.token}
+                    onDeleted={onLogout}
+                    details={
+                      <AccountDetails
+                        token={auth.token}
+                        profile={p}
+                        cafeName={cafeName}
+                        ownerName={ownerName}
+                        cafeId={cafeId}
+                        loading={loadingProfile}
+                      />
+                    }
+                  />
                 </div>
               )}
             </Suspense>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Download, Trash2, AlertTriangle, X, Loader2, ShieldAlert } from 'lucide-react'
 import { API_URL } from '../config'
 import { useI18n } from '../i18n'
@@ -15,6 +15,7 @@ interface DeleteInfo {
 
 interface Props {
   token: string
+  details?: ReactNode
   /** Wołane po skutecznym usunięciu konta (czyści sesję i przechodzi do logowania). */
   onDeleted: () => void
 }
@@ -195,7 +196,7 @@ function DeleteAccountModal({ token, info, onClose, onDeleted }: {
 // MAIN COMPONENT
 // ═════════════════════════════════════════════════════════════════════════════
 
-export default function AccountTab({ token, onDeleted }: Props) {
+export default function AccountTab({ token, onDeleted, details }: Props) {
   const { t, tApi, locale } = useI18n()
   const { timeZone } = useCafeSettings()
   const [info, setInfo] = useState<DeleteInfo | null>(null)
@@ -254,6 +255,8 @@ export default function AccountTab({ token, onDeleted }: Props) {
           {t('account.title')}
         </h2>
       </div>
+
+      {details}
 
       {/* ── Eksport danych ─────────────────────────────────────────────── */}
       <div className="info-card">

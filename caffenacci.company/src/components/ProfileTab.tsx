@@ -781,29 +781,6 @@ export default function ProfileTab({ token }: Props) {
 
       <div className="dashboard-grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 380px), 1fr))' }}>
 
-        {/* ── Właściciel (zawsze prywatne) ──────────────────────────────── */}
-        <SectionCard
-          eyebrow={t('profile.eyebrow.registration')}
-          title={t('profile.owner.title')}
-          badge={<VisibilityBadge visible={false} alwaysPublic={false} />}
-        >
-          <div className="field">
-            <label className="field__label">{t('profile.owner.name')}</label>
-            <input className="field__input" value={ownerName} onChange={e => setOwnerName(e.target.value)} />
-          </div>
-          <div className="field">
-            <label className="field__label">{t('profile.owner.email')}</label>
-            <input className="field__input" value={profile?.email ?? ''} disabled style={{ opacity: 0.6 }} />
-          </div>
-          <div className="field">
-            <label className="field__label">{t('profile.owner.phone')}</label>
-            <input className="field__input" value={phone} onChange={e => setPhone(e.target.value)} />
-          </div>
-          <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
-            {t('profile.owner.private')}
-          </p>
-        </SectionCard>
-
         {/* ── Nazwa kawiarni (zawsze publiczna) ─────────────────────────── */}
         <SectionCard
           eyebrow={t('profile.eyebrow.registration')}

@@ -139,6 +139,14 @@ _TXT = {
         "change_intro": "Poprosiłeś/aś o zmianę adresu e-mail w koncie Caffenacci. Wpisz poniższy kod w aplikacji, aby potwierdzić ten adres.",
         "change_pre": "Twój kod: {code}",
         "change_ttl": "Kod jest ważny {ttl} minut. Jeśli to nie Ty, zignoruj tę wiadomość — adres w koncie pozostanie bez zmian.",
+        "delete_subject": "Usunięcie konta Caffenacci: kod {code}",
+        "delete_title": "Potwierdź usunięcie konta",
+        "delete_badge": "Operacja nieodwracalna",
+        "delete_intro": "Otrzymaliśmy prośbę o trwałe usunięcie konta Twojej kawiarni wraz ze stroną, menu, opiniami, "
+                        "zamówieniami, rezerwacjami i programem lojalnościowym. Aby potwierdzić, wpisz poniższy kod w panelu.",
+        "delete_refund": "Usunięcie konta nie wiąże się ze zwrotem środków za trwającą subskrypcję.",
+        "delete_pre": "Kod potwierdzający usunięcie konta: {code}",
+        "delete_ttl": "Kod jest ważny {ttl} minut. Jeśli to nie Ty, zignoruj tę wiadomość i zmień hasło — konto pozostanie bez zmian.",
     },
     "en": {
         "ttl": "The code is valid for {ttl} minutes. If this wasn't you, please ignore this message.",
@@ -160,6 +168,14 @@ _TXT = {
         "change_intro": "You asked to change the e-mail address of your Caffenacci account. Enter the code below in the app to confirm this address.",
         "change_pre": "Your code: {code}",
         "change_ttl": "The code is valid for {ttl} minutes. If this wasn't you, please ignore this message — the address on the account will stay unchanged.",
+        "delete_subject": "Caffenacci account deletion: code {code}",
+        "delete_title": "Confirm account deletion",
+        "delete_badge": "Irreversible",
+        "delete_intro": "We received a request to permanently delete your café account, including its page, menu, reviews, "
+                        "orders, reservations and loyalty programme. To confirm, enter the code below in the panel.",
+        "delete_refund": "Deleting the account does not entitle you to a refund for an ongoing subscription.",
+        "delete_pre": "Your account deletion code: {code}",
+        "delete_ttl": "The code is valid for {ttl} minutes. If this wasn't you, ignore this message and change your password — the account will stay unchanged.",
     },
 }
 
@@ -205,5 +221,18 @@ def send_email_change_code_email(to_email: str, code: str, ttl_minutes: int, lan
         lang=lang, tone="info", preheader=x["change_pre"].format(code=code),
         code=code, code_label=x["code_label"],
         note=f'{x["change_ttl"].format(ttl=ttl_minutes)}\n{x["security"]}', title=subject,
+    )
+    _send_safely(to_email, subject, text, html)
+
+
+def send_account_deletion_code_email(to_email: str, code: str, ttl_minutes: int, lang: str = "pl") -> None:
+    x = _t(lang)
+    lang = lang if lang in _TXT else "en"
+    subject = x["delete_subject"].format(code=code)
+    text, html = render_email(
+        heading=x["delete_title"], paragraphs=[x["delete_intro"], x["delete_refund"]],
+        lang=lang, tone="danger", badge=x["delete_badge"], preheader=x["delete_pre"].format(code=code),
+        code=code, code_label=x["code_label"],
+        note=f'{x["delete_ttl"].format(ttl=ttl_minutes)}\n{x["security"]}', title=subject,
     )
     _send_safely(to_email, subject, text, html)

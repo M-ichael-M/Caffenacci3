@@ -22,6 +22,7 @@ REGISTER_CLIENT = "register_client"
 RESET_CAFE = "reset_cafe"
 RESET_CLIENT = "reset_client"
 CHANGE_EMAIL_CLIENT = "change_email_client"
+DELETE_CAFE = "delete_cafe"
 
 CODE_TTL_MINUTES = 15
 RESEND_COOLDOWN_SECONDS = 60

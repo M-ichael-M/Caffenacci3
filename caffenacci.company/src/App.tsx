@@ -115,6 +115,13 @@ export default function App() {
     }
   }, [])
 
+  useEffect(() => {
+    const refresh = () => { const a = loadAuth(); if (a) void fetchProfile(a.token) }
+    window.addEventListener('caffenacci:profile-saved', refresh)
+    return () => window.removeEventListener('caffenacci:profile-saved', refresh)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   // Odtworzenie sesji
   useEffect(() => {
     if (auth) fetchProfile(auth.token)
