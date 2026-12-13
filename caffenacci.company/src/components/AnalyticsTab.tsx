@@ -7,6 +7,7 @@ import { API_URL } from '../config'
 import { useI18n } from '../i18n'
 import { formatMoney } from '../utils/currency'
 import { useCafeSettings } from './CafeSettingsContext'
+import InfoTooltip from './InfoTooltip'
 
 // ── Typy (odpowiadają core/analytics.py: build_summary) ────────────────────
 
@@ -51,6 +52,10 @@ function useFmt() {
         const [y, m, day] = d.split('-').map(Number)
         return new Date(y, m - 1, day).toLocaleDateString(locale, { day: 'numeric', month: 'short' })
       },
+      fullDay: (d: string) => {
+        const [y, m, day] = d.split('-').map(Number)
+        return new Date(y, m - 1, day).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' })
+      },
     }
   }, [locale])
 }
@@ -79,8 +84,8 @@ function Kpi({ icon, label, value, hint, children }: {
   icon: React.ReactNode; label: string; value: string; hint?: string; children?: React.ReactNode
 }) {
   return (
-    <div className="an-kpi" title={hint}>
-      <div className="an-kpi__top"><span className="an-kpi__icon">{icon}</span><span className="an-kpi__label">{label}</span></div>
+    <div className="an-kpi">
+      <div className="an-kpi__top"><span className="an-kpi__icon">{icon}</span><span className="an-kpi__label">{label}</span>{hint && <InfoTooltip text={hint} />}</div>
       <div className="an-kpi__value">{value}</div>
       <div className="an-kpi__foot">{children}</div>
     </div>
@@ -104,8 +109,11 @@ function niceScale(max: number): { top: number; ticks: number[] } {
 
 function TrendChart({ data, metric }: { data: Summary['series']; metric: Metric }) {
   const { t } = useI18n()
-  const { nf, shortDay } = useFmt()
+  const { nf, shortDay, fullDay } = useFmt()
+  const [sel, setSel] = useState<number | null>(null)
+  useEffect(() => { setSel(null) }, [data, metric])
   const W = 640, H = 200, P = { l: 40, r: 12, t: 12, b: 26 }
+  const TIP_W = 150, TIP_H = 40
   const vals = data.map(d => d[metric])
   const { top, ticks } = niceScale(Math.max(0, ...vals))
   const x = (i: number) => P.l + (data.length <= 1 ? (W - P.l - P.r) / 2 : (i * (W - P.l - P.r)) / (data.length - 1))
@@ -113,9 +121,14 @@ function TrendChart({ data, metric }: { data: Summary['series']; metric: Metric 
   const line = vals.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ')
   const area = `${line} L${x(vals.length - 1).toFixed(1)},${H - P.b} L${x(0).toFixed(1)},${H - P.b} Z`
   const labelIdx = [...new Set([0, Math.floor((data.length - 1) / 2), data.length - 1])]
+  const tip = sel !== null && sel < data.length ? {
+    px: x(sel), py: y(vals[sel]),
+    tx: Math.min(W - P.r - TIP_W, Math.max(P.l, x(sel) - TIP_W / 2)),
+    ty: y(vals[sel]) - TIP_H - 12 >= 0 ? y(vals[sel]) - TIP_H - 12 : y(vals[sel]) + 12,
+  } : null
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="an-chart" role="img" aria-label={t('analytics.trend.chartAria')}>
+    <svg viewBox={`0 0 ${W} ${H}`} className="an-chart" role="img" aria-label={t('analytics.trend.chartAria')} onClick={() => setSel(null)}>
       {ticks.map(tk => (
         <g key={tk}>
           <line x1={P.l} x2={W - P.r} y1={y(tk)} y2={y(tk)} className="an-chart__grid" />
@@ -127,14 +140,21 @@ function TrendChart({ data, metric }: { data: Summary['series']; metric: Metric 
       {vals.map((v, i) => (
         <g key={i}>
           {data.length <= 31 && <circle cx={x(i)} cy={y(v)} r={2.5} className="an-chart__dot" />}
-          <circle cx={x(i)} cy={y(v)} r={8} className="an-chart__hit">
-            <title>{shortDay(data[i].day)}: {nf.format(v)}</title>
-          </circle>
+          <circle cx={x(i)} cy={y(v)} r={8} className="an-chart__hit" tabIndex={0} role="button"
+            aria-label={`${fullDay(data[i].day)}: ${nf.format(v)}`}
+            onClick={e => { e.stopPropagation(); setSel(i) }}
+            onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSel(i) } }} />
         </g>
       ))}
       {labelIdx.map(i => (
         <text key={i} x={x(i)} y={H - 6} textAnchor="middle" className="an-chart__tick">{shortDay(data[i].day)}</text>
       ))}
+      {tip && sel !== null && <g pointerEvents="none">
+        <circle cx={tip.px} cy={tip.py} r={5} className="an-chart__dot-sel" />
+        <rect x={tip.tx} y={tip.ty} width={TIP_W} height={TIP_H} rx={6} className="an-chart__tip-bg" />
+        <text x={tip.tx + 10} y={tip.ty + 16} className="an-chart__tip-date">{fullDay(data[sel].day)}</text>
+        <text x={tip.tx + 10} y={tip.ty + 32} className="an-chart__tip-val">{t(`analytics.${metric}`)}: {nf.format(vals[sel])}</text>
+      </g>}
     </svg>
   )
 }
@@ -169,6 +189,36 @@ function Card({ icon, title, children }: { icon: React.ReactNode; title: string;
   )
 }
 
+const SHARE_SOURCES = ['qr', 'flyer', 'nfc', 'newsletter', 'social'] as const
+type ShareSource = typeof SHARE_SOURCES[number]
+
+function ShareCard({ shareUrl }: { shareUrl: string }) {
+  const { t } = useI18n()
+  const [src, setSrc] = useState<ShareSource>('qr')
+  const [copied, setCopied] = useState(false)
+  const link = useMemo(() => {
+    try { const u = new URL(shareUrl); u.searchParams.set('src', src); return u.toString() }
+    catch { return shareUrl }
+  }, [shareUrl, src])
+  const copyLink = async () => {
+    try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 2000) } catch { /* ignoruj */ }
+  }
+  return (
+    <Card icon={<QrCode size={18} />} title={t('analytics.share.title')}>
+      <p style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', marginTop: '-0.25rem', lineHeight: 1.6 }}>{t('analytics.share.text')}</p>
+      <div className="an-metric-switch" role="group" aria-label={t('analytics.share.label')}>
+        {SHARE_SOURCES.map(k => <button key={k} type="button" className={`an-metric-switch__btn${src === k ? ' an-metric-switch__btn--active' : ''}`} aria-pressed={src === k} onClick={() => { setSrc(k); setCopied(false) }}>{t(`analytics.source.${k}`)}</button>)}
+      </div>
+      <div style={{ display: 'flex', gap: '0.625rem', alignItems: 'center', flexWrap: 'wrap' }}>
+        <code className="an-link" translate="no">{link}</code>
+        <button type="button" className="btn btn--outline-dark btn--sm" style={{ width: 'auto', display: 'inline-flex', gap: '0.4rem' }} onClick={copyLink}>
+          {copied ? <><Check size={14} /> {t('analytics.copied')}</> : <><Copy size={14} /> {t('analytics.copy')}</>}
+        </button>
+      </div>
+    </Card>
+  )
+}
+
 // ═════════════════════════════════════════════════════════════════════════
 
 export default function AnalyticsTab({ token }: Props) {
@@ -180,7 +230,6 @@ export default function AnalyticsTab({ token }: Props) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
   const [metric, setMetric] = useState<Metric>('visits')
-  const [copied, setCopied] = useState(false)
 
   /** Waluty pozostają oddzielne; waluta kawiarni jest wyświetlana jako pierwsza. */
   const moneyBy = (m: Record<string, number>) => {
@@ -202,11 +251,6 @@ export default function AnalyticsTab({ token }: Props) {
   }, [token, days])
 
   useEffect(() => { fetchData() }, [fetchData])
-
-  const copyLink = async () => {
-    if (!data?.share_url) return
-    try { await navigator.clipboard.writeText(data.share_url); setCopied(true); setTimeout(() => setCopied(false), 2000) } catch { /* ignoruj */ }
-  }
 
   /** Etykieta z słownika; dla nieznanego klucza (np. nowe zdarzenie) pokazuje surowy klucz. */
   const lbl = (prefix: string, k: string) => {
@@ -265,9 +309,7 @@ export default function AnalyticsTab({ token }: Props) {
 
       <div className="an-privacy">
         <ShieldCheck size={16} />
-        <span>
-          {t('analytics.privacy.before')} <strong>{t('analytics.privacy.strong')}</strong> {t('analytics.privacy.after')}
-        </span>
+        <span>{t('analytics.privacy.text')}</span>
       </div>
 
       {/* ── KPI ruchu ── */}
@@ -311,16 +353,17 @@ export default function AnalyticsTab({ token }: Props) {
              hint={t('analytics.kpi.scannedTotal.hint')}>
           <span>{t('analytics.kpi.transactions', { count: imp.loyalty.transactions })}</span>
         </Kpi>
-        <Kpi icon={<ShoppingCart size={16} />} label={t('analytics.kpi.orders')} value={nf.format(imp.orders.placed)}>
+        <Kpi icon={<ShoppingCart size={16} />} label={t('analytics.kpi.orders')} value={nf.format(imp.orders.placed)} hint={t('analytics.kpi.orders.hint')}>
           <span>{t('analytics.kpi.orders.foot', { completed: nf.format(imp.orders.completed), revenue: moneyBy(imp.orders.revenue_by_currency) })}</span>
         </Kpi>
-        <Kpi icon={<CalendarDays size={16} />} label={t('analytics.kpi.reservations')} value={nf.format(imp.reservations.total)}>
+        <Kpi icon={<CalendarDays size={16} />} label={t('analytics.kpi.reservations')} value={nf.format(imp.reservations.total)} hint={t('analytics.kpi.reservations.hint')}>
           <span>{t('analytics.kpi.reservations.foot', { count: nf.format(imp.reservations.confirmed) })}</span>
         </Kpi>
-        <Kpi icon={<Star size={16} />} label={t('analytics.kpi.reviews')} value={nf.format(imp.reviews.count)}>
+        <Kpi icon={<Star size={16} />} label={t('analytics.kpi.reviews')} value={nf.format(imp.reviews.count)} hint={t('analytics.kpi.reviews.hint')}>
           <span>{imp.reviews.average !== null ? t('analytics.kpi.reviews.avg', { avg: imp.reviews.average.toFixed(1) }) : t('analytics.kpi.reviews.none')}</span>
         </Kpi>
         <Kpi icon={<MousePointerClick size={16} />} label={t('analytics.kpi.contact')}
+             hint={t('analytics.kpi.contact.hint')}
              value={nf.format(eventTotal('phone_click') + eventTotal('email_click') + eventTotal('map_click'))}>
           <span>{t('analytics.kpi.contact.foot')}</span>
         </Kpi>
@@ -336,19 +379,7 @@ export default function AnalyticsTab({ token }: Props) {
         <Card icon={<Users size={18} />} title={t('analytics.card.devices')}><BarList items={deviceItems} /></Card>
       </div>
 
-      {data.share_url && (
-        <Card icon={<QrCode size={18} />} title={t('analytics.share.title')}>
-          <p style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', marginTop: '-0.25rem', lineHeight: 1.6 }}>
-            {t('analytics.share.text1')} <code>src=qr</code> {t('analytics.share.text2')} <code>flyer</code>, <code>nfc</code>, <code>newsletter</code> {t('analytics.share.or')} <code>social</code>.
-          </p>
-          <div style={{ display: 'flex', gap: '0.625rem', alignItems: 'center', flexWrap: 'wrap' }}>
-            <code className="an-link" translate="no">{data.share_url}</code>
-            <button type="button" className="btn btn--outline-dark btn--sm" style={{ width: 'auto', display: 'inline-flex', gap: '0.4rem' }} onClick={copyLink}>
-              {copied ? <><Check size={14} /> {t('analytics.copied')}</> : <><Copy size={14} /> {t('analytics.copy')}</>}
-            </button>
-          </div>
-        </Card>
-      )}
+      {data.share_url && <ShareCard shareUrl={data.share_url} />}
     </div>
   )
 }

@@ -2419,6 +2419,16 @@ textarea.field__input::placeholder {
 .an-note { font-size: 0.75rem; color: var(--text-muted); line-height: 1.5; }
 .an-link { font-size: 0.8rem; color: var(--gold); background: rgba(169, 114, 47, 0.08); border-radius: 4px; padding: 3px 8px; word-break: break-all; }
 .an-chart__dot { fill: var(--gold); }
+.an-kpi__top .info-tooltip { margin-left: auto; }
+.an-kpi .info-tooltip__bubble { left: auto; right: -0.5rem; transform: none; max-width: 240px; }
+.an-kpi .info-tooltip__bubble::after { left: auto; right: 0.75rem; transform: none; }
+
+.an-chart__hit { cursor: pointer; outline: none; }
+.an-chart__hit:focus-visible { fill: var(--gold); fill-opacity: 0.35; }
+.an-chart__dot-sel { fill: var(--gold); stroke: var(--surface); stroke-width: 2; }
+.an-chart__tip-bg { fill: var(--espresso); }
+.an-chart__tip-date { fill: var(--parchment); font-size: 11px; font-family: inherit; opacity: 0.8; }
+.an-chart__tip-val { fill: var(--parchment); font-size: 12px; font-weight: 700; font-family: inherit; }
 /* ── Language switcher ───────────────────────────── */
 .lang-switch {
   display: inline-flex;
