@@ -1,12 +1,13 @@
-import { useState } from 'react'
 import {
   Home, BarChart3, ClipboardList, ShoppingCart, CalendarDays, Gift, Star,
-  Newspaper, Settings, Globe, CreditCard, Menu as MenuIcon, X, LogOut, Bell, BellOff,
+  Newspaper, Settings, Globe, CreditCard, X, LogOut, Bell, BellOff,
 } from 'lucide-react'
+import { useState } from 'react'
 import logoTransparent from '../assets/logo/logo_transparent.png'
 import LanguageSwitcher from './LanguageSwitcher'
 import { useI18n } from '../i18n'
 import { useNotifications } from './NotificationsProvider'
+import { useDialog } from '../hooks/useDialogs'
 
 export type TabId =
   | 'overview' | 'analytics' | 'menu' | 'orders' | 'reservations'
@@ -45,6 +46,8 @@ interface Props {
   onLogout: () => void
 }
 
+// ── Desktop ────────────────────────────────────────────────────────────
+
 function NavList({ activeTab, onSelectTab }: { activeTab: TabId; onSelectTab: (t: TabId) => void }) {
   const { t } = useI18n()
   const { pendingOrders, pendingReservations } = useNotifications()
@@ -69,60 +72,109 @@ function NavList({ activeTab, onSelectTab }: { activeTab: TabId; onSelectTab: (t
   )
 }
 
-export default function Sidebar({ activeTab, onSelectTab, cafeName, ownerName, onLogout }: Props) {
-  const { t } = useI18n()
-  const { soundOn, setSoundOn } = useNotifications()
-  const [mobileOpen, setMobileOpen] = useState(false)
+// ── Mobile: pływający przycisk + panel zakładek ────────────────────────
 
-  const handleSelect = (tab: TabId) => {
+function MobileNav({ activeTab, onSelectTab, cafeName, ownerName, onLogout }: Props) {
+  const { t } = useI18n()
+  const { pendingOrders, pendingReservations, soundOn, setSoundOn } = useNotifications()
+  const [open, setOpen] = useState(false)
+  const close = () => setOpen(false)
+  const dlg = useDialog<HTMLDivElement>(close, open)
+
+  const badge: Partial<Record<TabId, number>> = { orders: pendingOrders, reservations: pendingReservations }
+  const pending = pendingOrders + pendingReservations
+  const CurrentIcon = TABS.find(x => x.id === activeTab)?.icon ?? Home
+
+  const select = (tab: TabId) => {
     onSelectTab(tab)
-    setMobileOpen(false)
+    close()
+    window.scrollTo({ top: 0 })
   }
 
   return (
-    <>
-      <header className="mobile-topbar">
-        <div className="mobile-topbar__brand">
-          <img src={logoTransparent} alt="Caffenacci" className="mobile-topbar__logo" />
-          <span className="mobile-topbar__wordmark" translate="no">Caffenacci</span>
-        </div>
-        <button
-          type="button"
-          className="mobile-topbar__menu-btn"
-          onClick={() => setMobileOpen(true)}
-          aria-label={t('sidebar.openMenu')}
-        >
-          <MenuIcon size={20} />
-        </button>
-      </header>
+    <div className="mnav">
+      {open && <div className="mnav__backdrop" onClick={close} />}
 
-      {mobileOpen && (
-        <div className="sidebar-overlay" onClick={() => setMobileOpen(false)} />
+      {open && (
+        <div className="mnav__sheet" {...dlg.props} aria-label={t('sidebar.openMenu')}>
+          <div className="mnav__head">
+            <img src={logoTransparent} alt="" className="mnav__logo" />
+            <div style={{ minWidth: 0 }}>
+              <div className="mnav__wordmark" translate="no">Caffenacci</div>
+              <div className="mnav__cafe" translate="no">{cafeName}</div>
+            </div>
+          </div>
+
+          <nav className="mnav__grid">
+            {TABS.map(tab => (
+              <button
+                key={tab.id}
+                type="button"
+                className={`mnav__item${activeTab === tab.id ? ' mnav__item--active' : ''}`}
+                aria-current={activeTab === tab.id ? 'page' : undefined}
+                onClick={() => select(tab.id)}
+              >
+                <tab.icon size={18} strokeWidth={1.8} />
+                <span>{t(`sidebar.tab.${tab.id}`)}</span>
+                {!!badge[tab.id] && <span className="mnav__badge">{badge[tab.id]}</span>}
+              </button>
+            ))}
+          </nav>
+
+          <div className="mnav__foot">
+            <div className="mnav__user">
+              <div className="sidebar__avatar">{initials(ownerName)}</div>
+              <span className="sidebar__username" translate="no">{ownerName}</span>
+            </div>
+            <div className="mnav__tools">
+              <LanguageSwitcher variant="dark" />
+              <button type="button" className="sidebar__sound" onClick={() => setSoundOn(!soundOn)}
+                aria-pressed={soundOn} title={t(soundOn ? 'notif.soundOn' : 'notif.soundOff')}
+                aria-label={t(soundOn ? 'notif.soundOn' : 'notif.soundOff')}>
+                {soundOn ? <Bell size={16} /> : <BellOff size={16} />}
+              </button>
+              <button type="button" className="sidebar__logout" onClick={onLogout}
+                title={t('sidebar.logout')} aria-label={t('sidebar.logout')}>
+                <LogOut size={16} strokeWidth={2} />
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
-      <aside className={`sidebar${mobileOpen ? ' sidebar--mobile-open' : ''}`}>
+      <button
+        type="button"
+        className={`mnav__fab${open ? ' mnav__fab--open' : ''}`}
+        onClick={() => setOpen(v => !v)}
+        aria-expanded={open}
+        aria-label={t(open ? 'sidebar.closeMenu' : 'sidebar.openMenu')}
+      >
+        {open ? <X size={22} /> : <CurrentIcon size={22} strokeWidth={1.8} />}
+        {!open && pending > 0 && <span className="mnav__fab-badge">{pending > 9 ? '9+' : pending}</span>}
+      </button>
+    </div>
+  )
+}
+
+// ── Eksport ────────────────────────────────────────────────────────────
+
+export default function Sidebar(props: Props) {
+  const { t } = useI18n()
+  const { soundOn, setSoundOn } = useNotifications()
+  const { activeTab, onSelectTab, cafeName, ownerName, onLogout } = props
+
+  return (
+    <>
+      <aside className="sidebar">
         <div className="sidebar__brand">
           <img src={logoTransparent} alt="Caffenacci" className="sidebar__logo" />
           <div style={{ minWidth: 0 }}>
             <div className="sidebar__wordmark" translate="no">Caffenacci</div>
             <div className="sidebar__cafename" translate="no">{cafeName}</div>
           </div>
-          {mobileOpen && (
-            <button
-              type="button"
-              onClick={() => setMobileOpen(false)}
-              aria-label={t('sidebar.closeMenu')}
-              style={{
-                marginLeft: 'auto', background: 'none', border: 'none',
-                color: 'rgba(240,228,204,0.6)', cursor: 'pointer', flexShrink: 0,
-              }}
-            >
-              <X size={20} />
-            </button>
-          )}
         </div>
 
-        <NavList activeTab={activeTab} onSelectTab={handleSelect} />
+        <NavList activeTab={activeTab} onSelectTab={onSelectTab} />
 
         <div className="sidebar__lang">
           <LanguageSwitcher variant="dark" />
@@ -138,17 +190,14 @@ export default function Sidebar({ activeTab, onSelectTab, cafeName, ownerName, o
             <div className="sidebar__avatar">{initials(ownerName)}</div>
             <span className="sidebar__username" translate="no">{ownerName}</span>
           </div>
-          <button
-            type="button"
-            className="sidebar__logout"
-            onClick={onLogout}
-            title={t('sidebar.logout')}
-            aria-label={t('sidebar.logout')}
-          >
+          <button type="button" className="sidebar__logout" onClick={onLogout}
+            title={t('sidebar.logout')} aria-label={t('sidebar.logout')}>
             <LogOut size={16} strokeWidth={2} />
           </button>
         </div>
       </aside>
+
+      <MobileNav {...props} />
     </>
   )
 }
