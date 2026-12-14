@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useWeek } from '../hooks/useWeek'
 import WeekNav from './WeekNav'
-import { ShoppingCart, ClipboardList, Check, X, RefreshCw } from 'lucide-react'
+import { ShoppingCart, ClipboardList, Check, X, RefreshCw, Settings } from 'lucide-react'
 import { API_URL } from '../config'
 import { useI18n } from '../i18n'
 import { useCafeSettings } from './CafeSettingsContext'
@@ -329,6 +329,50 @@ function CompleteOrderModal({ order, pointsAvailable, onClose, onSubmit }: {
   )
 }
 
+function ConfirmModal({ eyebrow, title, children, confirmLabel, backLabel, busy, onConfirm, onClose }: {
+  eyebrow: string; title: string; children: React.ReactNode; confirmLabel: string; backLabel: string
+  busy: boolean; onConfirm: () => void; onClose: () => void
+}) {
+  const { t } = useI18n()
+  const dlg = useDialog(() => { if (!busy) onClose() })
+  return (
+    <div className="menu-editor-overlay" onClick={e => { if (e.target === e.currentTarget && !busy) onClose() }}>
+      <div className="menu-editor" {...dlg.props} style={{ maxWidth: 440, height: 'auto' }}>
+        <div className="me-header"><div><div className="me-eyebrow">{eyebrow}</div><h2 className="me-title">{title}</h2></div>
+          <button className="me-close" type="button" onClick={onClose} disabled={busy} aria-label={t('common.close')}><X size={16} /></button>
+        </div>
+        <div className="me-body" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>{children}</div>
+        <div className="me-footer"><div className="me-footer-actions">
+          <button type="button" className="btn btn--outline-dark" onClick={onClose} disabled={busy}>{backLabel}</button>
+          <button type="button" className="btn btn--primary acc-danger-btn" onClick={onConfirm} disabled={busy}>{busy ? t('common.saving') : confirmLabel}</button>
+        </div></div>
+      </div>
+    </div>
+  )
+}
+
+function OrdersSettingsModal({ settings, saving, onDisable, onToggleNotify, onClose }: {
+  settings: OrderSettingsOut; saving: boolean; onDisable: () => void; onToggleNotify: (v: boolean) => void; onClose: () => void
+}) {
+  const { t } = useI18n()
+  const dlg = useDialog(onClose)
+  return (
+    <div className="menu-editor-overlay" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
+      <div className="menu-editor" {...dlg.props} style={{ maxWidth: 480, height: 'auto' }}>
+        <div className="me-header"><div><div className="me-eyebrow">{t('orders.settings.eyebrow')}</div><h2 className="me-title">{t('orders.settings.title')}</h2></div>
+          <button className="me-close" type="button" onClick={onClose} aria-label={t('common.close')}><X size={16} /></button>
+        </div>
+        <div className="me-body">
+          <div className="ord-setting-row"><div><div style={{ fontSize: '0.9375rem', fontWeight: 500, color: 'var(--text-dark)' }}>{t('orders.accept.title')}</div><div style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', marginTop: '0.125rem' }}>{t('orders.accept.hint')}</div></div>
+            <Toggle checked={settings.enabled} onChange={v => { if (!v) onDisable() }} disabled={saving} /></div>
+          <div className="ord-setting-row"><div><div style={{ fontSize: '0.9375rem', fontWeight: 500, color: 'var(--text-dark)' }}>{t('orders.notifyEmail.title')}</div><div style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', marginTop: '0.125rem' }}>{t('orders.notifyEmail.hint')}</div></div>
+            <Toggle checked={settings.notify_email} onChange={onToggleNotify} disabled={saving} /></div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 // ═════════════════════════════════════════════════════════════════════════════
 // MAIN COMPONENT
 // ═════════════════════════════════════════════════════════════════════════════
@@ -350,6 +394,9 @@ export default function OrdersTab({ token }: Props) {
   const [completing, setCompleting] = useState<OrderOut | null>(null)
   const [pointsAvailable, setPointsAvailable] = useState(false)
   const [doneMsg, setDoneMsg] = useState<string | null>(null)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [confirmDisable, setConfirmDisable] = useState(false)
+  const [cancelling, setCancelling] = useState<OrderOut | null>(null)
 
   const historyReq = useRef(0)
 
@@ -427,7 +474,7 @@ export default function OrdersTab({ token }: Props) {
 
   // ── Toggle ustawień ───────────────────────────────────────────────────
 
-  const saveSettings = async (patch: Partial<Pick<OrderSettingsOut, 'enabled' | 'notify_email'>>) => {
+  const saveSettings = async (patch: Partial<Pick<OrderSettingsOut, 'enabled' | 'notify_email'>>): Promise<boolean> => {
     setSettingsSaving(true)
     try {
       const res = await fetch(`${API_URL}/orders/settings`, {
@@ -435,14 +482,21 @@ export default function OrdersTab({ token }: Props) {
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ enabled: settings?.enabled ?? false, notify_email: settings?.notify_email ?? false, ...patch }),
       })
-      if (res.ok) setSettings(await res.json())
-    } catch { /* ignore */ }
+      if (!res.ok) return false
+      setSettings(await res.json())
+      return true
+    } catch { return false }
     finally { setSettingsSaving(false) }
   }
 
+  const disableOrders = async () => {
+    if (await saveSettings({ enabled: false })) { setConfirmDisable(false); setSettingsOpen(false) }
+  }
+  const requestDisable = () => { if (pending.length > 0) setConfirmDisable(true); else void disableOrders() }
+
   // ── Decyzja o zamówieniu ─────────────────────────────────────────────
 
-  const handleDecide = async (o: OrderOut, newStatus: 'completed' | 'cancelled') => {
+  const handleDecide = async (o: OrderOut, newStatus: 'completed' | 'cancelled'): Promise<boolean> => {
     setSaving(o.id)
     try {
       const res = await fetch(`${API_URL}/orders/${o.id}/status`, {
@@ -454,9 +508,12 @@ export default function OrdersTab({ token }: Props) {
       const updated: OrderOut = await res.json()
       setPending(prev => prev.filter(x => x.id !== updated.id))
       setHistory(prev => week.contains(updated.date) ? [updated, ...prev] : prev)
-    } catch { /* ignore */ }
+      return true
+    } catch { return false }
     finally { setSaving(null) }
   }
+
+  const confirmCancel = async () => { if (cancelling && await handleDecide(cancelling, 'cancelled')) setCancelling(null) }
 
   const handleComplete = async (code: string, awardPoints: boolean): Promise<string | null> => {
     if (!completing) return null
@@ -506,6 +563,16 @@ export default function OrdersTab({ token }: Props) {
         <CompleteOrderModal order={completing} pointsAvailable={pointsAvailable}
           onClose={() => setCompleting(null)} onSubmit={handleComplete} />
       )}
+      {settingsOpen && settings && <OrdersSettingsModal settings={settings} saving={settingsSaving} onDisable={requestDisable}
+        onToggleNotify={v => { void saveSettings({ notify_email: v }) }} onClose={() => setSettingsOpen(false)} />}
+      {confirmDisable && <ConfirmModal eyebrow={t('orders.settings.eyebrow')} title={t('orders.disable.title')} confirmLabel={t('orders.disable.confirm')}
+        backLabel={t('orders.disable.back')} busy={settingsSaving} onConfirm={disableOrders} onClose={() => setConfirmDisable(false)}>
+        <div className="form-error" role="alert">{t('orders.disable.text', { count: pending.length })}</div>
+      </ConfirmModal>}
+      {cancelling && <ConfirmModal eyebrow={t('orders.cancel.eyebrow')} title={t('orders.cancel.title')} confirmLabel={t('orders.cancel.confirm')}
+        backLabel={t('orders.cancel.back')} busy={saving === cancelling.id} onConfirm={confirmCancel} onClose={() => setCancelling(null)}>
+        <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)', lineHeight: 1.6 }}>{t('orders.cancel.text', { name: cancelling.client_nick })}</p>
+      </ConfirmModal>}
 
       {/* ── Nagłówek ──────────────────────────────────────────────────── */}
       <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem' }}>
@@ -517,6 +584,9 @@ export default function OrdersTab({ token }: Props) {
             {t('orders.title')}
           </h2>
         </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.625rem', flexWrap: 'wrap' }}>
+        {settings && !settings.enabled && <div className="ord-accept"><span>{t('orders.accept.title')}</span><Toggle checked={false} onChange={() => { void saveSettings({ enabled: true }) }} disabled={settingsSaving} /></div>}
+        {settings?.enabled && <button className="btn btn--outline-dark" style={{ width: 'auto', padding: '0.5rem 1rem', fontSize: '0.8125rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }} onClick={() => setSettingsOpen(true)}><Settings size={15} />{t('orders.settings.btn')}</button>}
         <button
           className="btn btn--outline-dark"
           style={{ width: 'auto', padding: '0.5rem 1rem', fontSize: '0.8125rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
@@ -525,39 +595,10 @@ export default function OrdersTab({ token }: Props) {
           <RefreshCw size={15} />
           {t('common.refresh')}
         </button>
+        </div>
       </div>
 
       {doneMsg && <div className="form-success" role="status">{doneMsg}</div>}
-
-      {/* ── Toggle: przyjmowanie zamówień ────────────────────────────── */}
-      <div className="res-settings-block" style={{ margin: 0 }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div>
-            <div style={{ fontSize: '0.9375rem', fontWeight: 500, color: 'var(--text-dark)' }}>
-              {t('orders.accept.title')}
-            </div>
-            <div style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', marginTop: '0.125rem' }}>
-              {t('orders.accept.hint')}
-            </div>
-          </div>
-          <Toggle
-            checked={settings?.enabled ?? false}
-            onChange={v => saveSettings({ enabled: v })}
-            disabled={settingsSaving || !settings}
-          />
-        </div>
-      </div>
-
-      <div className="res-settings-block" style={{ margin: 0 }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div>
-            <div style={{ fontSize: '0.9375rem', fontWeight: 500, color: 'var(--text-dark)' }}>{t('orders.notifyEmail.title')}</div>
-            <div style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', marginTop: '0.125rem' }}>{t('orders.notifyEmail.hint')}</div>
-          </div>
-          <Toggle checked={settings?.notify_email ?? false}
-            onChange={v => saveSettings({ notify_email: v })} disabled={settingsSaving || !settings} />
-        </div>
-      </div>
 
       {/* ── Tabs ─────────────────────────────────────────────────── */}
       <div style={{ borderBottom: '1px solid var(--border)' }}>
@@ -599,7 +640,7 @@ export default function OrdersTab({ token }: Props) {
                     key={o.id}
                     o={o}
                     saving={saving === o.id}
-                    onDecide={(ord, st) => st === 'completed' ? setCompleting(ord) : handleDecide(ord, st)}
+                    onDecide={(ord, st) => st === 'completed' ? setCompleting(ord) : setCancelling(ord)}
                   />
                 ))}
             </>
