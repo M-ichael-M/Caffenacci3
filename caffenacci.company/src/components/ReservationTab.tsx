@@ -505,6 +505,11 @@ function SettingsPanel({
                     {t('res.mode.simpleDesc')}
                   </p>
                 )}
+                {mode === 'advanced' && (
+                  <p style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', marginTop: '0.625rem', lineHeight: 1.6 }}>
+                    {t('res.mode.advancedDesc')}
+                  </p>
+                )}
               </div>
 
               {mode === 'advanced' && (
