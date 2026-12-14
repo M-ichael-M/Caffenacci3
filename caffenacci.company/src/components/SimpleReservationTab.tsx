@@ -5,7 +5,7 @@ import {
 import { API_URL } from '../config'
 import { useI18n } from '../i18n'
 import { useCafeSettings } from './CafeSettingsContext'
-import { parseUtc } from '../utils/cafeTime'
+import { parseUtc, todayInTz } from '../utils/cafeTime'
 import WeekNav from './WeekNav' 
 import { useWeek } from '../hooks/useWeek'
 import { useDialog } from '../hooks/useDialogs'
@@ -32,6 +32,7 @@ interface ReservationOut {
   status:           ResStatus
   owner_note:       string | null
   created_at:       string | null
+  cancelled_by:     string | null
 }
 
 interface Props {
@@ -353,10 +354,12 @@ function PendingCard({
 
 // ── History card ──────────────────────────────────────────────────────────
 
-function HistoryCard({ r, onDelete }: { r: ReservationOut; onDelete: (id: string) => void }) {
+function HistoryCard({ r, onCancel }: { r: ReservationOut; onCancel: (id: string) => void }) {
   const { t, locale } = useI18n()
   const { timeZone } = useCafeSettings()
   const isConfirmed = r.status === 'confirmed'
+  const canCancel = isConfirmed && r.date >= todayInTz(timeZone)
+  const by = r.cancelled_by && ['owner', 'client', 'system'].includes(r.cancelled_by) ? r.cancelled_by : null
 
   return (
     <div style={{
@@ -386,6 +389,7 @@ function HistoryCard({ r, onDelete }: { r: ReservationOut; onDelete: (id: string
           <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
             · {t('res.guests', { count: r.guests })}
           </span>
+          {!isConfirmed && by && <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontStyle: 'italic' }}>{t(`res.cancelledBy.${by}`)}</span>}
         </div>
         {r.owner_note && (
           <div style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', fontStyle: 'italic', marginTop: '0.125rem' }}>
@@ -396,14 +400,14 @@ function HistoryCard({ r, onDelete }: { r: ReservationOut; onDelete: (id: string
           {formatCreatedAt(r.created_at, locale, timeZone)}
         </div>
       </div>
-      <button
+      {canCancel && <button
         type="button"
         className="me-remove-btn me-remove-item"
-        onClick={() => onDelete(r.id)}
-        title={t('resSimple.deleteTitle')}
-        aria-label={t('resSimple.deleteTitle')}
+        onClick={() => onCancel(r.id)}
+        title={t('resSimple.cancelTitle')}
+        aria-label={t('resSimple.cancelTitle')}
         style={{ flexShrink: 0 }}
-      ><X size={13} /></button>
+      ><X size={13} /></button>}
     </div>
   )
 }
@@ -504,15 +508,17 @@ export default function SimpleReservationTab({ token, cafeId }: Props) {
     } finally { setSaving(false) }
   }
 
-  const handleDelete = async (id: string) => {
-    if (!confirm(t('resSimple.deleteConfirm'))) return
+  const handleCancel = async (id: string) => {
+    if (!confirm(t('resSimple.cancelConfirm'))) return
     try {
-      await fetch(`${API_URL}/reservations/${id}`, {
-        method: 'DELETE',
+      const res = await fetch(`${API_URL}/reservations/${id}/cancel`, {
+        method: 'POST',
         headers: { Authorization: `Bearer ${token}` },
       })
-      setHistory(prev => prev.filter(r => r.id !== id))
-      setPending(prev => prev.filter(r => r.id !== id))
+      if (!res.ok) return
+      const updated: ReservationOut = await res.json()
+      setHistory(prev => prev.map(r => r.id === updated.id ? updated : r))
+      setPending(prev => prev.filter(r => r.id !== updated.id))
     } catch { /* ignore */ }
   }
 
@@ -684,7 +690,7 @@ export default function SimpleReservationTab({ token, cafeId }: Props) {
                     b.date.localeCompare(a.date) || b.start_time.localeCompare(a.start_time)
                   )
                   .map(r => (
-                    <HistoryCard key={r.id} r={r} onDelete={handleDelete} />
+                    <HistoryCard key={r.id} r={r} onCancel={handleCancel} />
                   ))}
               </>
             )}

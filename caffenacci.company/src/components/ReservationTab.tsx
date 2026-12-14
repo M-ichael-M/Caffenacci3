@@ -53,7 +53,7 @@ interface ReservationSettings {
 
 interface ReservationOut {
   id:               string
-  table_id:         string
+  table_id:         string | null
   cafe_id:          string
   date:             string
   start_time:       string
@@ -69,7 +69,10 @@ interface ReservationOut {
   table_seats:      number | null
   table_type:       string | null
   table_label:      string | null
+  cancelled_by:     string | null
 }
+
+interface Impact { total: number; pending: number; confirmed: number; reason: string | null }
 
 interface Props {
   token:  string
@@ -143,6 +146,7 @@ export default function ReservationTab({ token, cafeId }: Props) {
   const [tables, setTables]           = useState<CafeTableDraft[]>([])
   const [hours, setHours]             = useState<DayHours[]>(defaultHours())
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [impact, setImpact] = useState<Impact | null>(null)
 
   const [pickedDate, setViewDate] = useState<string | null>(null)
   const viewDate = pickedDate ?? todayInTz(timeZone)
@@ -215,11 +219,7 @@ export default function ReservationTab({ token, cafeId }: Props) {
 
   // ── Save settings ────────────────────────────────────────────────────────
 
-  const handleSaveSettings = async () => {
-    setSaving(true)
-    setSaveMsg(null)
-    try {
-      const body = {
+  const settingsBody = (cancelAffected: boolean) => ({
         enabled,
         notify_email: notifyEmail,
         mode,
@@ -230,11 +230,16 @@ export default function ReservationTab({ token, cafeId }: Props) {
           open_time:  h.open_time  || null,
           close_time: h.close_time || null,
         })),
-      }
+        cancel_affected: cancelAffected,
+      })
+
+  const authJson = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }
+
+  const persistSettings = async (cancelAffected: boolean) => {
       const res = await fetch(`${API_URL}/reservations/settings`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify(body),
+        headers: authJson,
+        body: JSON.stringify(settingsBody(cancelAffected)),
       })
       if (!res.ok) {
         const e = await res.json().catch(() => null)
@@ -244,17 +249,39 @@ export default function ReservationTab({ token, cafeId }: Props) {
       const data = await res.json()
       setSettings(data)
       setSaveMsg({ type: 'ok', text: t('res.saved') })
+      setImpact(null)
       setSettingsOpen(false)
+  }
+
+  const handleSaveSettings = async () => {
+    setSaving(true)
+    setSaveMsg(null)
+    try {
+      const check = await fetch(`${API_URL}/reservations/settings/impact`, {
+        method: 'POST', headers: authJson, body: JSON.stringify(settingsBody(false)),
+      })
+      if (check.ok) {
+        const d: Impact = await check.json()
+        if (d.total > 0) { setImpact(d); return }
+      }
+      await persistSettings(false)
     } catch {
       setSaveMsg({ type: 'err', text: t('common.genericError') })
     } finally { setSaving(false) }
   }
 
-  const handleDelete = async (id: string) => {
-    if (!confirm(t('res.delete.confirm'))) return
+  const confirmImpact = async () => {
+    setSaving(true)
+    try { await persistSettings(true) }
+    catch { setSaveMsg({ type: 'err', text: t('common.genericError') }) }
+    finally { setSaving(false) }
+  }
+
+  const handleCancel = async (id: string) => {
+    if (!confirm(t('res.cancel.confirm'))) return
     try {
-      await fetch(`${API_URL}/reservations/${id}`, {
-        method: 'DELETE',
+      await fetch(`${API_URL}/reservations/${id}/cancel`, {
+        method: 'POST',
         headers: { Authorization: `Bearer ${token}` },
       })
       fetchReservations(viewDate)
@@ -331,7 +358,7 @@ export default function ReservationTab({ token, cafeId }: Props) {
           setViewDate={setViewDate}
           reservations={reservations}
           loadingRes={loadingRes}
-          onDelete={handleDelete}
+          onCancel={handleCancel}
           onAdded={() => fetchReservations(viewDate)}
           showAddModal={showAddModal}
           setShowAddModal={setShowAddModal}
@@ -353,6 +380,32 @@ export default function ReservationTab({ token, cafeId }: Props) {
           onClose={() => setSettingsOpen(false)}
         />
       )}
+      {impact && <ImpactModal impact={impact} saving={saving} error={saveMsg?.type === 'err' ? saveMsg.text : null} onConfirm={confirmImpact} onClose={() => setImpact(null)} />}
+    </div>
+  )
+}
+
+function ImpactModal({ impact, saving, error, onConfirm, onClose }: {
+  impact: Impact; saving: boolean; error: string | null
+  onConfirm: () => void; onClose: () => void
+}) {
+  const { t } = useI18n()
+  const dlg = useDialog(() => { if (!saving) onClose() })
+  return (
+    <div className="menu-editor-overlay" onClick={e => { if (e.target === e.currentTarget && !saving) onClose() }}>
+      <div className="menu-editor" {...dlg.props} style={{ maxWidth: 480, height: 'auto' }}>
+        <div className="me-header"><div><div className="me-eyebrow">{t('res.impact.eyebrow')}</div><h2 className="me-title">{t('res.impact.title')}</h2></div>
+          <button className="me-close" type="button" onClick={onClose} disabled={saving} aria-label={t('common.close')}><X size={16} /></button></div>
+        <div className="me-body" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)', lineHeight: 1.6 }}>{t(`res.impact.reason.${impact.reason ?? 'config'}`)}</p>
+          <div className="form-error" role="alert"><strong>{t('res.impact.count', { total: impact.total, pending: impact.pending, confirmed: impact.confirmed })}</strong><br />{t('res.impact.note')}</div>
+          {error && <div className="form-error" role="alert">{error}</div>}
+        </div>
+        <div className="me-footer"><div className="me-footer-actions">
+          <button type="button" className="btn btn--outline-dark" onClick={onClose} disabled={saving}>{t('res.impact.back')}</button>
+          <button type="button" className="btn btn--primary acc-danger-btn" onClick={onConfirm} disabled={saving}>{saving ? t('common.saving') : t('res.impact.confirm')}</button>
+        </div></div>
+      </div>
     </div>
   )
 }
@@ -586,14 +639,14 @@ function SettingsPanel({
 
 function AdvancedView({
   token, settings, viewDate, setViewDate,
-  reservations, loadingRes, onDelete, onAdded,
+  reservations, loadingRes, onCancel, onAdded,
   showAddModal, setShowAddModal,
 }: {
   token: string
   settings: ReservationSettings
   viewDate: string; setViewDate: (d: string) => void
   reservations: ReservationOut[]; loadingRes: boolean
-  onDelete: (id: string) => void
+  onCancel: (id: string) => void
   onAdded: () => void
   showAddModal: boolean; setShowAddModal: (v: boolean) => void
 }) {
@@ -666,7 +719,7 @@ function AdvancedView({
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column' }}>
               {confirmed.map(r => (
-                <ReservationRow key={r.id} r={r} onDelete={onDelete} settings={settings} />
+                <ReservationRow key={r.id} r={r} onCancel={onCancel} settings={settings} />
               ))}
             </div>
           )}
@@ -681,7 +734,7 @@ function AdvancedView({
           </div>
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             {cancelled.map(r => (
-              <ReservationRow key={r.id} r={r} onDelete={onDelete} settings={settings} cancelled />
+              <ReservationRow key={r.id} r={r} onCancel={onCancel} settings={settings} cancelled />
             ))}
           </div>
         </div>
@@ -702,58 +755,37 @@ function AdvancedView({
 
 // ── Reservation row (advanced) ────────────────────────────────────────────────
 
-function ReservationRow({ r, onDelete, settings, cancelled = false }: {
-  r: ReservationOut; onDelete: (id: string) => void
+function ReservationRow({ r, onCancel, settings, cancelled = false }: {
+  r: ReservationOut; onCancel: (id: string) => void
   settings: ReservationSettings; cancelled?: boolean
 }) {
-  const { t } = useI18n()
-  const endMin  = toMinutes(r.start_time) + settings.slot_duration_minutes
-  const endTime = fromMinutes(endMin)
-
+  const { t, locale } = useI18n()
+  const endTime = fromMinutes(toMinutes(r.start_time) + settings.slot_duration_minutes)
   const tableDesc = (() => {
     if (!r.table_type) return ''
-    const base = tableTypeLabel(t, r.table_type)
-    if (r.table_label) return `${base} – ${r.table_label}`
-    if (r.table_seats) return t('res.tableDesc.seats', { type: base, seats: r.table_seats })
-    return base
+    const base = ['standard', 'communal', 'special'].includes(r.table_type)
+      ? t(`res.tableBadge.${r.table_type}`).toLocaleUpperCase(locale) : r.table_type
+    const withSeats = r.table_seats ? t('res.tableDesc.seats', { type: base, seats: r.table_seats }) : base
+    return r.table_label ? `${withSeats} (${r.table_label})` : withSeats
   })()
-
   return (
     <div className={`res-row${cancelled ? ' res-row--cancelled' : ''}`}>
-      <div className="res-row__time">
-        <span className="res-row__start">{r.start_time}</span>
-        <span className="res-row__end">–{endTime}</span>
+      <div className="res-row__time"><span className="res-row__start">{r.start_time}</span><span className="res-row__end">–{endTime}</span></div>
+      <div className="res-row__main"><div className="res-row__header">
+        <span className="res-row__name" translate="no">{r.guest_name}</span>
+        <span className="res-row__guests">{t('res.guests', { count: r.guests })}</span>
+        {tableDesc && <span className="res-row__table" translate="no">{tableDesc}</span>}
+        {r.created_by_owner && <span className="res-row__tag res-row__tag--owner">{t('res.tag.phone')}</span>}
+        {r.client_id && <span className="res-row__tag res-row__tag--client">{t('res.tag.portal')}</span>}
+        {cancelled && r.cancelled_by && ['owner', 'client', 'system'].includes(r.cancelled_by) && <span className="res-row__table">{t(`res.cancelledBy.${r.cancelled_by}`)}</span>}
       </div>
-      <div className="res-row__main">
-        <div className="res-row__header">
-          <span className="res-row__name" translate="no">{r.guest_name}</span>
-          <span className="res-row__guests">{t('res.guests', { count: r.guests })}</span>
-          {tableDesc && <span className="res-row__table" translate="no">{tableDesc}</span>}
-          {r.created_by_owner && <span className="res-row__tag res-row__tag--owner">{t('res.tag.phone')}</span>}
-          {r.client_id && <span className="res-row__tag res-row__tag--client">{t('res.tag.portal')}</span>}
-        </div>
-        {(r.guest_phone || r.guest_email) && (
-          <div style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', marginTop: '0.125rem' }} translate="no">
-            {r.guest_phone}{r.guest_phone && r.guest_email && ' · '}{r.guest_email}
-          </div>
-        )}
-        {r.comment && (
-          <div style={{ fontSize: '0.8125rem', color: 'var(--text-body)', marginTop: '0.25rem', fontStyle: 'italic' }} translate="no">
-            {t('common.quoted', { text: r.comment })}
-          </div>
-        )}
+      {(r.guest_phone || r.guest_email) && <div style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', marginTop: '0.125rem' }} translate="no">{r.guest_phone}{r.guest_phone && r.guest_email && ' · '}{r.guest_email}</div>}
+      {r.comment && <div style={{ fontSize: '0.8125rem', color: 'var(--text-body)', marginTop: '0.25rem', fontStyle: 'italic' }} translate="no">{t('common.quoted', { text: r.comment })}</div>}
       </div>
-      {!cancelled && (
-        <button type="button" className="me-remove-btn me-remove-item"
-          onClick={() => onDelete(r.id)} title={t('res.row.delete')} aria-label={t('res.row.delete')}
-          style={{ flexShrink: 0, alignSelf: 'flex-start', marginTop: '0.25rem' }}>
-          <X size={13} />
-        </button>
-      )}
+      {!cancelled && <button type="button" className="me-remove-btn me-remove-item" onClick={() => onCancel(r.id)} title={t('res.row.cancel')} aria-label={t('res.row.cancel')} style={{ flexShrink: 0, alignSelf: 'flex-start', marginTop: '0.25rem' }}><X size={13} /></button>}
     </div>
   )
 }
-
 // ═════════════════════════════════════════════════════════════════════════════
 // ADD RESERVATION MODAL (advanced)
 // ═════════════════════════════════════════════════════════════════════════════

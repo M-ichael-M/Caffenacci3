@@ -53,6 +53,7 @@ class ReservationSettingsIn(BaseModel):
     notify_email:          Optional[bool] = None
     mode:                  str   = Field("simple", pattern=r"^(simple|advanced)$")
     slot_duration_minutes: int   = Field(60, ge=15, le=480)
+    cancel_affected:       bool  = False
     tables:                List[CafeTableIn]  = []
     hours:                 List[DayHoursIn]   = []
 
@@ -67,6 +68,13 @@ class ReservationSettingsOut(BaseModel):
     tables:                List[CafeTableOut] = []
     hours:                 List[DayHoursOut]  = []
     model_config = {"from_attributes": True}
+
+
+class ReservationImpactOut(BaseModel):
+    total:     int
+    pending:   int
+    confirmed: int
+    reason:    Optional[str] = None
 
 
 # ── Rezerwacja od zalogowanego klienta — TRYB SIMPLE ──────────────────────

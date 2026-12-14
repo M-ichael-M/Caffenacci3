@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 from datetime import date as date_cls, datetime, timedelta
+from collections import defaultdict
+from dataclasses import dataclass
 from typing import Literal
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status, Query
@@ -38,7 +40,7 @@ from app.schemas.reservation import (
     ClientReservationIn, ClientAdvancedReservationIn,
     ReservationStatusUpdate, ReservationInfoOut, OccupiedSlotOut,
     ReservationHourExceptionOut,
-    ClientReservationOut, ClientReservationListOut,
+    ClientReservationOut, ClientReservationListOut, ReservationImpactOut,
 )
 
 router = APIRouter(prefix="/reservations", tags=["reservations"])
@@ -123,7 +125,7 @@ def _reservation_to_out(r: Reservation) -> ReservationOut:
         cancelled_by     = r.cancelled_by,
         created_at       = r.created_at,
         table_seats      = r.table.seats      if r.table else None,
-        table_type       = str(r.table.table_type) if r.table else None,
+        table_type       = getattr(r.table.table_type, "value", r.table.table_type) if r.table else None,
         table_label      = r.table.label      if r.table else None,
     )
 
@@ -205,6 +207,119 @@ def _validate_slot(
 # USTAWIENIA
 # ══════════════════════════════════════════════════════════════════════════════
 
+ACTIVE_STATUSES = (ReservationStatus.pending, ReservationStatus.confirmed)
+
+
+@dataclass
+class _Plan:
+    affected: list
+    pairs: list
+    removed: list
+    reason: str | None
+
+
+def _norm_label(v) -> str | None:
+    return (v or "").strip() or None
+
+
+def _wanted_tables(payload: ReservationSettingsIn) -> list[tuple]:
+    out: list[tuple] = []
+    for t in payload.tables:
+        tp = TableType(t.table_type.value)
+        qty = t.quantity if tp == TableType.standard else 1
+        out.extend([(tp, t.seats, _norm_label(t.label))] * qty)
+    return out
+
+
+def _match_tables(old: list[CafeTable], wanted: list[tuple]):
+    """Zachowuje ID stolików: najpierw dokładne dopasowanie, potem ten sam typ."""
+    used: set[str] = set()
+    assigned: list[CafeTable | None] = [None] * len(wanted)
+    for i, (tp, seats, label) in enumerate(wanted):
+        for o in old:
+            if o.id not in used and o.table_type == tp and o.seats == seats and _norm_label(o.label) == label:
+                assigned[i] = o
+                used.add(o.id)
+                break
+    for i, (tp, _, _) in enumerate(wanted):
+        if assigned[i] is None:
+            for o in old:
+                if o.id not in used and o.table_type == tp:
+                    assigned[i] = o
+                    used.add(o.id)
+                    break
+    removed = [o for o in old if o.id not in used]
+    return list(zip(assigned, wanted)), removed
+
+
+def _abs_start(r: Reservation) -> int:
+    return date_cls.fromisoformat(r.date).toordinal() * 1440 + _to_minutes(r.start_time)
+
+
+def _plan_settings_change(db: Session, cafe_id: str, s: ReservationSettings,
+                          payload: ReservationSettingsIn) -> _Plan:
+    tz = cafe_tz(cafe_id, db)
+    now = cafe_now(tz)
+    rows = (
+        db.query(Reservation).options(selectinload(Reservation.table))
+        .filter(Reservation.cafe_id == cafe_id, Reservation.status.in_(ACTIVE_STATUSES),
+                Reservation.date >= now.date().isoformat())
+        .all()
+    )
+    future = sorted(
+        (r for r in rows if cafe_datetime(r.date, r.start_time, tz) > now),
+        key=lambda r: (r.created_at, r.id),
+    )
+    pairs, removed = _match_tables(sorted(s.tables, key=lambda t: t.id), _wanted_tables(payload))
+
+    if s.enabled and not payload.enabled:
+        return _Plan(future, pairs, removed, "disable" if future else None)
+    if s.mode != payload.mode:
+        return _Plan(future, pairs, removed, "mode" if future else None)
+    if not (payload.enabled and payload.mode == "advanced"):
+        return _Plan([], pairs, removed, None)
+
+    new_info = {o.id: (tp, seats) for o, (tp, seats, _) in pairs if o is not None}
+    by_dow = {h.day_of_week: (h.open_time, h.close_time) for h in payload.hours}
+
+    def hours(ds: str):
+        exc = get_hour_exception(cafe_id, ds, db)
+        return exc if exc is not None else by_dow.get(_day_of_week(ds), (None, None))
+
+    affected: list[Reservation] = []
+    by_table: dict[str, list[Reservation]] = defaultdict(list)
+    for r in future:
+        if r.table_id is None:
+            continue
+        info = new_info.get(r.table_id)
+        if info is None or r.guests > info[1]:
+            affected.append(r)
+            continue
+        start = _to_minutes(r.start_time)
+        if not any(a <= start < b for a, b in sessions_for(r.date, hours)):
+            affected.append(r)
+            continue
+        by_table[r.table_id].append(r)
+
+    duration = payload.slot_duration_minutes
+    for tid, lst in by_table.items():
+        tp, seats = new_info[tid]
+        accepted: list[tuple[int, int, int]] = []
+        for r in lst:
+            a0 = _abs_start(r)
+            a1 = a0 + duration
+            overlapping = [x for x in accepted if a0 < x[1] and a1 > x[0]]
+            if tp == TableType.communal:
+                if r.guests + sum(x[2] for x in overlapping) > seats:
+                    affected.append(r)
+                    continue
+            elif overlapping:
+                affected.append(r)
+                continue
+            accepted.append((a0, a1, r.guests))
+
+    return _Plan(affected, pairs, removed, "config" if affected else None)
+
 @router.get("/settings", response_model=ReservationSettingsOut,
             summary="Pobierz ustawienia rezerwacji (odczyt — właściciel/pracownik)")
 def get_settings(cafe_id: str = Depends(get_current_cafe_id), db: Session = Depends(get_db)):
@@ -216,63 +331,76 @@ def get_settings(cafe_id: str = Depends(get_current_cafe_id), db: Session = Depe
     )
 
 
-@router.put("/settings", response_model=ReservationSettingsOut,
-            summary="Zapisz ustawienia rezerwacji")
-def save_settings(
+@router.post("/settings/impact", response_model=ReservationImpactOut,
+             summary="Ile przyszłych rezerwacji dotknie ta zmiana ustawień (bez zapisu)")
+def settings_impact(
     payload:      ReservationSettingsIn,
     current_cafe: Cafe    = Depends(get_current_cafe),
     db:           Session = Depends(get_db),
 ):
     s = _get_or_create_settings(current_cafe.id, db)
+    plan = _plan_settings_change(db, current_cafe.id, s, payload)
+    pending = sum(1 for r in plan.affected if r.status == ReservationStatus.pending)
+    return ReservationImpactOut(
+        total=len(plan.affected), pending=pending,
+        confirmed=len(plan.affected) - pending, reason=plan.reason,
+    )
 
-    s.enabled               = payload.enabled
-    s.mode                  = payload.mode
+
+@router.put("/settings", response_model=ReservationSettingsOut,
+            summary="Zapisz ustawienia rezerwacji")
+def save_settings(
+    payload:          ReservationSettingsIn,
+    background_tasks: BackgroundTasks,
+    current_cafe:     Cafe    = Depends(get_current_cafe),
+    db:               Session = Depends(get_db),
+):
+    s = _get_or_create_settings(current_cafe.id, db)
+    plan = _plan_settings_change(db, current_cafe.id, s, payload)
+
+    if plan.affected and not payload.cancel_affected:
+        raise HTTPException(409, detail=f"Zmiana wpłynie na {len(plan.affected)} przyszłych rezerwacji. Potwierdź ich anulowanie.")
+
+    now = utcnow()
+    mails: list[cm.Mail | None] = []
+    for r in plan.affected:
+        r.status = ReservationStatus.cancelled
+        r.cancelled_by = "owner"
+        r.updated_at = now
+        if r.client_id and r.guest_email:
+            mails.append(cm.reservation_cancelled(r, current_cafe, r.guest_email, "owner"))
+
+    s.enabled = payload.enabled
+    s.mode = payload.mode
     s.slot_duration_minutes = payload.slot_duration_minutes
     if payload.notify_email is not None:
         s.notify_email = payload.notify_email
 
-    db.query(DayHours).filter(DayHours.settings_id == s.id).delete()
-    db.query(CafeTable).filter(CafeTable.settings_id == s.id).delete()
-    db.flush()
-
-    for h in payload.hours:
-        db.add(DayHours(
-            settings_id = s.id,
-            day_of_week = h.day_of_week,
-            open_time   = h.open_time,
-            close_time  = h.close_time,
-        ))
-
-    for t in payload.tables:
-        qty = t.quantity if t.table_type == TableType.standard else 1
-        if t.table_type == TableType.standard:
-            for _ in range(qty):
-                db.add(CafeTable(
-                    settings_id = s.id,
-                    table_type  = t.table_type,
-                    seats       = t.seats,
-                    quantity    = 1,
-                    label       = t.label,
-                ))
+    for old, (tp, seats, label) in plan.pairs:
+        if old is not None:
+            old.table_type, old.seats, old.label, old.quantity = tp, seats, label, 1
         else:
-            db.add(CafeTable(
-                settings_id = s.id,
-                table_type  = t.table_type,
-                seats       = t.seats,
-                quantity    = 1,
-                label       = t.label,
-            ))
+            db.add(CafeTable(settings_id=s.id, table_type=tp, seats=seats, quantity=1, label=label))
+    if plan.removed:
+        ids = [t.id for t in plan.removed]
+        db.query(Reservation).filter(Reservation.table_id.in_(ids)).update(
+            {Reservation.table_id: None}, synchronize_session=False)
+        db.query(CafeTable).filter(CafeTable.id.in_(ids)).delete(synchronize_session=False)
+
+    db.query(DayHours).filter(DayHours.settings_id == s.id).delete(synchronize_session=False)
+    for h in payload.hours:
+        db.add(DayHours(settings_id=s.id, day_of_week=h.day_of_week,
+                        open_time=h.open_time, close_time=h.close_time))
 
     db.commit()
+    for m in mails:
+        background_tasks.add_task(cm.send, m)
     invalidate_cafe(current_cafe.id, touch=False)
     purge_urls(cafe_page_urls(current_cafe.slug, settings.PUBLIC_SITE_URL))
 
     return (
         db.query(ReservationSettings)
-        .options(
-            selectinload(ReservationSettings.tables),
-            selectinload(ReservationSettings.hours),
-        )
+        .options(selectinload(ReservationSettings.tables), selectinload(ReservationSettings.hours))
         .filter(ReservationSettings.id == s.id)
         .first()
     )
@@ -642,6 +770,7 @@ def update_reservation_status(
 
     r.status     = payload.status
     r.owner_note = payload.owner_note
+    r.cancelled_by = "owner" if payload.status.value == "cancelled" else None
     r.updated_at = utcnow()
 
     db.commit()
@@ -651,7 +780,7 @@ def update_reservation_status(
     if cafe and r.client_id and r.guest_email:
         mail = (cm.reservation_confirmed(r, cafe, r.guest_email)
                 if r.status == ReservationStatus.confirmed
-                else cm.reservation_declined(r, cafe, r.guest_email))
+                else cm.reservation_cancelled(r, cafe, r.guest_email, "owner"))
         background_tasks.add_task(cm.send, mail)
     return _reservation_to_out(r)
 
@@ -709,41 +838,34 @@ def create_reservation(
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-# USUNIĘCIE
+# ANULOWANIE przez kawiarnię
 # ══════════════════════════════════════════════════════════════════════════════
 
-@router.delete(
-    "/{reservation_id}",
-    status_code=status.HTTP_204_NO_CONTENT,
-    summary="Usuń rezerwację (właściciel/pracownik)",
+@router.post(
+    "/{reservation_id}/cancel",
+    response_model=ReservationOut,
+    summary="Anuluj rezerwację jako kawiarnia (zostaje w historii jako odrzucona)",
 )
-def delete_reservation(
+def cancel_reservation_as_owner(
     reservation_id: str,
     background_tasks: BackgroundTasks,
     cafe_id:        str = Depends(get_current_cafe_id),
     db:             Session = Depends(get_db),
 ):
-    r = db.query(Reservation).filter(
-        Reservation.id      == reservation_id,
-        Reservation.cafe_id == cafe_id,
-    ).first()
+    r = (db.query(Reservation).options(selectinload(Reservation.table))
+         .filter(Reservation.id == reservation_id, Reservation.cafe_id == cafe_id).first())
     if not r:
         raise HTTPException(404, detail="Rezerwacja nie istnieje.")
+    if r.status == ReservationStatus.cancelled:
+        raise HTTPException(400, detail="Ta rezerwacja jest już anulowana.")
 
-    # Rezerwacja zaawansowana klienta z kontem nigdy nie znika — zostaje
-    # w jego historii jako anulowana przez kawiarnię. Rezerwacje
-    # telefoniczne (bez konta) i proste kasowane są jak dotąd.
-    if r.table_id is not None and r.client_id is not None:
-        if r.status != ReservationStatus.cancelled:
-            r.status       = ReservationStatus.cancelled
-            r.cancelled_by = "owner"
-            r.owner_note   = "Rezerwacja została anulowana przez kawiarnię."
-            r.updated_at   = utcnow()
-            db.commit()
-            cafe = db.get(Cafe, cafe_id)
-            if cafe and r.guest_email:
-                background_tasks.add_task(cm.send, cm.reservation_cancelled(r, cafe, r.guest_email, "owner"))
-        return
-
-    db.delete(r)
+    r.status = ReservationStatus.cancelled
+    r.cancelled_by = "owner"
+    r.updated_at = utcnow()
     db.commit()
+    db.refresh(r)
+
+    cafe = db.get(Cafe, cafe_id)
+    if cafe and r.client_id and r.guest_email:
+        background_tasks.add_task(cm.send, cm.reservation_cancelled(r, cafe, r.guest_email, "owner"))
+    return _reservation_to_out(r)
