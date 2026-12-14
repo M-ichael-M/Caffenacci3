@@ -333,6 +333,7 @@ export const pl = {
   'news.err.save': 'Błąd zapisu aktualności.',
     // Wspólne
   'common.saving': 'Zapisywanie…',
+  'common.truncated': 'wyświetlono tylko część wyników',
   'common.quoted': '„{text}”',
   'time.justNow': 'przed chwilą',
   'time.minutesAgo': '{count} min temu',
@@ -369,6 +370,7 @@ export const pl = {
   'res.mode.simple': 'Prosty',
   'res.mode.advanced': 'Zaawansowany',
   'res.mode.simpleDesc': 'Klienci składają prośbę o rezerwację podając datę, godzinę i liczbę osób. Ty decydujesz czy ją zaakceptować czy odrzucić.',
+  'res.mode.advancedDesc': 'Klienci wybierają konkretny stolik, datę i godzinę. Rezerwacja potwierdza się automatycznie, a system pilnuje dostępności stolików i godzin otwarcia.',
   'res.settings.block.slot': 'Czas rezerwacji',
   'res.settings.slotLabel': 'Czas między rezerwacjami',
   'res.minutes': '{count} minut',

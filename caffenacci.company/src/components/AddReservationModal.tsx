@@ -72,7 +72,6 @@ export default function AddReservationModal({
           guest_phone: phone.trim() || null,
           guest_email: email.trim() || null,
           comment: comment.trim() || null,
-          client_id: null,
         }),
       })
       if (!res.ok) {

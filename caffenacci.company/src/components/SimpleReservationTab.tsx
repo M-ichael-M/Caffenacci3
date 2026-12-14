@@ -28,7 +28,6 @@ interface ReservationOut {
   guest_phone:      string | null
   guest_email:      string | null
   comment:          string | null
-  client_id:        string | null
   created_by_owner: boolean
   status:           ResStatus
   owner_note:       string | null
@@ -418,7 +417,7 @@ function HistoryCard({ r, onCancel }: { r: ReservationOut; onCancel: (id: string
 // ═══════════════════════════════════════════════════════════════════════════
 
 export default function SimpleReservationTab({ token, cafeId }: Props) {
-  const { t } = useI18n()
+  const { t, tApi } = useI18n()
   const [adding, setAdding] = useState(false)
   const { timeZone } = useCafeSettings()
   const week = useWeek()
@@ -431,6 +430,7 @@ export default function SimpleReservationTab({ token, cafeId }: Props) {
   const [deciding,         setDeciding]         = useState<{ r: ReservationOut; action: 'confirmed' | 'cancelled' } | null>(null)
   const [saving,           setSaving]           = useState(false)
   const [activeTab,        setActiveTab]        = useState<'pending' | 'history'>('pending')
+  const [cancelError,      setCancelError]      = useState<string | null>(null)
 
   const historyReq = useRef(0)
 
@@ -513,16 +513,22 @@ export default function SimpleReservationTab({ token, cafeId }: Props) {
 
   const handleCancel = async (id: string) => {
     if (!confirm(t('resSimple.cancelConfirm'))) return
+    setCancelError(null)
     try {
       const res = await fetch(`${API_URL}/reservations/${id}/cancel`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}` },
       })
-      if (!res.ok) return
+      if (!res.ok) {
+        setCancelError(tApi((await res.json().catch(() => null))?.detail, 'common.genericError'))
+        return
+      }
       const updated: ReservationOut = await res.json()
       setHistory(prev => prev.map(r => r.id === updated.id ? updated : r))
       setPending(prev => prev.filter(r => r.id !== updated.id))
-    } catch { /* ignore */ }
+    } catch {
+      setCancelError(t('common.genericError'))
+    }
   }
 
   // ── Render ────────────────────────────────────────────────────────────
@@ -676,6 +682,7 @@ export default function SimpleReservationTab({ token, cafeId }: Props) {
         {activeTab === 'history' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.625rem' }}>
             <WeekNav week={week} />
+            {cancelError && <div className="form-error" role="alert">{cancelError}</div>}
 
             {loadingHistory ? (
               <div className="loading-state" style={{ padding: '2rem 0' }}>

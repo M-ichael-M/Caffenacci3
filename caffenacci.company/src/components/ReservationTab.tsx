@@ -63,7 +63,7 @@ interface ReservationOut {
   guest_phone:      string | null
   guest_email:      string | null
   comment:          string | null
-  client_id:        string | null
+  from_portal:      boolean
   created_by_owner: boolean
   status:           string
   owner_note:       string | null
@@ -281,12 +281,19 @@ export default function ReservationTab({ token, cafeId }: Props) {
   const handleCancel = async (id: string) => {
     if (!confirm(t('res.cancel.confirm'))) return
     try {
-      await fetch(`${API_URL}/reservations/${id}/cancel`, {
+      const res = await fetch(`${API_URL}/reservations/${id}/cancel`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}` },
       })
+      if (!res.ok) {
+        setSaveMsg({ type: 'err', text: tApi((await res.json().catch(() => null))?.detail, 'common.genericError') })
+        return
+      }
       fetchReservations(viewDate)
-    } catch { /* ignore */ }
+      setSaveMsg(null)
+    } catch {
+      setSaveMsg({ type: 'err', text: t('common.genericError') })
+    }
   }
 
   if (loading) return (
@@ -783,7 +790,7 @@ function ReservationRow({ r, onCancel, settings, cancelled = false }: {
         <span className="res-row__guests">{t('res.guests', { count: r.guests })}</span>
         {tableDesc && <span className="res-row__table" translate="no">{tableDesc}</span>}
         {r.created_by_owner && <span className="res-row__tag res-row__tag--owner">{t('res.tag.phone')}</span>}
-        {r.client_id && <span className="res-row__tag res-row__tag--client">{t('res.tag.portal')}</span>}
+        {r.from_portal && <span className="res-row__tag res-row__tag--client">{t('res.tag.portal')}</span>}
         {cancelled && r.cancelled_by && ['owner', 'client', 'system'].includes(r.cancelled_by) && <span className="res-row__table">{t(`res.cancelledBy.${r.cancelled_by}`)}</span>}
       </div>
       {(r.guest_phone || r.guest_email) && <div style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', marginTop: '0.125rem' }} translate="no">{r.guest_phone}{r.guest_phone && r.guest_email && ' · '}{r.guest_email}</div>}
