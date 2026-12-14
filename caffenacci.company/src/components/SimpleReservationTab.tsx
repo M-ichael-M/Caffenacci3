@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import {
-  Check, X, Inbox, ClipboardList, CheckCircle2, XCircle, RefreshCw,
+  Check, X, Inbox, ClipboardList, CheckCircle2, XCircle, RefreshCw, Plus,
 } from 'lucide-react'
+import AddReservationModal from './AddReservationModal'
 import { API_URL } from '../config'
 import { useI18n } from '../i18n'
 import { useCafeSettings } from './CafeSettingsContext'
@@ -418,6 +419,8 @@ function HistoryCard({ r, onCancel }: { r: ReservationOut; onCancel: (id: string
 
 export default function SimpleReservationTab({ token, cafeId }: Props) {
   const { t } = useI18n()
+  const [adding, setAdding] = useState(false)
+  const { timeZone } = useCafeSettings()
   const week = useWeek()
 
   const [pending,          setPending]          = useState<ReservationOut[]>([])
@@ -574,33 +577,46 @@ export default function SimpleReservationTab({ token, cafeId }: Props) {
         />
       )}
 
+      {adding && (
+        <AddReservationModal
+          token={token}
+          mode="simple"
+          date={todayInTz(timeZone)}
+          minDate={todayInTz(timeZone)}
+          dateEditable
+          onClose={() => setAdding(false)}
+          onAdded={date => {
+            setAdding(false)
+            if (activeTab === 'history' && week.contains(date)) fetchHistory(week.start, week.end)
+          }}
+        />
+      )}
+
       <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
 
-        {/* ── Nagłówek ──────────────────────────────────────────────────── */}
-        <div>
-          <div className="page-header__eyebrow" style={{ marginBottom: '0.375rem' }}>
-            {t('common.management')}
-          </div>
-          <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: '1rem' }}>
-            <h2 style={{
-              fontFamily: "'Playfair Display', serif",
-              fontSize: '1.625rem', fontWeight: 600,
-              color: 'var(--text-dark)', letterSpacing: '-0.01em',
-            }}>
-              {t('res.title')}
-            </h2>
-            <button
-              className="btn btn--outline-dark"
-              style={{ width: 'auto', padding: '0.5rem 1rem', fontSize: '0.8125rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
-              onClick={() => {
-                fetchPending()
-                if (activeTab === 'history') fetchHistory(week.start, week.end)
-              }}
-            >
-              <RefreshCw size={15} />
-              {t('common.refresh')}
-            </button>
-          </div>
+        {/* Przyciski trybu prostego są obok wspólnego nagłówka w ReservationTab. */}
+        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+              <button
+                className="btn btn--primary"
+                style={{ width: 'auto', padding: '0.5rem 1rem', fontSize: '0.8125rem', marginTop: 0, display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
+                onClick={() => setAdding(true)}
+              >
+                <Plus size={15} />
+                {t('res.add')}
+              </button>
+              <button
+                className="btn btn--outline-dark"
+                style={{ width: 'auto', padding: '0.5rem 1rem', fontSize: '0.8125rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
+                onClick={() => {
+                  fetchPending()
+                  if (activeTab === 'history') fetchHistory(week.start, week.end)
+                }}
+              >
+                <RefreshCw size={15} />
+                {t('common.refresh')}
+              </button>
+            </div>
         </div>
 
         {/* ── Tabs ───────────────────────────────────────────────────────── */}

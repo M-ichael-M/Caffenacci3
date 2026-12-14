@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import SimpleReservationTab from './SimpleReservationTab'
+import AddReservationModal from './AddReservationModal'
 import {
   Settings, CalendarDays, ClipboardList, Plus, X, Ban, CircleDot, SlidersHorizontal,
 } from 'lucide-react'
@@ -743,7 +744,8 @@ function AdvancedView({
       {showAddModal && (
         <AddReservationModal
           token={token}
-          settings={settings}
+          mode="advanced"
+          tables={settings.tables}
           date={viewDate}
           onClose={() => setShowAddModal(false)}
           onAdded={() => { setShowAddModal(false); onAdded() }}
@@ -786,144 +788,6 @@ function ReservationRow({ r, onCancel, settings, cancelled = false }: {
     </div>
   )
 }
-// ═════════════════════════════════════════════════════════════════════════════
-// ADD RESERVATION MODAL (advanced)
-// ═════════════════════════════════════════════════════════════════════════════
-
-function AddReservationModal({ token, settings, date, onClose, onAdded }: {
-  token: string; settings: ReservationSettings
-  date: string; onClose: () => void; onAdded: () => void
-}) {
-  const { t, tApi } = useI18n()
-  const dlg = useDialog(onClose)
-  const [tableId, setTableId]     = useState(settings.tables[0]?.id ?? '')
-  const [startTime, setStartTime] = useState('12:00')
-  const [guests, setGuests]       = useState(2)
-  const [name, setName]           = useState('')
-  const [phone, setPhone]         = useState('')
-  const [email, setEmail]         = useState('')
-  const [comment, setComment]     = useState('')
-  const [saving, setSaving]       = useState(false)
-  const [error, setError]         = useState<string | null>(null)
-
-  const selectedTable = settings.tables.find(x => x.id === tableId)
-
-  const handleSubmit = async () => {
-    setError(null)
-    if (!name.trim()) { setError(t('res.modal.err.name')); return }
-    if (!tableId)     { setError(t('res.modal.err.table')); return }
-
-    setSaving(true)
-    try {
-      const res = await fetch(`${API_URL}/reservations`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({
-          table_id: tableId, date, start_time: startTime,
-          guests, guest_name: name.trim(),
-          guest_phone: phone.trim() || null,
-          guest_email: email.trim() || null,
-          comment: comment.trim() || null,
-          client_id: null,
-        }),
-      })
-      if (!res.ok) {
-        const e = await res.json().catch(() => null)
-        setError(tApi(e?.detail, 'res.modal.err.save'))
-        return
-      }
-      onAdded()
-    } catch {
-      setError(t('common.genericError'))
-    } finally { setSaving(false) }
-  }
-
-  return (
-    <div className="menu-editor-overlay" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="menu-editor" {...dlg.props} style={{ maxWidth: 520 }}>
-        <div className="me-header">
-          <div>
-            <div className="me-eyebrow">{t('res.modal.eyebrow')}</div>
-            <h2 className="me-title">{t('res.modal.title')}</h2>
-          </div>
-          <button className="me-close" type="button" onClick={onClose} aria-label={t('common.close')}><X size={16} /></button>
-        </div>
-
-        <div className="me-body" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-          <div className="field">
-            <label className="me-label">{t('res.modal.table')}</label>
-            <select value={tableId} onChange={e => { setTableId(e.target.value); setGuests(1) }}
-              className="me-input" style={{ cursor: 'pointer' }}>
-              {settings.tables.map(tb => (
-                <option key={tb.id} value={tb.id}>
-                  {tableTypeLabel(t, tb.table_type)} · {t('res.seatsShort', { seats: tb.seats })}{tb.label ? ` (${tb.label})` : ''}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div style={{ display: 'flex', gap: '1rem' }}>
-            <div className="field" style={{ flex: 1 }}>
-              <label className="me-label">{t('res.modal.date')}</label>
-              <input type="date" className="me-input" value={date} disabled />
-            </div>
-            <div className="field" style={{ flex: 1 }}>
-              <label className="me-label">{t('res.modal.time')}</label>
-              <input type="time" className="me-input" value={startTime}
-                onChange={e => setStartTime(e.target.value)} />
-            </div>
-          </div>
-
-          <div className="field" style={{ maxWidth: 200 }}>
-            <label className="me-label">
-              {selectedTable ? t('res.modal.guestsMax', { max: selectedTable.seats }) : t('res.modal.guests')}
-            </label>
-            <input type="number" className="me-input" min={1} max={selectedTable?.seats ?? 50}
-              value={guests} onChange={e => setGuests(Number(e.target.value))} />
-          </div>
-
-          <div className="field">
-            <label className="me-label">{t('res.modal.name')}</label>
-            <input type="text" className="me-input" value={name}
-              onChange={e => setName(e.target.value)} placeholder="Jan Kowalski" />
-          </div>
-          <div style={{ display: 'flex', gap: '1rem' }}>
-            <div className="field" style={{ flex: 1 }}>
-              <label className="me-label">{t('res.modal.phone')}</label>
-              <input type="tel" className="me-input" value={phone}
-                onChange={e => setPhone(e.target.value)} placeholder="+48 123 456 789" />
-            </div>
-            <div className="field" style={{ flex: 1 }}>
-              <label className="me-label">{t('res.modal.email')}</label>
-              <input type="email" className="me-input" value={email}
-                onChange={e => setEmail(e.target.value)} placeholder="jan@example.com" />
-            </div>
-          </div>
-          <div className="field">
-            <label className="me-label">{t('res.modal.comment')}</label>
-            <input type="text" className="me-input" value={comment}
-              onChange={e => setComment(e.target.value)}
-              placeholder={t('res.modal.commentPlaceholder')} />
-          </div>
-
-          {error && <div className="form-error" role="alert">{error}</div>}
-        </div>
-
-        <div className="me-footer">
-          <div className="me-footer-actions">
-            <button type="button" className="btn btn--outline-dark" onClick={onClose}>{t('common.cancel')}</button>
-            <button type="button" className="btn btn--primary"
-              style={{ width: 'auto', minWidth: 160 }}
-              onClick={handleSubmit} disabled={saving}>
-              {saving ? t('common.saving') : t('res.modal.save')}
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  )
-}
-
 // ═════════════════════════════════════════════════════════════════════════════
 // SMALL HELPERS
 // ═════════════════════════════════════════════════════════════════════════════
