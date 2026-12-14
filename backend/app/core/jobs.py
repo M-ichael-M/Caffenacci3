@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.core import analytics as analytics_svc
 from app.core import customer_mail as cm
 from app.core import email_challenges
-from app.core.cafe_time import cafe_today, cafe_tz_names, zone
+from app.core.cafe_time import cafe_datetime, cafe_now, cafe_today, cafe_tz_names, zone
 from app.core.database import SessionLocal, engine
 from app.core.time import utcnow
 from app.models.cafe import Cafe
@@ -58,13 +58,11 @@ def expire_stale_entries(db: Session) -> tuple[int, int]:
                 mails.append(cm.order_cancelled(order, cafe, to, "system"))
 
     for reservation in reservations:
-        if reservation.date < today[reservation.cafe_id]:
+        tz = zone(tzs[reservation.cafe_id])
+        if cafe_datetime(reservation.date, reservation.start_time, tz) <= cafe_now(tz):
             reservation.status = ReservationStatus.cancelled
             reservation.cancelled_by = "system"
             reservation.updated_at = now
-            reservation.owner_note = (
-                "Rezerwacja wygasła — kawiarnia nie odpowiedziała przed terminem."
-            )
             n_res += 1
             cafe = cafes.get(reservation.cafe_id)
             if cafe and reservation.client_id and reservation.guest_email:

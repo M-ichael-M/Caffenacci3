@@ -19,7 +19,7 @@ from app.core.config import settings
 from app.core.cafe_time import cafe_tz, cafe_tz_name, cafe_tz_names, cafe_now, cafe_datetime
 from app.core.opening_hours import (
     to_minutes as _to_minutes, from_minutes as _from_minutes, day_of_week as _day_of_week,
-    get_hour_exception, sessions_for,
+    effective_hours_fn, get_hour_exception, sessions_for,
 )
 from app.core.security import decode_access_token
 from app.core.time import utcnow
@@ -45,6 +45,10 @@ from app.schemas.reservation import (
 
 router = APIRouter(prefix="/reservations", tags=["reservations"])
 bearer_scheme = HTTPBearer()
+
+
+def _fmt_end(m: int) -> str:
+    return "24:00" if m >= 1440 else _from_minutes(m)
 
 
 # ── Auth helper (właściciel) ─────────────────────────────────────────────────
@@ -118,7 +122,7 @@ def _reservation_to_out(r: Reservation) -> ReservationOut:
         guest_phone      = r.guest_phone,
         guest_email      = r.guest_email,
         comment          = r.comment,
-        client_id        = r.client_id,
+        from_portal      = r.client_id is not None,
         created_by_owner = r.created_by_owner,
         status           = r.status,
         owner_note       = r.owner_note,
@@ -140,6 +144,17 @@ def _validate_not_in_past(date_str: str, start_time: str, tz) -> None:
             400, detail="Nie można rezerwować na bieżącą ani wcześniejszą godzinę — wybierz późniejszy termin.")
 
 
+def _validate_simple_hours(cafe_id: str, date_str: str, start_time: str, db: Session) -> None:
+    """Tryb simple: godziny z profilu kawiarni (wyjątek > plan tygodniowy)."""
+    sessions = sessions_for(date_str, effective_hours_fn(cafe_id, db))
+    if not sessions:
+        raise HTTPException(400, detail="W tym dniu kawiarnia jest zamknięta.")
+    start = _to_minutes(start_time)
+    if not any(a <= start < b for a, b in sessions):
+        text = ", ".join(f"{_from_minutes(max(a, 0))}–{_from_minutes(b)}" for a, b in sessions)
+        raise HTTPException(400, detail=f"Godzina poza zakresem pracy ({text}).")
+
+
 CLIENT_CANCEL_DEADLINE_MINUTES = 30
 
 
@@ -148,6 +163,23 @@ def _ensure_client_can_cancel(date_str: str, start_time: str, tz) -> None:
     if cafe_now(tz) > start_dt - timedelta(minutes=CLIENT_CANCEL_DEADLINE_MINUTES):
         raise HTTPException(
             400, detail=f"Rezerwację można anulować najpóźniej {CLIENT_CANCEL_DEADLINE_MINUTES} minut przed jej terminem.")
+
+
+BUSY_MSG = "Stolik jest już zajęty w tym terminie."
+DUPLICATE_DAY = "Masz już rezerwację w tej kawiarni na ten dzień."
+
+
+def _ensure_one_per_day(db: Session, client_id: str, cafe_id: str, date_str: str) -> None:
+    # Blokada wiersza klienta serializuje równoległe żądania (Postgres; SQLite ignoruje).
+    db.query(Client.id).filter(Client.id == client_id).with_for_update().first()
+    exists = db.query(Reservation.id).filter(
+        Reservation.client_id == client_id,
+        Reservation.cafe_id == cafe_id,
+        Reservation.date == date_str,
+        Reservation.status.in_((ReservationStatus.pending, ReservationStatus.confirmed)),
+    ).first()
+    if exists:
+        raise HTTPException(409, detail=DUPLICATE_DAY)
 
 
 def _validate_slot(
@@ -197,10 +229,40 @@ def _validate_slot(
         if guests + sum(r.guests for r in overlapping) > table.seats:
             raise HTTPException(400, detail=f"Za mało wolnych miejsc przy stole ({table.seats} total).")
     elif overlapping:
-        raise HTTPException(400, detail="Stolik jest już zajęty w tym terminie.")
+        raise HTTPException(400, detail=BUSY_MSG)
 
     if guests > table.seats:
         raise HTTPException(400, detail=f"Stolik ma tylko {table.seats} miejsc.")
+
+
+def _pick_free_table(
+    s: ReservationSettings, chosen: CafeTable,
+    date: str, start_time: str, guests: int, db: Session,
+) -> CafeTable:
+    """Frontend pokazuje identyczne stoliki jako jedną pozycję — tu wybieramy
+    pierwszy wolny stolik tego samego typu, liczby miejsc i opisu."""
+    label = _norm_label(chosen.label)
+    ids = sorted(
+        t.id for t in s.tables
+        if t.table_type == chosen.table_type and t.seats == chosen.seats
+        and _norm_label(t.label) == label
+    ) or [chosen.id]
+    # Blokuj kandydatów w stałej kolejności, żeby uniknąć deadlocków.
+    locked = (
+        db.query(CafeTable).filter(CafeTable.id.in_(ids))
+        .order_by(CafeTable.id).with_for_update().all()
+    )
+    locked.sort(key=lambda t: (t.id != chosen.id, t.id))
+    last: HTTPException | None = None
+    for table in locked:
+        try:
+            _validate_slot(table, s, date, start_time, guests, db)
+            return table
+        except HTTPException as e:
+            last = e
+    if len(locked) > 1 and last is not None and last.detail == BUSY_MSG:
+        raise HTTPException(400, detail="Brak wolnego stolika tego typu w tym terminie.")
+    raise last or HTTPException(400, detail=BUSY_MSG)
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -469,10 +531,12 @@ def get_reservation_info(
                     continue
                 start_m = 0
                 end_m = min(end_m, 1440)
+            else:
+                end_m = min(end_m, 1440)
             occupied.append(OccupiedSlotOut(
                 table_id=r.table_id,
                 start_time=_from_minutes(start_m) if r.date == previous_date else r.start_time,
-                end_time=_from_minutes(end_m),
+                end_time=_fmt_end(end_m),
                 guests=r.guests,
             ))
 
@@ -522,6 +586,8 @@ def create_reservation_as_client(
         )
 
     _validate_not_in_past(payload.date, payload.start_time, cafe_tz(cafe_id, db))
+    _validate_simple_hours(cafe_id, payload.date, payload.start_time, db)
+    _ensure_one_per_day(db, current_client.id, cafe_id, payload.date)
 
     r = Reservation(
         table_id         = None,
@@ -589,6 +655,7 @@ def create_advanced_reservation_as_client(
     _validate_not_in_past(payload.date, payload.start_time, cafe_tz(cafe_id, db))
 
     _validate_slot(table, s, payload.date, payload.start_time, payload.guests, db)
+    _ensure_one_per_day(db, current_client.id, cafe_id, payload.date)
 
     r = Reservation(
         table_id         = table.id,
@@ -793,29 +860,34 @@ def update_reservation_status(
     "",
     response_model=ReservationOut,
     status_code=status.HTTP_201_CREATED,
-    summary="Utwórz rezerwację (właściciel/pracownik, advanced mode)",
+    summary="Utwórz rezerwację ręcznie (właściciel/pracownik; simple i advanced)",
 )
 def create_reservation(
     payload: ReservationIn,
-    background_tasks: BackgroundTasks,
     cafe_id: str = Depends(get_current_cafe_id),
     db:      Session = Depends(get_db),
 ):
     s = _get_or_create_settings(cafe_id, db)
-    if not s.enabled or s.mode != "advanced":
-        raise HTTPException(400, detail="System rezerwacji nie jest aktywny w trybie zaawansowanym.")
+    if not s.enabled:
+        raise HTTPException(400, detail="System rezerwacji jest wyłączony.")
 
-    table = db.query(CafeTable).filter(
-        CafeTable.id == payload.table_id,
-        CafeTable.settings_id == s.id,
-    ).with_for_update().first()
-    if not table:
-        raise HTTPException(404, detail="Stolik nie istnieje.")
-
-    _validate_slot(table, s, payload.date, payload.start_time, payload.guests, db)
+    if s.mode == "advanced":
+        if not payload.table_id:
+            raise HTTPException(400, detail="Wybierz stolik.")
+        chosen = db.query(CafeTable).filter(
+            CafeTable.id == payload.table_id, CafeTable.settings_id == s.id,
+        ).first()
+        if not chosen:
+            raise HTTPException(404, detail="Stolik nie istnieje.")
+        table = _pick_free_table(s, chosen, payload.date, payload.start_time, payload.guests, db)
+        table_id = table.id
+    else:
+        # Tryb simple nie przypisuje stolika ani nie sprawdza jego pojemności.
+        _validate_not_in_past(payload.date, payload.start_time, cafe_tz(cafe_id, db))
+        table_id = None
 
     r = Reservation(
-        table_id         = table.id,
+        table_id         = table_id,
         cafe_id          = cafe_id,
         date             = payload.date,
         start_time       = payload.start_time,
@@ -824,16 +896,13 @@ def create_reservation(
         guest_phone      = payload.guest_phone,
         guest_email      = payload.guest_email,
         comment          = payload.comment,
-        client_id        = payload.client_id,
-        created_by_owner = payload.client_id is None,
-        status           = ReservationStatus.confirmed,  # właściciel/pracownik = od razu confirmed
+        client_id        = None,
+        created_by_owner = True,
+        status           = ReservationStatus.confirmed,
     )
     db.add(r)
     db.commit()
     db.refresh(r)
-    cafe = db.get(Cafe, cafe_id)
-    if cafe and r.client_id and r.guest_email:
-        background_tasks.add_task(cm.send, cm.reservation_received(r, cafe, r.guest_email))
     return _reservation_to_out(r)
 
 

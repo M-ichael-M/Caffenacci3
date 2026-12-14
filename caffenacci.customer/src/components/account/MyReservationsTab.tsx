@@ -24,7 +24,7 @@ interface ClientReservation {
   guest_phone: string | null
   guest_email: string | null
   comment: string | null
-  client_id: string | null
+  from_portal: boolean
   created_by_owner: boolean
   status: ResStatus
   owner_note: string | null

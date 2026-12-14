@@ -1,5 +1,5 @@
 from __future__ import annotations
-from pydantic import BaseModel, Field, EmailStr
+from pydantic import BaseModel, Field, EmailStr, TypeAdapter, ValidationError, field_validator
 from typing import List, Optional
 from enum import Enum
 from datetime import datetime
@@ -103,8 +103,8 @@ class ClientAdvancedReservationIn(BaseModel):
 # ── Rezerwacja właściciela (zaawansowana) ─────────────────────────────────
 
 class ReservationIn(BaseModel):
-    """Pełny formularz — dla właściciela w trybie advanced."""
-    table_id:    str
+    """Formularz właściciela. W trybie simple table_id jest pomijane."""
+    table_id:    Optional[str] = None
     date:        str  = Field(..., pattern=r"^\d{4}-\d{2}-\d{2}$")
     start_time:  str  = Field(..., pattern=r"^\d{2}:\d{2}$")
     guests:      int  = Field(..., ge=1, le=50)
@@ -112,7 +112,16 @@ class ReservationIn(BaseModel):
     guest_phone: Optional[str] = Field(None, max_length=30)
     guest_email: Optional[str] = Field(None, max_length=255)
     comment:     Optional[str] = Field(None, max_length=1000)
-    client_id:   Optional[str] = None
+
+    @field_validator("guest_email", mode="before")
+    @classmethod
+    def _email(cls, v):
+        if v is None or not str(v).strip():
+            return None
+        try:
+            return TypeAdapter(EmailStr).validate_python(str(v).strip()).lower()
+        except ValidationError:
+            raise ValueError("Podaj prawidłowy adres e-mail.")
 
 
 # ── Status update (akceptacja/odrzucenie — WYŁĄCZNIE simple) ─────────────
@@ -135,7 +144,7 @@ class ReservationOut(BaseModel):
     guest_phone:      Optional[str]
     guest_email:      Optional[str]
     comment:          Optional[str]
-    client_id:        Optional[str]
+    from_portal:      bool = False
     created_by_owner: bool
     status:           ReservationStatusEnum
     owner_note:       Optional[str]
