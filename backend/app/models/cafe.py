@@ -1,6 +1,6 @@
 import uuid
 
-from sqlalchemy import Column, Float, Integer, String
+from sqlalchemy import Boolean, Column, DateTime, Float, Integer, String
 from app.core.types import ID
 
 from app.core.database import Base
@@ -23,6 +23,8 @@ class Cafe(Base):
     # Adres URL publicznej strony — generowany automatycznie z nazwy przy
     # rejestracji (patrz app/core/slugs.py). Unikalny w całej bazie.
     slug = Column(String(160), nullable=True, unique=True, index=True)
+    slug_changed_at = Column(DateTime, nullable=True)
+    slug_correction_used = Column(Boolean, nullable=False, default=False, server_default="false")
 
     # Adres
     country = Column(String(100), nullable=False)

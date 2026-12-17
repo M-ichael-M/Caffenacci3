@@ -267,6 +267,7 @@ class CafeProfileOut(BaseModel):
     profile_complete: bool   # True jeśli logo + godziny są uzupełnione (wymogi obowiązkowe)
 
     updated_at: Optional[datetime]
+    rename_locked_until: Optional[datetime] = None
 
 
 # ── Publiczny widok "wizytówki" ──────────────────────────────────────────────

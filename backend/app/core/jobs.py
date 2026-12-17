@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.core import analytics as analytics_svc
 from app.core import customer_mail as cm
 from app.core import email_challenges
+from app.core.slugs import purge_expired_slugs
 from app.core.cafe_time import cafe_datetime, cafe_now, cafe_today, cafe_tz_names, zone
 from app.core.database import SessionLocal, engine
 from app.core.time import utcnow
@@ -97,6 +98,7 @@ def run_expiration_job() -> tuple[int, int] | None:
 
         analytics_svc.purge(db)
         email_challenges.purge_expired(db)
+        purge_expired_slugs(db)
 
         log.info(
             "Expiration job completed: orders=%s reservations=%s",

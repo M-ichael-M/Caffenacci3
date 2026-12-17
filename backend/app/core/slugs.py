@@ -4,8 +4,11 @@ import hashlib
 import re
 import unicodedata
 import uuid
+from datetime import timedelta
 
 from sqlalchemy.orm import Session
+
+from app.core.time import utcnow
 
 try:
     from text_unidecode import unidecode
@@ -14,6 +17,10 @@ except ModuleNotFoundError:  # Keep the API importable before optional translite
 
 MAX_SLUG_LEN = 80
 FALLBACK = "lokal"
+
+# Ile dawnych adresów może trzymać jedna kawiarnia i jak długo.
+MAX_RESERVED_SLUGS = 2
+SLUG_RESERVATION = timedelta(days=365)
 
 # Slugi, które nigdy nie mogą zostać nadane kawiarni (kolizje z trasami / plikami).
 RESERVED_SLUGS = frozenset({
@@ -93,6 +100,22 @@ def build_cafe_slug(cafe_name: str, city: str) -> str:
     return f"{_truncate(name_slug, room)}-{city_slug}"
 
 
+def _with_suffix(base: str, n: int) -> str:
+    suffix = f"-{n}"
+    return _truncate(base, MAX_SLUG_LEN - len(suffix)) + suffix
+
+
+def slug_matches(slug: str | None, cafe_name: str, city: str) -> bool:
+    """Czy obecny adres nadal pasuje do nazwy i miasta (także z sufiksem -2, -3…)."""
+    if not slug:
+        return False
+    base = build_cafe_slug(cafe_name, city)
+    if slug == base:
+        return True
+    n = slug.rsplit("-", 1)[-1]
+    return n.isdigit() and int(n) >= 2 and slug == _with_suffix(base, int(n))
+
+
 def _is_taken(slug: str, db: Session, exclude_cafe_id: str | None) -> bool:
     from app.models.cafe import Cafe
     from app.models.slug_history import CafeSlugHistory
@@ -106,9 +129,9 @@ def _is_taken(slug: str, db: Session, exclude_cafe_id: str | None) -> bool:
     if q.first():
         return True
 
-    # Stary slug innej kawiarni jest "zajęty" na zawsze — inaczej stary link
-    # zacząłby prowadzić do obcej kawiarni. Własna historia kawiarni nie blokuje.
-    h = db.query(CafeSlugHistory.id).filter(CafeSlugHistory.slug == slug)
+    # Dawny slug innej kawiarni jest zajęty tylko do końca rezerwacji.
+    h = db.query(CafeSlugHistory.id).filter(
+        CafeSlugHistory.slug == slug, CafeSlugHistory.expires_at > utcnow())
     if exclude_cafe_id:
         h = h.filter(CafeSlugHistory.cafe_id != exclude_cafe_id)
     return h.first() is not None
@@ -126,8 +149,7 @@ def generate_unique_slug(
         return base
 
     for n in range(2, 1000):
-        suffix = f"-{n}"
-        candidate = _truncate(base, MAX_SLUG_LEN - len(suffix)) + suffix
+        candidate = _with_suffix(base, n)
         if not _is_taken(candidate, db, exclude_cafe_id):
             return candidate
 
@@ -135,28 +157,60 @@ def generate_unique_slug(
     return f"{_truncate(base, MAX_SLUG_LEN - 9)}-{uuid.uuid4().hex[:8]}"
 
 
-def apply_slug_change(cafe, db: Session) -> bool:
-    """Przelicza slug z aktualnych cafe_name/city. Jeśli się zmienił: stary
-    trafia do historii, nowy do cafes.slug. NIE commituje — robi to wołający
-    (dzięki temu zmiana jest w jednej transakcji z resztą zapisu)."""
+def was_ever_published(cafe_id: str, db: Session) -> bool:
+    from app.models.site import CafeSite
+
+    row = db.query(CafeSite.published_at).filter(CafeSite.cafe_id == cafe_id).first()
+    return bool(row and row[0])
+
+
+def apply_slug_change(cafe, db: Session, *, reserve_old: bool = True) -> bool:
+    """Przelicza slug z aktualnych cafe_name/city. Stary adres trafia do historii
+    tylko, jeśli strona była kiedykolwiek opublikowana i reserve_old=True.
+    NIE commituje — robi to wołający. Limity częstotliwości: core/slug_policy.py."""
     from app.models.slug_history import CafeSlugHistory
 
-    new_slug = generate_unique_slug(cafe.cafe_name, cafe.city, db, exclude_cafe_id=cafe.id)
     old_slug = cafe.slug
+    if slug_matches(old_slug, cafe.cafe_name, cafe.city):
+        return False
+    new_slug = generate_unique_slug(cafe.cafe_name, cafe.city, db, exclude_cafe_id=cafe.id)
     if new_slug == old_slug:
         return False
 
-    if old_slug and not db.query(CafeSlugHistory.id).filter(CafeSlugHistory.slug == old_slug).first():
-        db.add(CafeSlugHistory(cafe_id=cafe.id, slug=old_slug))
-
-    # Powrót do dawnej nazwy: nowy slug nie może jednocześnie wisieć w historii.
+    # Wpisy dla nowego adresu są własne albo wygasłe; dla starego — nieaktualne.
     db.query(CafeSlugHistory).filter(
-        CafeSlugHistory.slug == new_slug,
-        CafeSlugHistory.cafe_id == cafe.id,
+        CafeSlugHistory.slug.in_([s for s in (new_slug, old_slug) if s]),
     ).delete(synchronize_session=False)
 
     cafe.slug = new_slug
+
+    if old_slug and reserve_old and was_ever_published(cafe.id, db):
+        now = utcnow()
+        db.add(CafeSlugHistory(cafe_id=cafe.id, slug=old_slug,
+                               created_at=now, expires_at=now + SLUG_RESERVATION))
+    db.flush()
+
+    # Twardy limit: nadmiarowe (najstarsze) adresy wracają do puli.
+    extra = (
+        db.query(CafeSlugHistory)
+        .filter(CafeSlugHistory.cafe_id == cafe.id)
+        .order_by(CafeSlugHistory.created_at.desc())
+        .offset(MAX_RESERVED_SLUGS)
+        .all()
+    )
+    for row in extra:
+        db.delete(row)
+    db.flush()
     return True
+
+
+def purge_expired_slugs(db: Session) -> int:
+    from app.models.slug_history import CafeSlugHistory
+
+    n = db.query(CafeSlugHistory).filter(
+        CafeSlugHistory.expires_at <= utcnow()).delete(synchronize_session=False)
+    db.commit()
+    return n
 
 
 def resolve_slug(slug: str, db: Session):
@@ -168,7 +222,8 @@ def resolve_slug(slug: str, db: Session):
     if cafe:
         return cafe, True
 
-    row = db.query(CafeSlugHistory).filter(CafeSlugHistory.slug == slug).first()
+    row = db.query(CafeSlugHistory).filter(
+        CafeSlugHistory.slug == slug, CafeSlugHistory.expires_at > utcnow()).first()
     if row:
         cafe = db.query(Cafe).filter(Cafe.id == row.cafe_id).first()
         if cafe:

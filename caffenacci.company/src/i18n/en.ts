@@ -827,7 +827,8 @@ export const en: Record<Exclude<keyof typeof pl, PolishOnlyPlural>, string> = {
   'profile.owner.private': 'This information is never public.',
   'profile.cafe.title': 'Café name',
   'profile.cafe.name': 'Name',
-  'profile.cafe.slugNote': 'Changing the name or city changes the website address; the old address will redirect.',
+  'profile.cafe.slugNote': 'Changing the name or city changes the website address. After publishing you can do it once every 30 days (plus one correction within 24 h). The old address redirects for a year.',
+  'profile.cafe.locked': 'Next name or city change: {date}.',
   'profile.cafe.id': 'Identifier',
   'profile.cafe.idNote': 'The identifier is neither editable nor public.',
   'profile.address.title': 'Address',
@@ -1156,6 +1157,7 @@ export const enApiErrors: Record<string, string> = {
 }
 
 export const enApiPatterns: [RegExp, (m: RegExpMatchArray) => string][] = [
+  [/^Nazwę lub miasto można ponownie zmienić po (.+)\.$/, m => `You can change the name or city again after ${m[1]}.`],
   [/^Zmiana systemu wpłynie na (\d+) klientów z saldem\. Wybierz wyzerowanie sald albo konwersję\.$/, m =>
     `Changing the system affects ${m[1]} customers with a balance. Choose to reset balances or convert them.`],
   [/^Nieprawidłowe alergeny: (.+)$/, m => `Invalid allergens: ${m[1]}`],

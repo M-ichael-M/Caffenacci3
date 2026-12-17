@@ -63,6 +63,7 @@ interface GalleryImage {
 interface CafeProfileData {
   id: string
   cafe_id: string
+  rename_locked_until: string | null
   owner_name: string
   email: string
   phone: string
@@ -793,6 +794,11 @@ export default function ProfileTab({ token }: Props) {
             <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', lineHeight: 1.5, margin: '0.25rem 0 0' }}>
               {t('profile.cafe.slugNote')}
             </p>
+            {profile?.rename_locked_until && (
+              <span className="field__hint">
+                {t('profile.cafe.locked', { date: new Date(profile.rename_locked_until + 'Z').toLocaleString(locale) })}
+              </span>
+            )}
           </div>
           <div className="field">
             <label className="field__label">{t('profile.cafe.id')}</label>

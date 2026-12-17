@@ -20,7 +20,7 @@ from app.core.database import get_db
 from app.core.cafe_time import cafe_tz, cafe_today
 from app.core.security import decode_access_token
 from app.core.time import utcnow
-from app.core.slugs import apply_slug_change
+from app.core.slug_policy import change_slug, rename_locked_until
 from app.core.page_cache import invalidate_cafe
 from app.core.cache_purge import purge_urls, cafe_page_urls
 from app.core.config import settings as app_settings
@@ -192,6 +192,7 @@ def _profile_to_out(cafe: Cafe, profile: CafeProfile, db: Session) -> CafeProfil
         gallery_images=gallery_images,
         profile_complete=logo_complete and hours_complete,
         updated_at=profile.updated_at,
+        rename_locked_until=rename_locked_until(cafe),
     )
 
 
@@ -218,6 +219,7 @@ def save_profile(
     db:           Session = Depends(get_db),
 ):
     profile = _get_or_create_profile(current_cafe.id, db)
+    db.refresh(current_cafe, with_for_update=True)
     old_name, old_city, old_slug = current_cafe.cafe_name, current_cafe.city, current_cafe.slug
 
     # ── Aktualizacja danych z rejestracji (Cafe) ────────────────────────────
@@ -232,7 +234,7 @@ def save_profile(
     # Zmiana nazwy/miasta => nowy slug; stary ląduje w cafe_slug_history.
     # Bez commitu — wszystko idzie w jednej transakcji z resztą zapisu.
     if payload.cafe_name != old_name or payload.city != old_city:
-        apply_slug_change(current_cafe, db)
+        change_slug(current_cafe, db)
     # ── Aktualizacja profilu ────────────────────────────────────────────────
     profile.contact_email         = payload.contact_email
     profile.contact_email_visible = payload.contact_email_visible if payload.contact_email else False

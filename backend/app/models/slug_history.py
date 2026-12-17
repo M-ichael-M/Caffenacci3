@@ -16,3 +16,4 @@ class CafeSlugHistory(Base):
     )
     slug = Column(String(160), nullable=False, unique=True, index=True)
     created_at = Column(DateTime, nullable=False, default=utcnow)
+    expires_at = Column(DateTime, nullable=False)
