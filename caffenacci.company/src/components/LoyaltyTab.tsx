@@ -5,6 +5,7 @@ import { useI18n } from '../i18n'
 import { useCafeSettings, useMoney } from './CafeSettingsContext'
 import { currencyExponent, roundMoney } from '../utils/currency'
 import { computePoints } from '../utils/loyaltyRule'
+import { useDialog } from '../hooks/useDialogs'
 
 // ── Types ─────────────────────────────────────────────────────────────────
 
@@ -51,12 +52,72 @@ interface Props {
   token: string
 }
 
+interface ModeImpact { from_mode: LoyaltyMode; to_mode: LoyaltyMode; clients: number; total: number }
+interface Migration { migration: 'reset' | 'convert'; convert_rate?: number }
+
 const API = API_URL
 
 class ApiError extends Error {}
 
 function uid() {
   return Math.random().toString(36).slice(2)
+}
+
+function ModeChangeModal({ impact, stampsMax, saving, error, onConfirm, onClose }: {
+  impact: ModeImpact; stampsMax: number; saving: boolean; error: string | null
+  onConfirm: (m: Migration) => void; onClose: () => void
+}) {
+  const { t } = useI18n()
+  const dlg = useDialog(() => { if (!saving) onClose() })
+  const [choice, setChoice] = useState<'reset' | 'convert'>('convert')
+  const [rate, setRate] = useState('10')
+  const rateN = parseInt(rate, 10)
+  const rateOk = Number.isInteger(Number(rate)) && rateN >= 1
+  const toStamps = impact.to_mode === 'stamps'
+  const sample = toStamps ? Math.round((rateOk ? rateN : 1) * 2.5) : 3
+  const result = toStamps ? Math.min(Math.floor(sample / (rateOk ? rateN : 1)), stampsMax) : sample * (rateOk ? rateN : 1)
+
+  return (
+    <div className="menu-editor-overlay" onClick={e => { if (e.target === e.currentTarget && !saving) onClose() }}>
+      <div className="menu-editor" {...dlg.props} style={{ maxWidth: 520, height: 'auto' }}>
+        <div className="me-header">
+          <div>
+            <div className="me-eyebrow">{t('loyalty.mode.eyebrow')}</div>
+            <h2 className="me-title">{t('loyalty.mode.title')}</h2>
+          </div>
+          <button className="me-close" type="button" onClick={onClose} disabled={saving} aria-label={t('common.close')}><X size={16} /></button>
+        </div>
+        <div className="me-body" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          <div className="form-error" role="alert">{t(`loyalty.mode.warn.${impact.from_mode}`, { clients: impact.clients, total: impact.total })}</div>
+          <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+            <button type="button" className={`res-mode-btn${choice === 'convert' ? ' res-mode-btn--active' : ''}`} onClick={() => setChoice('convert')}>{t('loyalty.mode.convert')}</button>
+            <button type="button" className={`res-mode-btn${choice === 'reset' ? ' res-mode-btn--active' : ''}`} onClick={() => setChoice('reset')}>{t('loyalty.mode.reset')}</button>
+          </div>
+          {choice === 'reset' ? (
+            <p style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', lineHeight: 1.6 }}>{t('loyalty.mode.reset.hint')}</p>
+          ) : (
+            <>
+              <div className="field" style={{ maxWidth: 260 }}>
+                <label className="me-label">{t('loyalty.mode.rate')}</label>
+                <input className="me-input" type="number" min={1} step={1} value={rate} onChange={e => setRate(e.target.value)} />
+              </div>
+              <p style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', lineHeight: 1.6 }}>
+                {rateOk ? t(`loyalty.mode.example.${impact.to_mode}`, { sample, result, max: stampsMax }) : t('loyalty.mode.err.rate')}
+              </p>
+            </>
+          )}
+          {error && <div className="form-error" role="alert">{error}</div>}
+        </div>
+        <div className="me-footer"><div className="me-footer-actions">
+          <button type="button" className="btn btn--outline-dark" onClick={onClose} disabled={saving}>{t('loyalty.mode.back')}</button>
+          <button type="button" className="btn btn--primary acc-danger-btn" disabled={saving || (choice === 'convert' && !rateOk)}
+            onClick={() => onConfirm(choice === 'reset' ? { migration: 'reset' } : { migration: 'convert', convert_rate: rateN })}>
+            {saving ? t('common.saving') : t('loyalty.mode.confirm')}
+          </button>
+        </div></div>
+      </div>
+    </div>
+  )
 }
 
 // ── Toggle (spójny z resztą aplikacji) ───────────────────────────────────
@@ -103,6 +164,8 @@ export default function LoyaltyTab({ token }: Props) {
 
   const [enabled, setEnabled]   = useState(false)
   const [mode, setMode]         = useState<LoyaltyMode>('points')
+  const [savedMode, setSavedMode] = useState<LoyaltyMode>('points')
+  const [impact, setImpact] = useState<ModeImpact | null>(null)
   const [rewards, setRewards]   = useState<RewardDraft[]>([])
   const [stampsMax, setStampsMax] = useState(10)
   const [stampsEarnDesc, setStampsEarnDesc]     = useState('')
@@ -146,6 +209,7 @@ export default function LoyaltyTab({ token }: Props) {
         const data: LoyaltySettingsData = await res.json()
         setEnabled(data.enabled)
         setMode(data.mode)
+        setSavedMode(data.mode)
         setStampsMax(data.stamps_max)
         setPointsPerAmount(String(data.points_per_amount))
         setPointsAmountUnit(String(data.points_amount_unit))
@@ -168,9 +232,35 @@ export default function LoyaltyTab({ token }: Props) {
 
   // ── Save settings ─────────────────────────────────────────────────────
 
+  const buildBody = () => ({
+    enabled, mode, stamps_max: stampsMax,
+    stamps_earn_desc: stampsEarnDesc.trim() || null,
+    stamps_reward_desc: stampsRewardDesc.trim() || null,
+    points_per_amount: perN >= 1 ? perN : null,
+    points_amount_unit: unitN >= 1 ? unitN : null,
+    rewards: rewards.map((r, i) => ({ name: r.name.trim(), cost_points: parseInt(r.cost_points, 10) || 0, position: i })),
+  })
+
+  const persist = async (m?: Migration): Promise<boolean> => {
+    setSaving(true)
+    try {
+      const res = await fetch(`${API}/loyalty/settings`, {
+        method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ ...buildBody(), ...(m ?? {}) }),
+      })
+      await failIfNotOk(res, 'loyalty.err.save')
+      await fetchSettings()
+      setImpact(null)
+      setSaveMsg({ type: 'ok', text: t('loyalty.saved') })
+      return true
+    } catch (err: unknown) {
+      setSaveMsg({ type: 'err', text: messageOf(err, 'loyalty.err.save') })
+      return false
+    } finally { setSaving(false) }
+  }
+
   const handleSave = async () => {
     setSaveMsg(null)
-
     if (mode === 'points') {
       if (!ruleValid) { setSaveMsg({ type: 'err', text: t('loyalty.err.rule') }); return }
       for (const r of rewards) {
@@ -179,34 +269,22 @@ export default function LoyaltyTab({ token }: Props) {
         if (isNaN(cost) || cost < 1) { setSaveMsg({ type: 'err', text: t('loyalty.err.rewardCost', { name: r.name }) }); return }
       }
     }
-
-    setSaving(true)
-    try {
-      const body = {
-        enabled,
-        mode,
-        stamps_max: stampsMax,
-        stamps_earn_desc: stampsEarnDesc.trim() || null,
-        stamps_reward_desc: stampsRewardDesc.trim() || null,
-        points_per_amount: perN >= 1 ? perN : null,
-        points_amount_unit: unitN >= 1 ? unitN : null,
-        rewards: rewards.map((r, i) => ({
-          name: r.name.trim(),
-          cost_points: parseInt(r.cost_points, 10) || 0,
-          position: i,
-        })),
-      }
-      const res = await fetch(`${API}/loyalty/settings`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify(body),
-      })
-      await failIfNotOk(res, 'loyalty.err.save')
-      await fetchSettings()
-      setSaveMsg({ type: 'ok', text: t('loyalty.saved') })
-    } catch (err: unknown) {
-      setSaveMsg({ type: 'err', text: messageOf(err, 'loyalty.err.save') })
-    } finally { setSaving(false) }
+    if (mode !== savedMode) {
+      setSaving(true)
+      try {
+        const res = await fetch(`${API}/loyalty/settings/impact`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify(buildBody()),
+        })
+        await failIfNotOk(res, 'loyalty.err.save')
+        const d: ModeImpact = await res.json()
+        if (d.clients > 0) { setImpact(d); return }
+      } catch (err: unknown) {
+        setSaveMsg({ type: 'err', text: messageOf(err, 'loyalty.err.save') })
+        return
+      } finally { setSaving(false) }
+    }
+    await persist()
   }
 
   // ── Kasa: wyszukiwanie klienta ──────────────────────────────────────────
@@ -296,6 +374,9 @@ export default function LoyaltyTab({ token }: Props) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+      {impact && <ModeChangeModal impact={impact} stampsMax={stampsMax} saving={saving}
+        error={saveMsg?.type === 'err' ? saveMsg.text : null}
+        onConfirm={m => { void persist(m) }} onClose={() => setImpact(null)} />}
 
       <div>
         <div className="page-header__eyebrow" style={{ marginBottom: '0.25rem' }}>

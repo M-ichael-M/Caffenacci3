@@ -457,6 +457,19 @@ export const en: Record<Exclude<keyof typeof pl, PolishOnlyPlural>, string> = {
   'loyalty.err.operation': 'Operation failed.',
   'loyalty.err.amount': 'Enter a valid transaction amount.',
   'loyalty.err.rule': 'The rate must be made of positive whole numbers.',
+  'loyalty.mode.eyebrow': 'System change',
+  'loyalty.mode.title': 'Change loyalty system',
+  'loyalty.mode.warn.points': 'Customers with a points balance: {clients} ({total} pts in total). You are switching to stamps.',
+  'loyalty.mode.warn.stamps': 'Customers with stamps: {clients} ({total} in total). You are switching to points.',
+  'loyalty.mode.convert': 'Convert balances',
+  'loyalty.mode.reset': 'Reset balances',
+  'loyalty.mode.reset.hint': 'Everyone starts from zero. This cannot be undone.',
+  'loyalty.mode.rate': 'How many points = 1 stamp',
+  'loyalty.mode.example.stamps': 'Example: {sample} pts → stamps: {result} (max {max}, the excess is lost).',
+  'loyalty.mode.example.points': 'Example: stamps: {sample} → points: {result}.',
+  'loyalty.mode.err.rate': 'Enter a rate (whole number ≥ 1).',
+  'loyalty.mode.confirm': 'Save and change system',
+  'loyalty.mode.back': 'Back to settings',
   'loyalty.till.title': 'Till — serving a customer',
   'loyalty.till.code': 'Customer loyalty code',
   'loyalty.till.codePlaceholder': 'e.g. 7K3P9XQ2',
@@ -1139,9 +1152,12 @@ export const enApiErrors: Record<string, string> = {
   'Kod został już wysłany. Poczekaj chwilę.': 'A code has already been sent. Please wait a moment.',
   'Podaj prawidłowy adres profilu (https://…).': 'Enter a valid profile address (https://…).',
   'Adres nie pasuje do wybranej platformy.': 'The address does not match the selected platform.',
+  'Podaj przelicznik konwersji.': 'Enter the conversion rate.',
 }
 
 export const enApiPatterns: [RegExp, (m: RegExpMatchArray) => string][] = [
+  [/^Zmiana systemu wpłynie na (\d+) klientów z saldem\. Wybierz wyzerowanie sald albo konwersję\.$/, m =>
+    `Changing the system affects ${m[1]} customers with a balance. Choose to reset balances or convert them.`],
   [/^Nieprawidłowe alergeny: (.+)$/, m => `Invalid allergens: ${m[1]}`],
   [/^Za mało punktów — potrzeba (\d+), dostępne (\d+)\.$/, m => `Not enough points — ${m[1]} needed, ${m[2]} available.`],
   [/^Godzina poza zakresem pracy \((.+)\)\.$/, m => `The time is outside working hours (${m[1]}).`],

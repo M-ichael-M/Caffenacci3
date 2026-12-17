@@ -5,7 +5,7 @@ from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from sqlalchemy import update
+from sqlalchemy import func, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
@@ -31,7 +31,7 @@ from app.schemas.loyalty import (
     LoyaltyLookupOut, LoyaltyEarnIn, LoyaltyRedeemIn, LoyaltyStampActionIn,
     LoyaltyBalanceOut, ClientLoyaltyCodeOut,
     ClientCafeLoyaltyOut, ClientCafeLoyaltyListOut,
-    ClientLoyaltyBalanceOut,
+    ClientLoyaltyBalanceOut, LoyaltyImpactOut,
 )
 
 SQL_INT_MAX = 2_147_483_647   # upper bound for Integer columns (points, points_delta)
@@ -119,6 +119,40 @@ def _find_client_by_code(code: str, db: Session) -> Client:
     return client
 
 
+def _mode_impact(db: Session, cafe_id: str, old_mode: str, new_mode: str) -> LoyaltyImpactOut:
+    clients = total = 0
+    if old_mode != new_mode:
+        col = ClientLoyalty.points if old_mode == "points" else ClientLoyalty.stamps
+        clients, total = (
+            db.query(func.count(ClientLoyalty.id), func.coalesce(func.sum(col), 0))
+            .filter(ClientLoyalty.cafe_id == cafe_id, col > 0)
+            .one()
+        )
+    return LoyaltyImpactOut(
+        from_mode=old_mode, to_mode=new_mode, clients=int(clients), total=int(total),
+    )
+
+
+def _migrate_balances(
+    db: Session, cafe_id: str, old_mode: str, new_mode: str,
+    how: str, rate: int | None, stamps_max: int,
+) -> None:
+    """Zeruje stary system u wszystkich klientów kawiarni; przy 'convert' przelicza
+    saldo na nowy system. Bez commitu — robi go wołający (jedna transakcja z ustawieniami)."""
+    now = utcnow()
+    rows = db.query(ClientLoyalty).filter(ClientLoyalty.cafe_id == cafe_id).all()
+    for cl in rows:
+        old = cl.points if old_mode == "points" else cl.stamps
+        cl.points = 0
+        cl.stamps = 0
+        if how == "convert" and old > 0 and rate:
+            if new_mode == "stamps":
+                cl.stamps = min(old // rate, stamps_max)      # nadwyżka przepada
+            else:
+                cl.points = min(old * rate, SQL_INT_MAX)
+        cl.updated_at = now
+
+
 # ══════════════════════════════════════════════════════════════════════════════
 # USTAWIENIA (właściciel)
 # ══════════════════════════════════════════════════════════════════════════════
@@ -132,6 +166,17 @@ def get_settings(
     return _get_or_create_settings(cafe_id, db, create=False)
 
 
+@router.post("/settings/impact", response_model=LoyaltyImpactOut,
+             summary="Ilu klientów dotknie zmiana trybu programu (bez zapisu)")
+def settings_impact(
+    payload:      LoyaltySettingsIn,
+    current_cafe: Cafe    = Depends(get_current_cafe),
+    db:           Session = Depends(get_db),
+):
+    s = _get_or_create_settings(current_cafe.id, db, create=False)
+    return _mode_impact(db, current_cafe.id, s.mode, payload.mode)
+
+
 @router.put("/settings", response_model=LoyaltySettingsOut,
             summary="Zapisz ustawienia programu lojalnościowego")
 def save_settings(
@@ -140,6 +185,21 @@ def save_settings(
     db:           Session = Depends(get_db),
 ):
     s = _get_or_create_settings(current_cafe.id, db)
+
+    impact = _mode_impact(db, current_cafe.id, s.mode, payload.mode)
+    if impact.clients > 0:
+        if payload.migration is None:
+            raise HTTPException(
+                409,
+                detail=f"Zmiana systemu wpłynie na {impact.clients} klientów z saldem. "
+                       "Wybierz wyzerowanie sald albo konwersję.",
+            )
+        if payload.migration == "convert" and not payload.convert_rate:
+            raise HTTPException(400, detail="Podaj przelicznik konwersji.")
+        _migrate_balances(
+            db, current_cafe.id, s.mode, payload.mode,
+            payload.migration, payload.convert_rate, payload.stamps_max,
+        )
 
     s.enabled            = payload.enabled
     s.mode               = payload.mode
