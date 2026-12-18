@@ -1,9 +1,11 @@
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
-import { Languages, Download, Upload, Loader2, FileText, CheckCircle2, AlertTriangle } from 'lucide-react'
+import { forwardRef, useState, useEffect, useCallback, useImperativeHandle, useMemo, useRef } from 'react'
+import { Languages, Download, Upload, Loader2, FileText, CheckCircle2 } from 'lucide-react'
 import { API_URL } from '../config'
-import { formatCurrency, formatDate, makeCollator, type LocaleFormat } from '../utils/localeFormat'
+import { makeCollator } from '../utils/localeFormat'
 import { useI18n } from '../i18n'
 import { Combobox as SearchableSelect } from './Combobox'
+import CollapsibleCard from './CollapsibleCard'
+import { useToast } from './Toast'
 export { SearchableSelect }
 
 // ── Types (zgodne z backend/app/schemas/translation.py) ───────────────────
@@ -51,13 +53,19 @@ interface Overview {
   }
 }
 
+export interface LanguagesHandle {
+  /** true = nic do zapisania albo zapis się udał */
+  save: () => Promise<boolean>
+  discard: () => void
+}
+
 interface Props {
   token: string
+  onDirtyChange?: (dirty: boolean) => void
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────
 
-/** Błąd API z surowym `detail` — tłumaczenie robi komponent (errMsg). */
 class ApiError extends Error {
   detail: unknown
   constructor(detail: unknown) { super('api'); this.detail = detail }
@@ -103,8 +111,9 @@ const STATE_BADGE: Record<TrState, string> = {
 
 // ═════════════════════════════════════════════════════════════════════════════
 
-export default function LanguagesCard({ token }: Props) {
+const LanguagesCard = forwardRef<LanguagesHandle, Props>(function LanguagesCard({ token, onDirtyChange }, ref) {
   const { t, tApi } = useI18n()
+  const toast = useToast()
   const [languages, setLanguages]   = useState<LanguageInfo[]>([])
   const [overview, setOverview]     = useState<Overview | null>(null)
   const [loading, setLoading]       = useState(true)
@@ -113,20 +122,15 @@ export default function LanguagesCard({ token }: Props) {
   const [primary, setPrimary]     = useState('pl')
   const [secondary, setSecondary] = useState('')
 
-  const [saving, setSaving]   = useState(false)
-  const [msg, setMsg]         = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
-
   const [generating, setGenerating] = useState(false)
   const [readyPkg, setReadyPkg]     = useState<PackageFile | null>(null)
   const [genError, setGenError]     = useState<string | null>(null)
 
-  const [file, setFile]             = useState<File | null>(null)
-  const [uploading, setUploading]   = useState(false)
-  const [uploadMsg, setUploadMsg]   = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
+  const [file, setFile]           = useState<File | null>(null)
+  const [uploading, setUploading] = useState(false)
+  const [uploadMsg, setUploadMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-
-  /** Błąd API (string lub lista błędów walidacji) → komunikat w języku panelu. */
   const errMsg = (e: unknown, fallbackKey: string): string => {
     if (!(e instanceof ApiError)) return t(fallbackKey)
     const d = e.detail
@@ -146,9 +150,7 @@ export default function LanguagesCard({ token }: Props) {
   }, [])
 
   const refresh = useCallback(async () => {
-    try {
-      applyOverview(await api<Overview>(token, '/i18n/settings'))
-    } catch { /* zostaw poprzedni stan */ }
+    try { applyOverview(await api<Overview>(token, '/i18n/settings')) } catch { /* zostaw poprzedni stan */ }
   }, [token, applyOverview])
 
   useEffect(() => {
@@ -160,21 +162,15 @@ export default function LanguagesCard({ token }: Props) {
         ])
         setLanguages(opts.languages)
         applyOverview(ov)
-      } catch {
-        setLoadFailed(true)
-      } finally {
-        setLoading(false)
-      }
+      } catch { setLoadFailed(true) }
+      finally { setLoading(false) }
     })()
   }, [token, applyOverview])
 
-  // Treść mogła się zmienić w innej zakładce (profil) — odśwież status.
   useEffect(() => {
     window.addEventListener('caffenacci:profile-saved', refresh)
     return () => window.removeEventListener('caffenacci:profile-saved', refresh)
   }, [refresh])
-
-  // ── Nazwy języków: angielska i lokalna (zostają takie same w obu językach panelu) ──
 
   const labelOf = useMemo(() => {
     const byCode = new Map(languages.map(l => [l.code, l]))
@@ -191,47 +187,48 @@ export default function LanguagesCard({ token }: Props) {
   }, [languages, labelOf])
 
   const saved = overview?.settings
-  const dirty = !!saved && (
-    saved.primary_language !== primary ||
-    (saved.secondary_language ?? '') !== secondary
-  )
+  const dirty = !!saved && (saved.primary_language !== primary || (saved.secondary_language ?? '') !== secondary)
 
-  // ── Akcje ───────────────────────────────────────────────────────────────
+  useEffect(() => { onDirtyChange?.(dirty) }, [dirty, onDirtyChange])
 
-  const handleSave = async () => {
-    setSaving(true); setMsg(null)
-    try {
-      const ov = await api<Overview>(token, '/i18n/settings', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ primary_language: primary, secondary_language: secondary || null }),
-      })
-      applyOverview(ov)
-      setReadyPkg(null)
-      setMsg({ type: 'ok', text: t('languages.saved') })
-      window.dispatchEvent(new Event('caffenacci:profile-saved'))
-    } catch (e) {
-      setMsg({ type: 'err', text: errMsg(e, 'languages.err.save') })
-    } finally { setSaving(false) }
-  }
+  // ── Zapis (wywoływany wspólnym paskiem w WebsiteTab) ─────────────────────
+
+  useImperativeHandle(ref, () => ({
+    save: async () => {
+      if (!dirty) return true
+      try {
+        const ov = await api<Overview>(token, '/i18n/settings', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ primary_language: primary, secondary_language: secondary || null }),
+        })
+        applyOverview(ov)
+        setReadyPkg(null)
+        window.dispatchEvent(new Event('caffenacci:profile-saved'))
+        return true
+      } catch (e) {
+        toast.error(errMsg(e, 'languages.err.save'))
+        return false
+      }
+    },
+    discard: () => {
+      if (saved) { setPrimary(saved.primary_language); setSecondary(saved.secondary_language ?? '') }
+    },
+  }))
 
   const handleGenerate = async () => {
     setGenerating(true); setGenError(null)
     try {
       setReadyPkg(await api<PackageFile>(token, '/i18n/packages', { method: 'POST' }))
       await refresh()
-    } catch (e) {
-      setGenError(errMsg(e, 'languages.err.generate'))
-    } finally { setGenerating(false) }
+    } catch (e) { setGenError(errMsg(e, 'languages.err.generate')) }
+    finally { setGenerating(false) }
   }
 
   const handleDownloadLatest = async (id: string) => {
     setGenError(null)
-    try {
-      triggerDownload(await api<PackageFile>(token, `/i18n/packages/${id}`))
-    } catch (e) {
-      setGenError(errMsg(e, 'languages.err.download'))
-    }
+    try { triggerDownload(await api<PackageFile>(token, `/i18n/packages/${id}`)) }
+    catch (e) { setGenError(errMsg(e, 'languages.err.download')) }
   }
 
   const handleUpload = async () => {
@@ -244,19 +241,9 @@ export default function LanguagesCard({ token }: Props) {
       setUploadMsg({ type: 'ok', text: t('languages.uploaded') })
       setFile(null); setReadyPkg(null)
       if (fileInputRef.current) fileInputRef.current.value = ''
-    } catch (e) {
-      setUploadMsg({ type: 'err', text: errMsg(e, 'languages.err.upload') })
-    } finally { setUploading(false) }
+    } catch (e) { setUploadMsg({ type: 'err', text: errMsg(e, 'languages.err.upload') }) }
+    finally { setUploading(false) }
   }
-
-  // ── Podgląd formatowania (te same helpery co strona klienta) ──
-
-  const previewFor = (code: string): { f: LocaleFormat; dir: string } | null => {
-    const l = languages.find(x => x.code === code)
-    if (!l) return null
-    return { f: { locale: l.locale, dir: l.dir, collator_locale: l.collator_locale, currency: saved?.currency ?? 'PLN', time_zone: saved?.time_zone ?? 'Europe/Warsaw' }, dir: l.dir }
-  }
-  const today = new Date().toISOString().slice(0, 10)
 
   // ── Render ───────────────────────────────────────────────────────────────
 
@@ -268,158 +255,121 @@ export default function LanguagesCard({ token }: Props) {
   }
 
   const st = overview.status
+  const hasSecondary = !!saved?.secondary_language
   const secLabel = saved?.secondary_language ? labelOf(saved.secondary_language) : ''
   const readyInfo: { id: string; version: number } | null =
     readyPkg ?? (st.latest_package?.is_current ? st.latest_package : null)
-  const changesText = st.changes
-    ? t('languages.stale.changes', { added: st.changes.added, removed: st.changes.removed })
-    : ''
+  const changesText = st.changes ? t('languages.stale.changes', { added: st.changes.added, removed: st.changes.removed }) : ''
+
+  const badge = hasSecondary
+    ? <span className={`pf-badge ${STATE_BADGE[st.state]}`}>{t(`languages.state.${st.state}`)}</span>
+    : undefined
 
   return (
-    <div className="info-card">
-      <div className="info-card__header" style={{ justifyContent: 'space-between' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.625rem' }}>
-          <span className="info-card__icon"><Languages size={20} /></span>
-          <h2 className="info-card__title">{t('languages.title')}</h2>
-        </div>
-        {saved?.secondary_language && (
-          <span className={`pf-badge ${STATE_BADGE[st.state]}`}>{t(`languages.state.${st.state}`)}</span>
-        )}
+    <CollapsibleCard id="languages" icon={Languages} title={t('languages.title')} badge={badge}>
+      <p className="lg-hint">{t('languages.intro')}</p>
+
+      <div className="lg-pickers">
+        <SearchableSelect label={t('languages.primary')} value={primary}
+          onChange={value => { setPrimary(value); if (value === secondary) setSecondary('') }}
+          placeholder={t('languages.searchLanguage')}
+          options={sortedLanguages.map(l => ({ value: l.code, label: labelOf(l.code), searchText: `${l.code} ${l.name_en} ${l.native_name}` }))} />
+        <SearchableSelect label={t('languages.secondary')} value={secondary}
+          onChange={setSecondary} placeholder={t('languages.searchLanguage')} emptyLabel={t('languages.none')}
+          options={sortedLanguages.filter(l => l.code !== primary).map(l => ({ value: l.code, label: labelOf(l.code), searchText: `${l.code} ${l.name_en} ${l.native_name}` }))} />
       </div>
 
-      <div className="info-card__body">
-        <p style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', marginTop: '-0.25rem', lineHeight: 1.6 }}>
-          {t('languages.intro')}
-        </p>
+      {hasSecondary && (
+        <>
+          {dirty && <div className="pf-note pf-note--warn" role="status">{t('languages.dirty')}</div>}
 
-        {msg && <div className={msg.type === 'ok' ? 'form-success' : 'form-error'}>{msg.text}</div>}
-
-        <details className="language-settings-group">
-          <summary className="language-settings-group__heading"><strong>{t('languages.group.languages')}</strong><span>{t('languages.group.languages.hint')}</span></summary>
-          <div className="language-picker-grid">
-            <SearchableSelect label={t('languages.primary')} value={primary}
-              onChange={value => { setPrimary(value); if (value === secondary) setSecondary('') }}
-              placeholder={t('languages.searchLanguage')} options={sortedLanguages.map(l => ({ value: l.code, label: labelOf(l.code), searchText: `${l.code} ${l.name_en} ${l.native_name}` }))} />
-            <SearchableSelect label={t('languages.secondary')} value={secondary}
-              onChange={setSecondary} placeholder={t('languages.searchLanguage')} emptyLabel={t('languages.none')}
-              options={sortedLanguages.filter(l => l.code !== primary).map(l => ({ value: l.code, label: labelOf(l.code), searchText: `${l.code} ${l.name_en} ${l.native_name}` }))} />
-          </div>
-        </details>
-
-
-
-        {/* Podgląd formatów dla wybranych języków */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.375rem' }}>
-          {[primary, secondary].filter(Boolean).map(code => {
-            const p = previewFor(code)
-            if (!p) return null
-            return (
-              <div key={code} dir={p.dir} style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
-                <strong style={{ color: 'var(--text-dark)' }}>{labelOf(code)}:</strong>{' '}
-                {formatCurrency(1234.5, p.f)} · {formatDate(today, p.f)}
-              </div>
-            )
-          })}
-        </div>
-
-        <div>
-          <button type="button" className="btn btn--primary" style={{ width: 'auto', marginTop: 0 }}
-            onClick={handleSave} disabled={saving || !dirty}>
-            {saving ? t('common.saving') : t('languages.save')}
-          </button>
-        </div>
-
-        {/* ── Tłumaczenie ─────────────────────────────────────────────────── */}
-        {saved?.secondary_language && (
-          <div style={{ borderTop: '1px solid var(--border)', paddingTop: '1.25rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-            <div className="res-settings-block__title" style={{ marginBottom: 0 }}>
-              {t('languages.translation', { lang: secLabel })}
+          {!dirty && st.state === 'stale' && (
+            <div className="pf-note pf-note--warn" role="status">
+              {t('languages.stale', { changes: changesText, lang: secLabel })}
             </div>
+          )}
+          {!dirty && st.state === 'current' && st.translation && (
+            <div className="form-success" style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+              <CheckCircle2 size={16} />
+              {t('languages.current', { version: st.translation.package_version, texts: t('languages.texts', { count: st.translation.units_count }) })}
+            </div>
+          )}
 
-            {dirty && (
-              <div className="form-error">{t('languages.dirty')}</div>
-            )}
-
-            {st.state === 'stale' && (
-              <div className="form-error" style={{ display: 'flex', gap: '0.5rem', alignItems: 'flex-start' }}>
-                <AlertTriangle size={16} style={{ flexShrink: 0, marginTop: 2 }} />
-                <span>{t('languages.stale', { changes: changesText, lang: secLabel })}</span>
-              </div>
-            )}
-
-            {st.state === 'current' && st.translation && (
-              <div className="form-success" style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-                <CheckCircle2 size={16} />
-                {t('languages.current', { version: st.translation.package_version, texts: t('languages.texts', { count: st.translation.units_count }) })}
-              </div>
-            )}
-
-            {/* Krok 1 — generowanie */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.625rem' }}>
-              <div className="me-label">{t('languages.step1')}</div>
-              <div>
-                <button type="button" className="btn btn--outline-dark"
-                  style={{ width: 'auto', display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}
-                  onClick={handleGenerate} disabled={generating || dirty}>
-                  {generating ? <Loader2 size={16} style={{ animation: 'spin 0.9s linear infinite' }} /> : <FileText size={16} />}
-                  {t('languages.generate')}
-                </button>
-                {st.units_count > 0 && (
-                  <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginLeft: '0.75rem' }}>
-                    {t('languages.toTranslate', { texts: t('languages.texts', { count: st.units_count }) })}
-                  </span>
+          <ol className="lg-steps">
+            {/* 1 — generowanie */}
+            <li className="lg-step">
+              <span className="lg-step__n" aria-hidden="true">1</span>
+              <div className="lg-step__body">
+                <div className="lg-step__title">{t('languages.step1')}</div>
+                <div className="lg-step__row">
+                  <button type="button" className="btn btn--outline-dark btn--sm"
+                    style={{ width: 'auto', display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}
+                    onClick={handleGenerate} disabled={generating || dirty}>
+                    {generating ? <Loader2 size={15} className="ws-spin" /> : <FileText size={15} />}
+                    {t('languages.generate')}
+                  </button>
+                  {st.units_count > 0 && (
+                    <span className="lg-step__meta">{t('languages.toTranslate', { texts: t('languages.texts', { count: st.units_count }) })}</span>
+                  )}
+                </div>
+                {genError && <div className="form-error">{genError}</div>}
+                {readyInfo && (
+                  <div className="lg-file">
+                    <span translate="no">{readyPkg ? readyPkg.filename : t('languages.file.title', { version: readyInfo.version })}</span>
+                    <button type="button" className="btn btn--primary btn--sm"
+                      style={{ width: 'auto', marginTop: 0, display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
+                      onClick={() => readyPkg ? triggerDownload(readyPkg) : handleDownloadLatest(readyInfo.id)}>
+                      <Download size={14} /> {t('languages.download')}
+                    </button>
+                  </div>
                 )}
               </div>
-              {genError && <div className="form-error">{genError}</div>}
+            </li>
 
-              {readyInfo && (
-                <div className="res-table-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', flexWrap: 'wrap' }}>
-                  <div style={{ fontSize: '0.875rem', color: 'var(--text-dark)' }}>
-                    <strong translate="no">{readyPkg ? readyPkg.filename : t('languages.file.title', { version: readyInfo.version })}</strong>
-                    <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                      {t('languages.file.sub', { version: readyInfo.version })}
-                    </div>
-                  </div>
+            {/* 2 — tłumaczenie (instrukcja zwinięta) */}
+            <li className="lg-step">
+              <span className="lg-step__n" aria-hidden="true">2</span>
+              <div className="lg-step__body">
+                <div className="lg-step__title">{t('languages.step2', { lang: secLabel })}</div>
+                <details className="lg-help">
+                  <summary>{t('languages.help')}</summary>
+                  <p>{t('languages.step2.a')} <code>[[[0001]]]</code> {t('languages.step2.b')}</p>
+                </details>
+              </div>
+            </li>
+
+            {/* 3 — wgranie */}
+            <li className="lg-step">
+              <span className="lg-step__n" aria-hidden="true">3</span>
+              <div className="lg-step__body">
+                <div className="lg-step__title">{t('languages.step3')}</div>
+                <div className="translation-file-row">
+                  <input ref={fileInputRef} className="translation-file-input" type="file" accept=".txt,text/plain"
+                    onChange={e => { setFile(e.target.files?.[0] ?? null); setUploadMsg(null) }} />
+                  <button type="button" className="btn btn--outline-dark btn--sm translation-file-button"
+                    onClick={() => fileInputRef.current?.click()}>
+                    <FileText size={15} /> {file ? t('languages.file.change') : t('languages.file.choose')}
+                  </button>
+                  <span className={`translation-file-name${file ? ' translation-file-name--selected' : ''}`} translate="no">
+                    {file?.name ?? t('languages.file.none')}
+                  </span>
+                </div>
+                <div>
                   <button type="button" className="btn btn--primary btn--sm"
-                    style={{ width: 'auto', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
-                    onClick={() => readyPkg ? triggerDownload(readyPkg) : handleDownloadLatest(readyInfo.id)}>
-                    <Download size={15} /> {t('languages.download')}
+                    style={{ width: 'auto', marginTop: 0, display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}
+                    onClick={handleUpload} disabled={!file || uploading || dirty}>
+                    {uploading ? <Loader2 size={15} className="ws-spin" /> : <Upload size={15} />}
+                    {t('languages.upload')}
                   </button>
                 </div>
-              )}
-            </div>
-
-            {/* Krok 2 — instrukcja */}
-            <div style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', lineHeight: 1.65 }}>
-              <div className="me-label" style={{ marginBottom: '0.25rem' }}>{t('languages.step2', { lang: secLabel })}</div>
-              {t('languages.step2.a')} <code>[[[0001]]]</code> {t('languages.step2.b')}
-            </div>
-
-            {/* Krok 3 — upload */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.625rem' }}>
-              <div className="me-label">{t('languages.step3')}</div>
-              <div className="translation-file-row">
-                <input ref={fileInputRef} className="translation-file-input" type="file" accept=".txt,text/plain"
-                  onChange={e => { setFile(e.target.files?.[0] ?? null); setUploadMsg(null) }} />
-                <button type="button" className="btn btn--outline-dark translation-file-button"
-                  onClick={() => fileInputRef.current?.click()}>
-                  <FileText size={16} /> {file ? t('languages.file.change') : t('languages.file.choose')}
-                </button>
-                <span className={`translation-file-name${file ? ' translation-file-name--selected' : ''}`} translate="no">
-                  {file?.name ?? t('languages.file.none')}
-                </span>
-                <button type="button" className="btn btn--primary"
-                  style={{ width: 'auto', marginTop: 0, display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}
-                  onClick={handleUpload} disabled={!file || uploading || dirty}>
-                  {uploading ? <Loader2 size={16} style={{ animation: 'spin 0.9s linear infinite' }} /> : <Upload size={16} />}
-                  {t('languages.upload')}
-                </button>
+                {uploadMsg && <div className={uploadMsg.type === 'ok' ? 'form-success' : 'form-error'}>{uploadMsg.text}</div>}
               </div>
-              {uploadMsg && <div className={uploadMsg.type === 'ok' ? 'form-success' : 'form-error'}>{uploadMsg.text}</div>}
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
+            </li>
+          </ol>
+        </>
+      )}
+    </CollapsibleCard>
   )
-}
+})
+
+export default LanguagesCard

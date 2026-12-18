@@ -1,16 +1,20 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import {
   Palette, SwatchBook, Link as LinkIcon, ExternalLink, Settings, Check, Coffee,
   LayoutDashboard, Sparkles, Clock, Flame, Crown, Factory, GlassWater, Rocket,
   Grid3X3, Wand2, Image as ImageIcon, Loader2, Eye, Lock,
-  Smartphone, Tablet, Monitor,
+  Smartphone, Tablet, Monitor, RefreshCw,
 } from 'lucide-react'
 import { PALETTES } from '../palettes'
 import { extractPaletteFromImageUrl } from '../utils/paletteFromImage'
 import { API_URL, CUSTOMER_URL } from '../config'
 import { loadAuth } from '../authStorage'
 import { SESSION_TOKEN_UPDATED_EVENT } from '../sessionGuard'
-import LanguagesCard from './LanguagesCard'
+import LanguagesCard, { type LanguagesHandle } from './LanguagesCard'
+import CollapsibleCard from './CollapsibleCard'
+import SaveBar from './SaveBar'
+import { useToast } from './Toast'
+import { useUnsavedChanges } from '../hooks/useUnsavedChanges'
 import { useI18n } from '../i18n'
 import { thumbUrl } from '../utils/imageUrl'
 import { checkPaletteContrast } from '../utils/colorContrast'
@@ -38,7 +42,6 @@ const TEMPLATE_ICONS: Record<SiteTemplate, React.ReactNode> = {
   tiles: <Grid3X3 size={20} />,
 }
 
-// Etykiety i opisy: `website.tpl.<key>` oraz `website.tpl.<key>.desc`
 const TEMPLATE_KEYS: SiteTemplate[] = [
   'classic', 'modern', 'magic', 'usa80s', 'expressive',
   'premium', 'industrial', 'glass', 'futuristic', 'tiles',
@@ -46,11 +49,15 @@ const TEMPLATE_KEYS: SiteTemplate[] = [
 
 type Viewport = 'mobile' | 'tablet' | 'desktop'
 
+// width = szerokość "wirtualna", w której strona się renderuje (null = desktop)
 const VIEWPORTS: { id: Viewport; width: number | null; icon: React.ReactNode }[] = [
   { id: 'mobile', width: 375, icon: <Smartphone size={16} /> },
   { id: 'tablet', width: 768, icon: <Tablet size={16} /> },
   { id: 'desktop', width: null, icon: <Monitor size={16} /> },
 ]
+
+const FRAME_H = 720      // wysokość podglądu po przeskalowaniu (px)
+const DESKTOP_MIN_W = 1280
 
 interface PublishInfo {
   slug: string | null
@@ -58,47 +65,146 @@ interface PublishInfo {
   public_path: string | null
 }
 
-export default function WebsiteTab({ token, cafeId }: Props) {
-  const { t, tApi } = useI18n()
-  const [template, setTemplate] = useState<SiteTemplate>('classic')
-  const [palette, setPalette]   = useState('espresso-gold')
-  const [viewport, setViewport] = useState<Viewport>('desktop')
-  const [loading, setLoading]   = useState(true)
-  const [saving, setSaving]     = useState(false)
-  const [saveMsg, setSaveMsg]   = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
+type CustomPalette = Record<string, string> | null
 
-  const [logoUrl, setLogoUrl]     = useState<string | null>(null)
-  const [customPaletteVars, setCustomPaletteVars] = useState<Record<string, string> | null>(null)
-  const [generatingPalette, setGeneratingPalette] = useState(false)
-  const [paletteGenError, setPaletteGenError]     = useState<string | null>(null)
-  const [, refreshPreviewToken] = useState(0)
+// ═════════════════════════════════════════════════════════════════════════════
+// PODGLĄD — iframe w "wirtualnym" viewporcie, skalowany do szerokości kontenera
+// ═════════════════════════════════════════════════════════════════════════════
+
+function PreviewPanel({ src, reloadKey }: { src: string; reloadKey: number }) {
+  const { t } = useI18n()
+  const [viewport, setViewport] = useState<Viewport>('desktop')
+  const [manual, setManual] = useState(0)
+  const [loading, setLoading] = useState(true)
+  const [stageW, setStageW] = useState(0)
+  const stageRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    const updatePreview = () => refreshPreviewToken(value => value + 1)
+    const el = stageRef.current
+    if (!el) return
+    const update = () => setStageW(el.clientWidth)
+    update()
+    const ro = new ResizeObserver(update)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+
+  useEffect(() => { setLoading(true) }, [reloadKey])
+
+  const available = stageW || 320
+  const preset = VIEWPORTS.find(v => v.id === viewport)?.width ?? null
+  const virtualW = preset ?? Math.max(available, DESKTOP_MIN_W)
+  const scale = Math.min(1, available / virtualW)
+  const shownW = Math.round(virtualW * scale)
+
+  const refresh = () => { setLoading(true); setManual(n => n + 1) }
+
+  return (
+    <>
+      <p style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', lineHeight: 1.6 }}>
+        {t('website.preview.text')}
+      </p>
+
+      <div className="ws-vp" role="group" aria-label={t('website.preview.viewport')}>
+        {VIEWPORTS.map(v => (
+          <button
+            key={v.id}
+            type="button"
+            className={`res-mode-btn${viewport === v.id ? ' res-mode-btn--active' : ''}`}
+            aria-pressed={viewport === v.id}
+            title={t(`website.preview.vp.${v.id}`)}
+            onClick={() => setViewport(v.id)}
+          >
+            {v.icon}
+            <span className="ws-vp__label">{t(`website.preview.vp.${v.id}`)}</span>
+          </button>
+        ))}
+      </div>
+
+      <div className="ws-stage" ref={stageRef}>
+        <div className="ws-refresh-anchor">
+          <button
+            type="button" className="ws-refresh" onClick={refresh}
+            title={t('website.preview.refresh')} aria-label={t('website.preview.refresh')}
+          >
+            <RefreshCw size={18} className={loading ? 'ws-spin' : undefined} />
+          </button>
+        </div>
+
+        <div className="ws-frame" style={{ width: shownW, height: FRAME_H }}>
+          <iframe
+            key={`${reloadKey}-${manual}`}
+            src={src}
+            title={t('website.preview.iframe')}
+            onLoad={() => setLoading(false)}
+            style={{
+              width: virtualW,
+              height: FRAME_H / scale,
+              transform: `scale(${scale})`,
+            }}
+          />
+        </div>
+      </div>
+
+      <button
+        type="button"
+        className="btn btn--outline-dark"
+        style={{ width: 'auto', alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}
+        onClick={() => window.open(src, '_blank', 'noopener,noreferrer')}
+      >
+        <ExternalLink size={16} />
+        {t('website.preview.newTab')}
+      </button>
+    </>
+  )
+}
+
+// ═════════════════════════════════════════════════════════════════════════════
+
+export default function WebsiteTab({ token, cafeId }: Props) {
+  const { t, tApi } = useI18n()
+  const toast = useToast()
+  const langRef = useRef<LanguagesHandle>(null)
+
+  const [template, setTemplate] = useState<SiteTemplate>('classic')
+  const [palette, setPalette] = useState('espresso-gold')
+  const [customPaletteVars, setCustomPaletteVars] = useState<CustomPalette>(null)
+  const [saved, setSaved] = useState<{ template: SiteTemplate; palette: string; custom: CustomPalette } | null>(null)
+
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [langDirty, setLangDirty] = useState(false)
+  const [reloadKey, setReloadKey] = useState(0)
+
+  const [logoUrl, setLogoUrl] = useState<string | null>(null)
+  const [generatingPalette, setGeneratingPalette] = useState(false)
+  const [paletteGenError, setPaletteGenError] = useState<string | null>(null)
+  const [, refreshPreviewToken] = useState(0)
+  const [publishInfo, setPublishInfo] = useState<PublishInfo | null>(null)
+
+  useEffect(() => {
+    const updatePreview = () => refreshPreviewToken(v => v + 1)
     window.addEventListener(SESSION_TOKEN_UPDATED_EVENT, updatePreview)
     return () => window.removeEventListener(SESSION_TOKEN_UPDATED_EVENT, updatePreview)
   }, [])
 
-  const [publishInfo, setPublishInfo] = useState<PublishInfo | null>(null)
-
   const fetchSettings = useCallback(async () => {
     setLoading(true)
     try {
+      const auth = { Authorization: `Bearer ${token}` }
       const [siteRes, profileRes, publishRes] = await Promise.all([
-        fetch(`${API_URL}/site/settings`, { headers: { Authorization: `Bearer ${token}` } }),
-        fetch(`${API_URL}/profile`, { headers: { Authorization: `Bearer ${token}` } }),
-        fetch(`${API_URL}/site/publish-status`, { headers: { Authorization: `Bearer ${token}` } }),
+        fetch(`${API_URL}/site/settings`, { headers: auth }),
+        fetch(`${API_URL}/profile`, { headers: auth }),
+        fetch(`${API_URL}/site/publish-status`, { headers: auth }),
       ])
       if (siteRes.ok) {
         const data = await siteRes.json()
         setTemplate(data.template)
         setPalette(data.palette)
         setCustomPaletteVars(data.custom_palette ?? null)
+        setSaved({ template: data.template, palette: data.palette, custom: data.custom_palette ?? null })
       }
-      if (profileRes.ok) {
-        const p = await profileRes.json()
-        setLogoUrl(p.logo_url ?? null)
-      }
+      if (profileRes.ok) setLogoUrl((await profileRes.json()).logo_url ?? null)
       if (publishRes.ok) {
         const pub = await publishRes.json()
         setPublishInfo({ slug: pub.slug, is_published: pub.is_published, public_path: pub.public_path })
@@ -124,17 +230,23 @@ export default function WebsiteTab({ token, cafeId }: Props) {
     return () => window.removeEventListener('caffenacci:profile-saved', refreshPublishInfo)
   }, [refreshPublishInfo])
 
+  // ── Niezapisane zmiany (motyw + układ + języki) ─────────────────────────
+
+  const siteKey = (s: { template: string; palette: string; custom: CustomPalette }) =>
+    JSON.stringify([s.template, s.palette, s.palette === 'custom' ? s.custom : null])
+  const siteDirty = !!saved && siteKey(saved) !== siteKey({ template, palette, custom: customPaletteVars })
+  const dirty = siteDirty || langDirty
+  useUnsavedChanges(dirty)
+
   const handleGenerateFromLogo = async () => {
     if (!logoUrl) return
     setGeneratingPalette(true)
     setPaletteGenError(null)
     try {
-      // canvas i tak skaluje do 64×64, więc 128 px wystarczy; wariant 128 zachowuje alfę
       const vars = await extractPaletteFromImageUrl(thumbUrl(logoUrl, 128))
       setCustomPaletteVars(vars)
       setPalette('custom')
     } catch (err: unknown) {
-      // paletteFromImage rzuca polskie komunikaty — tApi mapuje je na angielski
       setPaletteGenError(tApi(err instanceof Error ? err.message : null, 'website.err.palette'))
     } finally {
       setGeneratingPalette(false)
@@ -142,26 +254,44 @@ export default function WebsiteTab({ token, cafeId }: Props) {
   }
 
   const handleSave = async () => {
+    if (saving) return
     setSaving(true)
-    setSaveMsg(null)
     try {
-      const res = await fetch(`${API_URL}/site/settings`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({
-          template,
-          palette,
-          custom_palette: palette === 'custom' ? customPaletteVars : null,
-        }),
-      })
-      if (!res.ok) {
-        const e = await res.json().catch(() => null)
-        throw new Error(tApi(e?.detail, 'website.err.save'))
+      if (siteDirty) {
+        const res = await fetch(`${API_URL}/site/settings`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({
+            template, palette,
+            custom_palette: palette === 'custom' ? customPaletteVars : null,
+          }),
+        })
+        if (!res.ok) {
+          const e = await res.json().catch(() => null)
+          toast.error(tApi(e?.detail, 'website.err.save'))
+          return
+        }
+        setSaved({ template, palette, custom: palette === 'custom' ? customPaletteVars : null })
       }
-      setSaveMsg({ type: 'ok', text: t('website.saved') })
-    } catch (err: unknown) {
-      setSaveMsg({ type: 'err', text: err instanceof Error ? err.message : t('website.err.save') })
+      if (langDirty) {
+        const ok = (await langRef.current?.save()) ?? true
+        if (!ok) return
+      }
+      toast.success(t('website.saved'))
+      setReloadKey(k => k + 1)          // podgląd odświeża się sam po zapisie
+    } catch {
+      toast.error(t('common.genericError'))
     } finally { setSaving(false) }
+  }
+
+  const handleDiscard = () => {
+    if (saved) {
+      setTemplate(saved.template)
+      setPalette(saved.palette)
+      setCustomPaletteVars(saved.custom)
+    }
+    langRef.current?.discard()
+    toast.success(t('profile.discarded'))
   }
 
   const previewUrl = `${CUSTOMER_URL}/preview/${cafeId}?token=${encodeURIComponent(loadAuth()?.token ?? token)}`
@@ -192,10 +322,6 @@ export default function WebsiteTab({ token, cafeId }: Props) {
         {t('website.intro')}
       </p>
 
-      {saveMsg && (
-        <div className={saveMsg.type === 'ok' ? 'form-success' : 'form-error'}>{saveMsg.text}</div>
-      )}
-
       {/* Adres publiczny */}
       <div style={{
         background: 'var(--surface)', border: '1px solid var(--border-soft)', borderRadius: 'var(--radius-sm)',
@@ -223,72 +349,12 @@ export default function WebsiteTab({ token, cafeId }: Props) {
         )}
       </div>
 
-      {/* Podgląd na żywo */}
-      <div className="info-card">
-        <div className="info-card__header">
-          <span className="info-card__icon"><Eye size={20} /></span>
-          <h2 className="info-card__title">{t('website.preview.title')}</h2>
-        </div>
-        <div className="info-card__body">
-          <p style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', marginTop: '-0.25rem' }}>
-            {t('website.preview.text')}
-          </p>
-          <div
-            role="group"
-            aria-label={t('website.preview.viewport')}
-            style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}
-          >
-            {VIEWPORTS.map(v => (
-              <button
-                key={v.id}
-                type="button"
-                className={`res-mode-btn${viewport === v.id ? ' res-mode-btn--active' : ''}`}
-                aria-pressed={viewport === v.id}
-                onClick={() => setViewport(v.id)}
-              >
-                {v.icon}
-                {t(`website.preview.vp.${v.id}`)}
-              </button>
-            ))}
-          </div>
+      <div className="ws-stack">
+        <CollapsibleCard id="preview" icon={Eye} title={t('website.preview.title')}>
+          <PreviewPanel src={previewUrl} reloadKey={reloadKey} />
+        </CollapsibleCard>
 
-          <div style={{
-            border: '1px solid var(--border)', borderRadius: 'var(--radius-md)',
-            overflowX: 'auto', background: 'var(--surface-2)',
-          }}>
-            <iframe
-              src={previewUrl}
-              title={t('website.preview.iframe')}
-              style={{
-                width: VIEWPORTS.find(v => v.id === viewport)?.width ?? '100%',
-                height: 720, border: 'none', display: 'block',
-                margin: '0 auto', background: '#fff',
-                boxShadow: viewport === 'desktop' ? 'none' : 'var(--shadow-card)',
-                transition: 'width 0.25s ease',
-              }}
-            />
-          </div>
-          <button
-            type="button"
-            className="btn btn--outline-dark"
-            style={{ width: 'auto', alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}
-            onClick={() => window.open(previewUrl, '_blank', 'noopener,noreferrer')}
-          >
-            <ExternalLink size={16} />
-            {t('website.preview.newTab')}
-          </button>
-        </div>
-      </div>
-
-      <LanguagesCard token={token} />
-
-      {/* Wybór szablonu */}
-      <div className="info-card">
-        <div className="info-card__header">
-          <span className="info-card__icon"><Palette size={20} /></span>
-          <h2 className="info-card__title">{t('website.template.title')}</h2>
-        </div>
-        <div className="info-card__body">
+        <CollapsibleCard id="template" icon={Palette} title={t('website.template.title')} defaultOpen>
           <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
             {TEMPLATE_KEYS.map(key => (
               <button
@@ -310,9 +376,7 @@ export default function WebsiteTab({ token, cafeId }: Props) {
                   <div style={{ fontWeight: 700, color: 'var(--text-dark)', fontSize: '1.05rem' }}>
                     {t(`website.tpl.${key}`)}
                   </div>
-                  {template === key && (
-                    <Check size={18} strokeWidth={3} style={{ color: 'var(--gold)', marginLeft: 'auto' }} />
-                  )}
+                  {template === key && <Check size={18} strokeWidth={3} style={{ color: 'var(--gold)', marginLeft: 'auto' }} />}
                 </div>
                 <div style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', lineHeight: 1.5 }}>
                   {t(`website.tpl.${key}.desc`)}
@@ -320,17 +384,10 @@ export default function WebsiteTab({ token, cafeId }: Props) {
               </button>
             ))}
           </div>
-        </div>
-      </div>
+        </CollapsibleCard>
 
-      {/* Paleta z logo */}
-      <div className="info-card">
-        <div className="info-card__header">
-          <span className="info-card__icon"><Wand2 size={20} /></span>
-          <h2 className="info-card__title">{t('website.logoPalette.title')}</h2>
-        </div>
-        <div className="info-card__body">
-          <p style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', marginTop: '-0.25rem', lineHeight: 1.6 }}>
+        <CollapsibleCard id="logo-palette" icon={Wand2} title={t('website.logoPalette.title')}>
+          <p style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', lineHeight: 1.6 }}>
             {t('website.logoPalette.text')}
           </p>
 
@@ -341,11 +398,7 @@ export default function WebsiteTab({ token, cafeId }: Props) {
               display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--surface-2)',
             }}>
               {logoUrl ? (
-                <img
-                  src={thumbUrl(logoUrl, 256)}
-                  alt={t('website.logoPalette.alt')}
-                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                />
+                <img src={thumbUrl(logoUrl, 256)} alt={t('website.logoPalette.alt')} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
               ) : (
                 <ImageIcon size={24} style={{ opacity: 0.35 }} />
               )}
@@ -360,22 +413,12 @@ export default function WebsiteTab({ token, cafeId }: Props) {
                 disabled={!logoUrl || generatingPalette}
               >
                 {generatingPalette ? (
-                  <>
-                    <Loader2 size={18} style={{ animation: 'spin 0.9s linear infinite' }} />
-                    {t('website.logoPalette.generating')}
-                  </>
+                  <><Loader2 size={18} style={{ animation: 'spin 0.9s linear infinite' }} />{t('website.logoPalette.generating')}</>
                 ) : (
-                  <>
-                    <Wand2 size={18} />
-                    {customPaletteVars ? t('website.logoPalette.regenerate') : t('website.logoPalette.generate')}
-                  </>
+                  <><Wand2 size={18} />{customPaletteVars ? t('website.logoPalette.regenerate') : t('website.logoPalette.generate')}</>
                 )}
               </button>
-              {!logoUrl && (
-                <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                  {t('website.logoPalette.needLogo')}
-                </span>
-              )}
+              {!logoUrl && <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{t('website.logoPalette.needLogo')}</span>}
             </div>
           </div>
 
@@ -394,44 +437,32 @@ export default function WebsiteTab({ token, cafeId }: Props) {
                       <span key={i} style={{ width: 22, height: 22, borderRadius: '50%', background: c, border: '1px solid rgba(0,0,0,0.1)' }} />
                     ))}
                   </div>
-                  <span style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--text-dark)' }}>
-                    {t('website.logoPalette.yours')}
-                  </span>
+                  <span style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--text-dark)' }}>{t('website.logoPalette.yours')}</span>
                 </div>
-                <button
-                  type="button"
-                  className="btn btn--outline-dark btn--sm"
+                <button type="button" className="btn btn--outline-dark btn--sm"
                   style={{ width: 'auto', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
-                  onClick={() => setPalette('custom')}
-                >
+                  onClick={() => setPalette('custom')}>
                   {palette === 'custom' ? (<><Check size={15} /> {t('website.logoPalette.selected')}</>) : t('website.logoPalette.use')}
                 </button>
               </div>
               {(() => {
-                const contrast = checkPaletteContrast(customPaletteVars['--gold'], customPaletteVars['--gold-hover'], customPaletteVars['--cream'], customPaletteVars['--surface'])
-                return <div style={{ marginTop: '0.65rem', fontSize: '0.75rem', color: contrast.passes ? 'var(--text-muted)' : '#A12622' }}>
-                  {t('website.palette.contrast')}: {t('website.palette.goldText')} {contrast.text.toFixed(2)}:1 · {t('website.palette.whiteButtonText')} {contrast.hoverButton.toFixed(2)}:1 ({contrast.passes ? 'AA' : t('website.palette.failsAA')})
-                </div>
+                const c = checkPaletteContrast(customPaletteVars['--gold'], customPaletteVars['--gold-hover'], customPaletteVars['--cream'], customPaletteVars['--surface'])
+                return (
+                  <div style={{ marginTop: '0.65rem', fontSize: '0.75rem', color: c.passes ? 'var(--text-muted)' : '#A12622' }}>
+                    {t('website.palette.contrast')}: {t('website.palette.goldText')} {c.text.toFixed(2)}:1 · {t('website.palette.whiteButtonText')} {c.hoverButton.toFixed(2)}:1 ({c.passes ? 'AA' : t('website.palette.failsAA')})
+                  </div>
+                )
               })()}
             </div>
           )}
-        </div>
-      </div>
+        </CollapsibleCard>
 
-      {/* Wybór palety kolorów */}
-      <div className="info-card">
-        <div className="info-card__header">
-          <span className="info-card__icon"><SwatchBook size={20} /></span>
-          <h2 className="info-card__title">{t('website.palette.title')}</h2>
-        </div>
-        <div className="info-card__body">
-          <p style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', marginTop: '-0.25rem' }}>
-            {t('website.palette.text')}
-          </p>
+        <CollapsibleCard id="palette" icon={SwatchBook} title={t('website.palette.title')}>
+          <p style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>{t('website.palette.text')}</p>
           <div style={{ display: 'flex', gap: '0.875rem', flexWrap: 'wrap' }}>
             {PALETTES.map(p => {
               const label = t(`palette.${p.key}`)
-              const contrast = checkPaletteContrast(p.vars['--gold'], p.vars['--gold-hover'], p.vars['--cream'], p.vars['--surface'])
+              const c = checkPaletteContrast(p.vars['--gold'], p.vars['--gold-hover'], p.vars['--cream'], p.vars['--surface'])
               return (
                 <button
                   key={p.key}
@@ -447,44 +478,27 @@ export default function WebsiteTab({ token, cafeId }: Props) {
                   }}
                 >
                   <div style={{ display: 'flex', gap: '4px' }}>
-                    {[p.vars['--espresso'], p.vars['--gold'], p.vars['--parchment']].map((c, i) => (
-                      <span key={i} style={{ width: 20, height: 20, borderRadius: '50%', background: c, border: '1px solid rgba(0,0,0,0.1)' }} />
+                    {[p.vars['--espresso'], p.vars['--gold'], p.vars['--parchment']].map((col, i) => (
+                      <span key={i} style={{ width: 20, height: 20, borderRadius: '50%', background: col, border: '1px solid rgba(0,0,0,0.1)' }} />
                     ))}
                   </div>
-                  <span style={{
-                    fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-dark)', textAlign: 'center',
-                    display: 'flex', alignItems: 'center', gap: '0.35rem',
-                  }}>
+                  <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-dark)', textAlign: 'center', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                     {label}
                     {palette === p.key && <Check size={15} strokeWidth={3} style={{ color: 'var(--gold)' }} />}
                   </span>
-                  <span style={{ fontSize: '0.625rem', color: contrast.passes ? 'var(--text-muted)' : '#A12622' }}>
-                    {contrast.text.toFixed(1)}:1 · {contrast.hoverButton.toFixed(1)}:1 {contrast.passes ? 'AA' : '⚠'}
+                  <span style={{ fontSize: '0.625rem', color: c.passes ? 'var(--text-muted)' : '#A12622' }}>
+                    {c.text.toFixed(1)}:1 · {c.hoverButton.toFixed(1)}:1 {c.passes ? 'AA' : '⚠'}
                   </span>
                 </button>
               )
             })}
           </div>
-        </div>
+        </CollapsibleCard>
+
+        <LanguagesCard ref={langRef} token={token} onDirtyChange={setLangDirty} />
       </div>
 
-      <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-        <button
-          type="button"
-          className="btn btn--primary"
-          style={{ width: 'auto', minWidth: 200, display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}
-          onClick={handleSave}
-          disabled={saving}
-        >
-          {saving ? (
-            <>{t('common.saving')}</>
-          ) : (
-            <>
-              {t('website.save')} <Check size={17} />
-            </>
-          )}
-        </button>
-      </div>
+      {dirty && <SaveBar saving={saving} onSave={() => void handleSave()} onDiscard={handleDiscard} />}
     </div>
   )
 }

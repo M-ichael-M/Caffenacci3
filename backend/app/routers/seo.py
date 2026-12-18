@@ -26,6 +26,7 @@ from app.core.database import get_db
 from app.core.images import LOGO_TIERS, logo_url as _logo_url_v, gallery_url
 from app.core.languages import DEFAULT_PRIMARY_LANGUAGE
 from app.core.page_cache import page_cache
+from app.core.security import decode_access_token
 from app.core.seo_i18 import (
     BADGE_LABELS, allergen_label, badge_label, badge_path, city_path, home_path, reviews_label, site_lang, ui,
 )
@@ -761,7 +762,16 @@ def legacy_cafe_redirect(slug: str, db: Session = Depends(get_db)):
 
 
 @router.get("/preview/{cafe_id}", include_in_schema=False)
-def cafe_preview(cafe_id: str):
+def cafe_preview(cafe_id: str, token: str | None = None):
+    # Podgląd tylko dla zalogowanego właściciela TEJ kawiarni; reszta widzi 404.
+    payload = decode_access_token(token) if token else None
+    if (
+        not payload
+        or payload.get("role") is not None
+        or payload.get("sub") != cafe_id
+    ):
+        return _not_found_response(404)
+
     loaded = _load_index()
     if loaded is None:
         return _no_template()

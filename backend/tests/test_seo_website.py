@@ -3,9 +3,28 @@ import re
 from types import SimpleNamespace
 
 from app.routers import seo
+from app.core.security import create_access_token
 
 
 _MIN_HTML = "<!doctype html><html lang=\"pl\"><head><!--SEO_HEAD--></head><body><!--SEO_BODY--></body></html>"
+
+
+def test_preview_requires_owner_token(monkeypatch):
+    monkeypatch.setattr(seo, "_load_index", lambda: (_MIN_HTML, 1))
+    owner_token = create_access_token({"sub": "cafe-1"})
+    for token in (
+        None,
+        "invalid",
+        create_access_token({"sub": "cafe-2"}),
+        create_access_token({"sub": "cafe-1", "role": "employee"}),
+        create_access_token({"sub": "cafe-1", "role": "client"}),
+    ):
+        assert seo.cafe_preview("cafe-1", token).status_code == 404
+
+    response = seo.cafe_preview("cafe-1", owner_token)
+    assert response.status_code == 200
+    assert response.headers["cache-control"] == "private, no-store"
+    assert "noindex, nofollow" in response.body.decode()
 
 
 def _extract_jsonld(html: str) -> list[dict]:
