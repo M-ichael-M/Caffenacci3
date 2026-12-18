@@ -9,6 +9,7 @@ import { ArrowRight } from 'lucide-react'
 import { API_URL, CUSTOMER_URL } from './config'
 import { useI18n } from './i18n'
 import { CafeSettingsProvider } from './components/CafeSettingsContext'
+import { UnsavedChangesProvider } from './hooks/useUnsavedChanges'
 import { loadAuth, saveAuth, clearAuth, type AuthState } from './authStorage'
 import { SESSION_EXPIRED_EVENT } from './sessionGuard'
 
@@ -186,14 +187,16 @@ export default function App() {
   if (view === 'dashboard' && auth) {
     return (
       <CafeSettingsProvider token={auth.token}>
-        <Suspense fallback={<ViewFallback fullScreen />}>
-          <Dashboard
-            auth={auth}
-            profile={profile}
-            loadingProfile={loadingProfile}
-            onLogout={handleLogout}
-          />
-        </Suspense>
+        <UnsavedChangesProvider>
+          <Suspense fallback={<ViewFallback fullScreen />}>
+            <Dashboard
+              auth={auth}
+              profile={profile}
+              loadingProfile={loadingProfile}
+              onLogout={handleLogout}
+            />
+          </Suspense>
+        </UnsavedChangesProvider>
       </CafeSettingsProvider>
     )
   }

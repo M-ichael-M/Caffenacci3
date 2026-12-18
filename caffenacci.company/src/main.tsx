@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
 import { I18nProvider } from './i18n'
+import { ToastProvider } from './components/Toast'
 import { installSessionGuard, SESSION_TOKEN_UPDATED_EVENT } from './sessionGuard'
 import { loadAuth, saveAuth, clearAuth } from './authStorage'
 
@@ -39,7 +40,9 @@ if (typeof Node === 'function' && Node.prototype) {
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <I18nProvider>
-      <App />
+      <ToastProvider>
+        <App />
+      </ToastProvider>
     </I18nProvider>
   </StrictMode>,
 )

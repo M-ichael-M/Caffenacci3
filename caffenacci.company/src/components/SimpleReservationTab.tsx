@@ -416,7 +416,7 @@ function HistoryCard({ r, onCancel }: { r: ReservationOut; onCancel: (id: string
 // MAIN COMPONENT
 // ═══════════════════════════════════════════════════════════════════════════
 
-export default function SimpleReservationTab({ token, cafeId }: Props) {
+export default function SimpleReservationTab({ token }: Props) {
   const { t, tApi } = useI18n()
   const [adding, setAdding] = useState(false)
   const { timeZone } = useCafeSettings()

@@ -1,4 +1,5 @@
-import { useState, useEffect, lazy, Suspense } from 'react'
+import { useState, useEffect, useCallback, lazy, Suspense } from 'react'
+import { useNavigationGuard } from '../hooks/useUnsavedChanges'
 import Sidebar, { type TabId } from './Sidebar'
 import { ClipboardList, Coffee, Pencil, Leaf, Flame, Ban } from 'lucide-react'
 import { API_URL } from '../config'
@@ -76,6 +77,10 @@ export default function Dashboard({ auth, profile, loadingProfile, onLogout }: P
   const cafeId    = p?.id         ?? auth.cafe_id
 
   const [activeTab, setActiveTab]           = useState<TabId>('overview')
+  const guard = useNavigationGuard()
+  const selectTab = useCallback((tab: TabId) => {
+    if (tab !== activeTab) guard(() => setActiveTab(tab))
+  }, [guard, activeTab])
   const [showMenuEditor, setShowMenuEditor] = useState(false)
   const [menuSections, setMenuSections]     = useState<ServerSection[]>([])
   const [loadingMenu, setLoadingMenu]       = useState(true)
@@ -106,7 +111,7 @@ export default function Dashboard({ auth, profile, loadingProfile, onLogout }: P
   const hasMenu = menuSections.length > 0
 
   return (
-    <NotificationsProvider token={auth.token} cafeId={cafeId} onOpenTab={setActiveTab}>
+    <NotificationsProvider token={auth.token} cafeId={cafeId} onOpenTab={selectTab}>
       {showMenuEditor && (
         <Suspense fallback={null}>
           <MenuEditor token={auth.token} onClose={handleMenuEditorClose} />
@@ -116,10 +121,10 @@ export default function Dashboard({ auth, profile, loadingProfile, onLogout }: P
       <div className="app-shell">
         <Sidebar
           activeTab={activeTab}
-          onSelectTab={setActiveTab}
+          onSelectTab={selectTab}
           cafeName={cafeName}
           ownerName={ownerName}
-          onLogout={onLogout}
+          onLogout={() => guard(onLogout)}
         />
 
         <div className="app-main">
@@ -130,7 +135,7 @@ export default function Dashboard({ auth, profile, loadingProfile, onLogout }: P
                   <span>{t('region.banner.text', { tz: timeZone, currency })}</span>
                   <span className="region-banner__actions">
                     <button type="button" className="btn btn--outline-dark btn--sm" style={{ width: 'auto' }}
-                      onClick={() => setActiveTab('profile')}>{t('region.banner.cta')}</button>
+                      onClick={() => selectTab('profile')}>{t('region.banner.cta')}</button>
                     <button type="button" className="link-btn" onClick={() => setRegionHintHidden(true)}>
                       {t('region.banner.dismiss')}
                     </button>
@@ -146,7 +151,7 @@ export default function Dashboard({ auth, profile, loadingProfile, onLogout }: P
                   cafeName={cafeName}
                   ownerName={ownerName}
                   hasMenu={hasMenu}
-                  onOpenTab={setActiveTab}
+                  onOpenTab={selectTab}
                 />
               )}
 

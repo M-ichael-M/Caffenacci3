@@ -1,8 +1,10 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
-import { Languages, Download, Upload, Loader2, FileText, CheckCircle2, AlertTriangle, Search } from 'lucide-react'
+import { Languages, Download, Upload, Loader2, FileText, CheckCircle2, AlertTriangle } from 'lucide-react'
 import { API_URL } from '../config'
 import { formatCurrency, formatDate, makeCollator, type LocaleFormat } from '../utils/localeFormat'
 import { useI18n } from '../i18n'
+import { Combobox as SearchableSelect } from './Combobox'
+export { SearchableSelect }
 
 // ── Types (zgodne z backend/app/schemas/translation.py) ───────────────────
 
@@ -89,40 +91,6 @@ export function timeZones(): string[] {
     if (list && list.length) return list.includes('UTC') ? list : ['UTC', ...list]
   } catch { /* fallback poniżej */ }
   return ['Europe/Warsaw', 'UTC']
-}
-
-export function SearchableSelect({ label, value, onChange, options, placeholder, emptyLabel }: {
-  label: string
-  value: string
-  onChange: (value: string) => void
-  options: { value: string; label: string; searchText?: string }[]
-  placeholder: string
-  emptyLabel?: string
-}) {
-  const { t } = useI18n()
-  const [query, setQuery] = useState('')
-  const filtered = options.filter(option => `${option.label} ${option.searchText ?? ''}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
-  const visible = filtered.some(option => option.value === value) || !value
-    ? filtered
-    : [{ value, label: value }, ...filtered]
-
-  return (
-    <div className="field language-picker">
-      <label className="field__label">{label}</label>
-      <div className="language-picker__search">
-        <Search size={16} aria-hidden="true" />
-        <input className="me-input" type="search" value={query} placeholder={placeholder}
-          aria-label={t('languages.search.aria', { label: label.toLocaleLowerCase() })} onChange={e => setQuery(e.target.value)} />
-      </div>
-      <select className="me-input language-picker__select" value={value}
-        onChange={e => onChange(e.target.value)} size={Math.min(Math.max(visible.length, 2), 6)}>
-        {emptyLabel && <option value="">{emptyLabel}</option>}
-        {visible.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
-        {!filtered.length && <option value={value} disabled>{t('languages.search.noResults')}</option>}
-      </select>
-      <span className="language-picker__count">{t('languages.results', { count: filtered.length })}</span>
-    </div>
-  )
 }
 
 const STATE_BADGE: Record<TrState, string> = {
