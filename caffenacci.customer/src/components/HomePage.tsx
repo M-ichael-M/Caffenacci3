@@ -395,6 +395,7 @@ export default function HomePage({ token = null, initial }: { token?: string | n
             className={`filters-toggle${panelOpen ? ' filters-toggle--open' : ''}`}
             onClick={() => setPanelOpen(o => !o)}
             aria-expanded={panelOpen}
+            aria-controls="home-filters-panel"
           >
             <SlidersHorizontal size={16} />
             {t('home.filters')}
@@ -409,7 +410,17 @@ export default function HomePage({ token = null, initial }: { token?: string | n
         )}
 
         {panelOpen && view === 'list' && (
-          <div className="filters-panel">
+          <div className="filters-panel" id="home-filters-panel">
+            <div className="filters-panel__header">
+              <div className="filters-panel__heading">
+                <span className="filters-panel__icon" aria-hidden="true"><SlidersHorizontal size={18} /></span>
+                <h2>{t('home.filters')}</h2>
+                {activeCount > 0 && <span className="filters-toggle__count">{activeCount}</span>}
+              </div>
+              <button type="button" className="filters-panel__close" aria-label={t('acc.close')} onClick={() => setPanelOpen(false)}>
+                <X size={18} />
+              </button>
+            </div>
             <div className="filter-group">
               <div className="filter-group__label">{t('home.f_nearby')}</div>
               <div className="filter-row">

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { MapPin, Copy, Check, ExternalLink, CircleCheck, Circle } from 'lucide-react'
+import { Globe, Copy, Check, ExternalLink, CircleCheck, Circle, ChevronLeft, ChevronRight, Camera, Users, Music2, Link2, Info } from 'lucide-react'
 import { API_URL, CUSTOMER_URL } from '../config'
 import { useI18n } from '../i18n'
 
@@ -24,10 +24,13 @@ export default function GoogleVisibilityCard({ token, cafeId, slug, isPublished 
   const storeKey = `caffenacci_gv_done_${cafeId}`
   const [socials, setSocials] = useState<Social[]>([])
   const [done, setDone] = useState<Record<string, boolean>>({})
+  const [active, setActive] = useState(0)
   const [copied, setCopied] = useState<string | null>(null)
 
   useEffect(() => {
-    try { setDone(JSON.parse(localStorage.getItem(storeKey) ?? '{}')) } catch { /* ignore */ }
+    queueMicrotask(() => {
+      try { setDone(JSON.parse(localStorage.getItem(storeKey) ?? '{}')) } catch { /* ignore */ }
+    })
   }, [storeKey])
 
   useEffect(() => {
@@ -64,68 +67,64 @@ export default function GoogleVisibilityCard({ token, cafeId, slug, isPublished 
   const inProfile = (platform: string) =>
     socials.some(s => s.platform === platform && s.url.trim() !== '')
 
+  const tg = TARGETS[active]
+  const link = urlFor(tg.tagged)
+  const linked = inProfile(tg.key)
+  const move = (step: number) => setActive(i => (i + step + TARGETS.length) % TARGETS.length)
+  const icons = [Globe, Camera, Users, Music2]
+  const PlatformIcon = icons[active]
+
   return (
-    <div className="info-card">
-      <div className="info-card__header">
-        <span className="info-card__icon"><MapPin size={20} /></span>
+    <section className="gv-card">
+      <header className="info-card__header">
+        <span className="info-card__icon"><Globe size={20} /></span>
         <h2 className="info-card__title">{t('gv.title')}</h2>
-      </div>
-      <div className="info-card__body">
-        <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)', lineHeight: 1.6 }}>{t('gv.intro')}</p>
-
-        {!isPublished && <div className="form-error">{t('gv.notPublished')}</div>}
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-          {TARGETS.map(tg => {
-            const link = urlFor(tg.tagged)
-            const linked = inProfile(tg.key)
-            return (
-              <div key={tg.key} className="res-table-row"
-                style={tg.key === 'google' ? { borderColor: 'var(--gold)' } : undefined}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', flexWrap: 'wrap' }}>
-                  <div style={{ fontWeight: 600, color: 'var(--text-dark)', fontSize: '0.9375rem' }} translate="no">
-                    {t(`gv.p.${tg.key}`)}
-                    {tg.key === 'google' && (
-                      <span className="pf-badge pf-badge--warn" style={{ marginLeft: '0.5rem' }}>{t('gv.priority')}</span>
-                    )}
-                  </div>
-                  <div style={{ display: 'flex', gap: '0.5rem' }}>
-                    <button type="button" className="btn btn--outline-dark btn--sm"
-                      style={{ width: 'auto', display: 'inline-flex', gap: '0.4rem', alignItems: 'center' }}
-                      onClick={() => copy(tg.key, link)}>
-                      {copied === tg.key ? <><Check size={14} /> {t('gv.copied')}</> : <><Copy size={14} /> {t('gv.copy')}</>}
-                    </button>
-                    <a href={tg.open} target="_blank" rel="noreferrer" className="btn btn--outline-dark btn--sm"
-                      style={{ width: 'auto', display: 'inline-flex', gap: '0.4rem', alignItems: 'center' }}>
-                      {t('gv.open')} <ExternalLink size={13} />
-                    </a>
-                  </div>
-                </div>
-
-                <p style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', lineHeight: 1.55, margin: '0.5rem 0' }}>
-                  {t(`gv.p.${tg.key}.hint`)}
-                </p>
-                <code translate="no" style={{ fontSize: '0.75rem', color: 'var(--gold)', background: 'rgba(169,114,47,0.08)', borderRadius: 4, padding: '2px 8px', wordBreak: 'break-all' }}>
-                  {link}
-                </code>
-
-                <div style={{ display: 'flex', gap: '1.25rem', flexWrap: 'wrap', marginTop: '0.75rem', fontSize: '0.8125rem' }}>
-                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', cursor: 'pointer', color: 'var(--text-dark)' }}>
-                    <input type="checkbox" checked={!!done[tg.key]} onChange={e => toggleDone(tg.key, e.target.checked)} />
-                    {t('gv.check.backlink')}
-                  </label>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', color: linked ? 'var(--success)' : 'var(--text-muted)' }}>
-                    {linked ? <CircleCheck size={15} /> : <Circle size={15} />}
-                    {linked ? t('gv.check.sameAs.on') : t('gv.check.sameAs.off')}
-                  </span>
-                </div>
-              </div>
-            )
+      </header>
+      <div className="gv-card__body">
+        <p className="gv-card__intro">{t('gv.intro')}</p>
+      {!isPublished && <div className="form-error">{t('gv.notPublished')}</div>}
+      <div className="gv-card__switcher">
+        <button type="button" className="gv-card__arrow" onClick={() => move(-1)} aria-label={t('gv.prev')}><ChevronLeft size={18} /></button>
+        <div className="gv-card__profiles">
+          {TARGETS.map((target, index) => {
+            const Icon = icons[index]
+            return <button key={target.key} type="button" className="gv-card__profile" aria-pressed={active === index} aria-label={t(`gv.p.${target.key}`)} onClick={() => setActive(index)} title={t(`gv.p.${target.key}`)}>
+              <Icon size={17} /><span>{target.key === 'google' ? 'Google' : t(`gv.p.${target.key}`)}</span>
+            </button>
           })}
         </div>
-
-        <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', lineHeight: 1.55 }}>{t('gv.note')}</p>
+        <button type="button" className="gv-card__arrow" onClick={() => move(1)} aria-label={t('gv.next')}><ChevronRight size={18} /></button>
       </div>
-    </div>
+      <div className="gv-card__content">
+        <div className="gv-card__platform" aria-live="polite">
+          <span className="gv-card__platform-icon"><PlatformIcon size={22} /></span>
+          <div>
+            <h3>{t(`gv.p.${tg.key}`)}</h3>
+            <p>{t(`gv.p.${tg.key}.hint`)}</p>
+          </div>
+        </div>
+        <div className="gv-card__linkbox">
+          <Link2 size={17} />
+          <code translate="no">{link}</code>
+          <button type="button" className="gv-card__copy" onClick={() => copy(tg.key, link)}>
+            {copied === tg.key ? <Check size={16} /> : <Copy size={16} />}
+            {copied === tg.key ? t('gv.copied') : t('gv.copy')}
+          </button>
+          <a className="gv-card__open" href={tg.open} target="_blank" rel="noreferrer">{t('gv.open')} <ExternalLink size={15} /></a>
+        </div>
+        <div className="gv-card__checks">
+          <label><input type="checkbox" checked={!!done[tg.key]} onChange={e => toggleDone(tg.key, e.target.checked)} /> {t('gv.check.backlink')}</label>
+          <span className={linked ? 'gv-card__status gv-card__status--linked' : 'gv-card__status'}>
+            {linked ? <CircleCheck size={15} /> : <Circle size={15} />}
+            {linked ? t('gv.check.sameAs.on') : t('gv.check.sameAs.off')}
+          </span>
+        </div>
+      </div>
+      <details className="gv-card__note">
+        <summary><Info size={15} /> {t('gv.details')}</summary>
+        <p>{t('gv.note')}</p>
+      </details>
+      </div>
+    </section>
   )
 }
