@@ -1,0 +1,159 @@
+@import '@fontsource/cormorant-garamond/latin-600.css';
+@import '@fontsource/cormorant-garamond/latin-ext-600.css';
+@import '@fontsource/outfit/latin-400.css';
+@import '@fontsource/outfit/latin-ext-400.css';
+@import '@fontsource/outfit/latin-500.css';
+@import '@fontsource/outfit/latin-ext-500.css';
+@import '@fontsource/outfit/latin-600.css';
+@import '@fontsource/outfit/latin-ext-600.css';
+
+/* ── MOTYW: ATELIER ──
+   Uniwersalny, „magazynowy”: kinowe hero, łuki, duża typografia.
+   Kolory wyłącznie z palety kawiarni, więc działa też z własną paletą. */
+
+.cafe-page.cafe-page--atelier {
+  --font-display: 'Cormorant Garamond', Georgia, serif;
+  --at-light: color-mix(in srgb, var(--gold) 45%, white);
+  --at-line: color-mix(in srgb, var(--gold) 28%, transparent);
+  font-family: 'Outfit', system-ui, sans-serif;
+  background: var(--cream);
+
+  /* ── Nawigacja: unosząca się pigułka ── */
+  & .cp-nav {
+    top: .75rem; width: calc(100% - 1.5rem); max-width: 1180px;
+    margin: .75rem auto -4.6rem; padding: .5rem .75rem;
+    background: color-mix(in srgb, var(--surface) 94%, transparent);
+    border: 1px solid var(--at-line); border-radius: 100px;
+    box-shadow: 0 14px 34px -18px #0007; backdrop-filter: blur(14px);
+  }
+  & .cp-nav__link:hover { background: color-mix(in srgb, var(--gold) 14%, transparent); }
+
+  /* ── Hero ── */
+  & .cp-hero {
+    min-height: max(600px, 92svh); padding: 8rem 1.25rem 4rem;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: var(--espresso);
+  }
+  & .at-backdrop { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
+  & .at-backdrop img { width: 100%; height: 100%; object-fit: cover; animation: at-zoom 24s ease-out both; }
+  & .at-backdrop::after {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(ellipse at center, color-mix(in srgb, var(--espresso) 68%, transparent), var(--espresso) 115%);
+  }
+  & .at-arches { position: absolute; inset: 0; background: radial-gradient(ellipse 60% 55% at 50% 100%, color-mix(in srgb, var(--gold) 55%, transparent), transparent 70%); }
+  & .at-arches i {
+    position: absolute; left: 50%; bottom: -1px; translate: -50%;
+    border: 1px solid color-mix(in srgb, var(--at-light) 35%, transparent); border-bottom: 0;
+    border-radius: 999px 999px 0 0; width: min(520px, 76vw); height: 70%;
+  }
+  & .at-arches i:nth-child(2) { width: min(760px, 92vw); height: 81%; opacity: .6; }
+  & .at-arches i:nth-child(3) { width: min(1040px, 108vw); height: 92%; opacity: .3; }
+
+  & .cp-hero__logo {
+    width: 132px; height: 164px; margin: 0 auto 1.75rem; padding: 5px;
+    border: 1px solid var(--at-light); border-radius: 999px 999px 14px 14px;
+    background: color-mix(in srgb, var(--espresso) 70%, transparent); color: var(--at-light);
+  }
+  & .cp-hero__name {
+    font: 600 clamp(3rem, 10vw, 7rem)/.95 var(--font-display);
+    letter-spacing: -.02em; text-wrap: balance; overflow-wrap: anywhere;
+    max-width: 14ch; margin: 0 auto 1.25rem; color: var(--parchment);
+  }
+  & .cp-hero__address { color: var(--parchment); opacity: .85; font-size: 1.05rem; }
+  & .cp-hero__status { margin-top: 1.5rem; padding: .5rem 1.25rem; border: 1px solid currentColor; background: #0008; }
+
+  /* ── Wstęga ── */
+  & .at-ribbon { overflow: hidden; background: var(--gold); color: #fff; padding: .85rem 0; }
+  & .at-ribbon__track { display: flex; width: max-content; animation: at-marquee 45s linear infinite; }
+  & .at-ribbon__track > div, & .at-ribbon span { display: flex; align-items: center; gap: 1.5rem; white-space: nowrap; }
+  & .at-ribbon__track > div { padding-right: 1.5rem; }
+  & .at-ribbon b { font: 600 1.5rem var(--font-display); }
+  & .at-ribbon i { font-style: normal; opacity: .7; }
+
+  /* ── Układ redakcyjny: tytuł po lewej, treść po prawej ── */
+  & .cp-main { max-width: 1180px; gap: 0; padding: 1rem 1.5rem 6rem; }
+  & .cp-main > section { padding: 4.5rem 0; border-bottom: 1px solid var(--at-line); min-width: 0; }
+  & .cp-main > section:last-child { border: 0; }
+  & .cp-main > section:not([id]) > p { font: 600 clamp(1.6rem, 3.2vw, 2.4rem)/1.4 var(--font-display) !important; text-align: center; margin: auto; max-width: 32ch !important; }
+  & .cp-main > section > .btn { justify-self: start; }
+  & .cp-section__title { font-size: clamp(2.2rem, 4vw, 3.2rem); line-height: 1; margin-bottom: 2rem; }
+  @media (min-width: 960px) {
+    & .cp-main > section[id] { display: grid; grid-template-columns: 260px minmax(0, 1fr); column-gap: 3rem; align-content: start; }
+    & .cp-main > section[id] > * { grid-column: 2; }
+    & .cp-main > section[id] > .cp-section__title { grid-column: 1; grid-row: 1 / span 6; align-self: start; position: sticky; top: 6rem; }
+  }
+  /* Animujemy tylko tytuły: transform na sekcji „uwięziłby” okna modalne. */
+  @supports (animation-timeline: view()) {
+    & .cp-section__title { animation: at-title linear both; animation-timeline: view(); animation-range: entry 0% entry 100%; }
+  }
+
+  /* ── Menu jak karta w dobrej restauracji ── */
+  & .cp-menu-section { margin-bottom: 3rem; }
+  & .cp-menu-section__name { font: 600 1.9rem var(--font-display); text-transform: none; letter-spacing: 0; border-bottom: 2px solid var(--gold); }
+  & .cp-menu-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr)); gap: 0 2.5rem; }
+  & .cp-menu-item { align-items: flex-start; padding: 1.25rem 0; border-bottom: 1px solid var(--at-line); }
+  & .cp-menu-item__name { font-size: 1.1rem; }
+  & .cp-menu-item__price { font: 600 1.45rem var(--font-display); }
+  & .cp-add-btn:hover { color: #fff; }
+  & .cp-cart-bar { border: 1px solid var(--at-line); box-shadow: 0 20px 40px -14px #0008; }
+
+  /* ── Karty ── */
+  & :is(.res-table-row, .res-empty-card, .rv-card, .rv-summary, .cp-info-grid > div) {
+    background: var(--surface); border: 1px solid var(--at-line); border-radius: 22px;
+    box-shadow: 0 24px 48px -36px color-mix(in srgb, var(--espresso) 70%, transparent);
+  }
+  & .rv-summary { background: var(--espresso); padding: 2rem; }
+  & .rv-summary__score { color: var(--parchment); font-size: 4.5rem; }
+  & .rv-summary__count { color: var(--parchment); }
+  & .rv-card { padding: 1.5rem; }
+  & .rv-card__comment { font: 600 1.35rem/1.45 var(--font-display); }
+
+  & .cp-news-card { border-radius: 22px; border-color: var(--at-line); }
+  & .cp-news-card__image, & .cp-news-card__image-fallback { height: 210px; }
+  & .cp-news-card__title { font-size: 1.5rem; }
+
+  /* ── Galeria: mozaika ── */
+  & .cp-gallery__track { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 170px; grid-auto-flow: dense; gap: .75rem; overflow: visible; padding: 0; }
+  & .cp-gallery__item { width: auto; height: auto; border: 0; border-radius: 16px; }
+  & .cp-gallery__item:nth-child(6n+1) { grid-area: span 2 / span 2; }
+  & .cp-gallery__item:only-child { grid-column: 1 / -1; }
+  & .cp-gallery__item img { transition: scale .6s; }
+  & .cp-gallery__item:hover { transform: none; }
+  & .cp-gallery__item:hover img { scale: 1.07; }
+
+  /* ── Udogodnienia, godziny, zespół, social ── */
+  & .cp-badge-chip { padding: .7rem 1.15rem; font-size: .9rem; border-color: var(--at-line); }
+  & .cp-hours-row { padding: .9rem .75rem; font-size: 1.05rem; border-bottom: 1px solid var(--at-line); border-radius: 0; }
+  & .cp-hours-row--today { background: var(--espresso); color: var(--parchment); border-radius: 12px; }
+  & .cp-info-grid { grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); }
+  & .cp-info-grid > div { padding: 1.5rem; }
+  & .cp-location-map { height: 300px; border-radius: 14px; }
+  & .cp-team-grid { grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr)); }
+  & .cp-team-card { border-radius: 999px 999px 18px 18px; padding: 4rem 1.25rem 2rem; border-color: var(--at-line); }
+  & .cp-team-card__name { font: 600 1.6rem/1.1 var(--font-display); }
+  & .cp-social-links a { padding: .85rem 1.6rem; font: 600 1.25rem var(--font-display); border-color: var(--gold); }
+  & .cp-social-links a:hover { background: var(--gold); color: #fff; }
+
+  /* ── Przyciski i okna ── */
+  & .btn { border-radius: 100px; }
+  & .btn--primary { background: var(--gold); color: #fff; }
+  & .btn--primary:hover:not(:disabled) { background: var(--gold-hover); }
+  & .menu-editor { border-radius: 26px; }
+  & :is(button, a, input, select):focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+
+  /* ── Telefon ── */
+  @media (max-width: 700px) {
+    & .cp-nav { top: 0; width: 100%; margin: 0 0 -3.6rem; border-radius: 0 0 22px 22px; }
+    & .cp-hero { min-height: 82svh; padding-top: 6rem; }
+    & .cp-main { padding-inline: 1.15rem; }
+    & .cp-main > section { padding: 3rem 0; }
+    & .cp-gallery__track { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 130px; }
+  }
+}
+
+/* Banner podglądu właściciela nie może zostać przykryty przez nawigację */
+.cafe-page--atelier .cp-preview-banner + .cp-nav { top: 3.25rem; margin-top: .75rem; }
+
+@keyframes at-zoom { from { scale: 1.14; } to { scale: 1; } }
+@keyframes at-marquee { to { translate: -50% 0; } }
+@keyframes at-title { from { opacity: .15; translate: 0 24px; } to { opacity: 1; translate: 0 0; } }
