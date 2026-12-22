@@ -53,7 +53,7 @@ export default function SimpleReservationForm({ cafeId, requireLogin, authToken,
       {!open ? (
         <button
           type="button"
-          className="btn btn--primary"
+          className="btn btn--primary cp-book-table"
           data-track="reservation_open"
           style={{ width: 'auto', display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}
           onClick={() => { if (!previewMode) requireLogin(() => setOpen(true)) }}
@@ -92,7 +92,7 @@ export default function SimpleReservationForm({ cafeId, requireLogin, authToken,
           {error && <div className="form-error" style={{ marginTop: '0.75rem' }}>{error}</div>}
           {success && <div className="form-success" style={{ marginTop: '0.75rem' }}>{t('res.simple_success')}</div>}
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '1rem' }}>
+          <div className="cp-action-row" style={{ marginTop: '1rem' }}>
             <button type="button" className="btn btn--outline-dark" onClick={() => setOpen(false)}>{t('common.cancel')}</button>
             <button type="button" className="btn btn--primary" style={{ width: 'auto' }} onClick={handleSubmit} disabled={submitting}>
               {submitting ? t('res.sending') : t('res.send')}

@@ -24,4 +24,5 @@ from app.models.translation import (
 )
 from app.models.analytics import AnalyticsDaily, AnalyticsVisitorDay
 from app.models.email_challenge import EmailChallenge
+from app.models.moderation import Block, Report, AdminLog
 __all__ = [name for name in globals() if not name.startswith("_")]

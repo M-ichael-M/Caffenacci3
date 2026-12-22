@@ -4,6 +4,7 @@ import { API_URL } from '../config'
 import { useI18n } from '../i18n'
 import { useCafeSettings } from './CafeSettingsContext'
 import { parseUtc } from '../utils/cafeTime'
+import ReportButton from './ReportButton'
 
 // ── Types ─────────────────────────────────────────────────────────────────
 
@@ -127,7 +128,10 @@ function ReviewCard({
             </span>
           )}
         </div>
-        <Stars rating={r.rating} />
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <Stars rating={r.rating} />
+          <ReportButton id={r.id} token={token} t={t} />
+        </div>
       </div>
       {r.comment && <div className="rv-card__comment" translate="no">„{r.comment}”</div>}
       <div className="rv-card__date">{fmtDate(r.created_at)}</div>

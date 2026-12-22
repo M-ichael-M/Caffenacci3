@@ -319,3 +319,16 @@
   box-shadow: 0 10px 26px rgba(17,10,4,0.2);
   font-weight: 600;
 }
+.cafe-page--tiles .cp-cart-bar {
+  border-radius: var(--tiles-radius);
+  background: var(--surface);
+  color: var(--text-dark);
+  border: 1px solid var(--border);
+  box-shadow: var(--tiles-shadow);
+  padding: .875rem 1.125rem;
+}
+.cafe-page--tiles .cp-cart-bar .btn--primary,
+.cafe-page--tiles .cp-book-table {
+  border-radius: var(--tiles-radius-sm);
+  box-shadow: var(--tiles-shadow);
+}

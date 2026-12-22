@@ -5,6 +5,7 @@ import { loadSiteFonts } from './fonts/themeFonts'
 if (!/^\/(kawiarnia|cafe|preview)\//.test(window.location.pathname)) void loadSiteFonts()
 import './index.css'
 import App from './App.tsx'
+import BlockedNotice from './components/BlockedNotice'
 import { SiteLanguageProvider, SITE_LANGUAGES, detectSiteLanguage } from './i18n/siteLanguage'
 import { loadSystem } from './i18n/system'
 import { installSessionGuard, SESSION_TOKEN_UPDATED_EVENT } from './sessionGuard'
@@ -30,5 +31,5 @@ mount.id = 'app' // React montuje się w osobnym kontenerze, nie naruszając SSR
 root.appendChild(mount)
 
 createRoot(mount).render(
-  <StrictMode><SiteLanguageProvider><App /></SiteLanguageProvider></StrictMode>
+  <StrictMode><SiteLanguageProvider><BlockedNotice /><App /></SiteLanguageProvider></StrictMode>
 )

@@ -91,11 +91,11 @@ export default function App() {
   }, [view, t])
 
   useEffect(() => {
-    const onExpired = () => {
+    const onExpired = (event: Event) => {
       setAuth(null)
       setProfile(null)
       goTo('login')
-      setSessionExpired(true)
+      setSessionExpired(!(event instanceof CustomEvent && event.detail?.blocked))
     }
     window.addEventListener(SESSION_EXPIRED_EVENT, onExpired)
     return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired)

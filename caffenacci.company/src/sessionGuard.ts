@@ -1,5 +1,6 @@
 import { API_URL } from './config'
 
+export const ACCOUNT_BLOCKED_EVENT = 'caffenacci:account-blocked'
 export const SESSION_EXPIRED_EVENT = 'caffenacci:session-expired'
 export const SESSION_TOKEN_UPDATED_EVENT = 'caffenacci:session-token-updated'
 
@@ -61,6 +62,14 @@ export function installSessionGuard(adapter: Adapter) {
     else headers.delete('Authorization')
 
     const response = await nativeFetch(input, { ...init, headers })
+    if (response.status === 403) {
+      const data = await response.clone().json().catch(() => null) as { code?: string } | null
+      if (data?.code === 'blocked' && adapter.load()?.token === currentToken) {
+        adapter.clear()
+        window.dispatchEvent(new Event(ACCOUNT_BLOCKED_EVENT))
+        window.dispatchEvent(new CustomEvent(SESSION_EXPIRED_EVENT, { detail: { blocked: true } }))
+      }
+    }
     if (response.status === 401) expire()
     return response
   }
@@ -89,6 +98,10 @@ export function installSessionGuard(adapter: Adapter) {
           if (typeof data.access_token === 'string' && data.access_token) {
             adapter.setToken(data.access_token)
           }
+        } else if (response.status === 403 && (await response.json().catch(() => null))?.code === 'blocked') {
+          adapter.clear()
+          window.dispatchEvent(new Event(ACCOUNT_BLOCKED_EVENT))
+          window.dispatchEvent(new CustomEvent(SESSION_EXPIRED_EVENT, { detail: { blocked: true } }))
         } else if (response.status === 401) {
           expire()
         }

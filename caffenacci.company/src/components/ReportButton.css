@@ -1,0 +1,160 @@
+.review-report-flag,
+.review-report-dialog__close,
+.review-report-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font: inherit;
+}
+
+.review-report-flag {
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--text-muted);
+}
+.review-report-flag:hover {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+.review-report-flag:focus-visible,
+.review-report-dialog button:focus-visible,
+.review-report-dialog select:focus-visible,
+.review-report-dialog textarea:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+.review-report-status {
+  color: var(--success);
+  font-size: 0.8rem;
+}
+
+.review-report-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(440px, calc(100vw - 32px));
+  height: fit-content;
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--text-dark);
+  box-shadow: var(--shadow-pop);
+}
+.review-report-dialog::backdrop {
+  background: rgba(28, 19, 12, 0.55);
+  backdrop-filter: blur(3px);
+}
+.review-report-dialog__header {
+  position: relative;
+  padding: 24px;
+  background: radial-gradient(ellipse at top left, rgba(169, 114, 47, 0.28), transparent 70%), var(--espresso);
+  color: var(--parchment);
+}
+.review-report-dialog__header h2 {
+  margin-top: 12px;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 1.55rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.review-report-dialog__icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  color: var(--gold-soft);
+  border: 1px solid rgba(217, 160, 94, 0.35);
+  border-radius: var(--radius-sm);
+}
+.review-report-dialog__close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(240, 228, 204, 0.1);
+  color: var(--parchment);
+}
+.review-report-dialog__body {
+  display: grid;
+  gap: 14px;
+  padding: 24px;
+}
+.review-report-dialog__body p {
+  color: var(--text-body);
+  line-height: 1.5;
+}
+.review-report-choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  color: var(--text-dark);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+}
+.review-report-choice svg { color: var(--gold); flex-shrink: 0; }
+.review-report-choice:hover { border-color: var(--gold); }
+.review-report-dialog__body label {
+  display: grid;
+  gap: 6px;
+  color: var(--text-body);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.review-report-dialog select,
+.review-report-dialog textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text-dark);
+  font: inherit;
+  font-weight: 400;
+}
+.review-report-dialog textarea { resize: vertical; min-height: 100px; }
+.review-report-dialog__count {
+  margin-top: -8px;
+  text-align: right;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+.review-report-dialog__error {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--error-bg);
+  color: var(--error);
+  font-size: 0.875rem;
+}
+.review-report-dialog__actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.review-report-back {
+  gap: 6px;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+}
+.review-report-back:hover { color: var(--gold); }
+.review-report-dialog button:disabled { cursor: not-allowed; opacity: 0.6; }

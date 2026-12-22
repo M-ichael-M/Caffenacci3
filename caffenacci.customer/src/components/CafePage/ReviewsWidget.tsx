@@ -83,7 +83,7 @@ function RatingForm({
         />
       </div>
       {error && <div className="form-error" style={{ marginTop: '0.5rem' }}>{error}</div>}
-      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '0.875rem' }}>
+      <div className="rv-form-actions" style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '0.875rem' }}>
         <button type="button" className="btn btn--outline-dark" onClick={onCancel}>
           {t('common.cancel')}
         </button>

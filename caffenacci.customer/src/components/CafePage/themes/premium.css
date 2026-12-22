@@ -218,3 +218,22 @@
   border: 1px solid rgba(181,114,10,0.4);
   box-shadow: 0 12px 30px rgba(0,0,0,0.18);
 }
+.cafe-page--premium .cp-cart-bar {
+  border-radius: 2px;
+  border: 1px solid var(--border);
+  border-top: 2px solid var(--gold);
+  background: var(--surface);
+  color: var(--text-dark);
+  padding: 1rem 1.25rem;
+  box-shadow: 0 8px 26px rgba(17,10,4,.09);
+}
+.cafe-page--premium .cp-cart-bar > span {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+.cafe-page--premium .cp-cart-bar .btn--primary {
+  border: 1px solid var(--gold);
+  border-radius: 1px;
+  box-shadow: none;
+}

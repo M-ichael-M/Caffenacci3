@@ -49,7 +49,7 @@ export default function Gallery({ images, cafeName, city }: Props) {
 
   return (
     <>
-      <div className="cp-gallery">
+      <div className={`cp-gallery${images.length > 3 ? ' cp-gallery--many' : ''}`} data-count={images.length}>
         <div className="cp-gallery__track">
           {images.map((img, i) => (
             <div

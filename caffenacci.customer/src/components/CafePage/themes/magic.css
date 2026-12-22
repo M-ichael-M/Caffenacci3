@@ -383,3 +383,63 @@
 .cafe-page--magic .cp-lang button{color:var(--parchment)}
 
 .cafe-page--magic .cp-lang button[aria-pressed="true"]{color:var(--espresso)}
+.cafe-page--magic {
+  background: radial-gradient(ellipse at 12% 12%, #302142 0, transparent 38%),
+    radial-gradient(ellipse at 88% 55%, #202c41 0, transparent 40%), var(--espresso);
+}
+.cafe-page--magic::after { display: none; }
+.cafe-page--magic .cp-magic-sky {
+  position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1;
+  color: #ffe4ab; pointer-events: none; opacity: .8;
+}
+.cafe-page--magic .cp-hero {
+  background: radial-gradient(ellipse at 15% 20%, #51365b, transparent 50%),
+    radial-gradient(ellipse at 80% 75%, #273d59, transparent 48%), var(--espresso);
+}
+.cafe-page--magic .cp-hero::before {
+  background-image: radial-gradient(circle at 13% 22%, #ffe6ad 1.5px, transparent 3px),
+    radial-gradient(circle at 72% 61%, #fff4d8 1px, transparent 2px),
+    radial-gradient(circle at 38% 79%, #d6b2ff 1px, transparent 2px),
+    radial-gradient(circle at 86% 16%, #fff4d8 2px, transparent 4px);
+  background-size: 173px 137px, 233px 191px, 127px 211px, 307px 163px;
+  background-position: 12px 27px, 57px 13px, 23px 49px, 91px 72px;
+}
+.cafe-page--magic .cp-magic-wand {
+  position: absolute; z-index: 1; pointer-events: none;
+  width: clamp(90px, 17vw, 220px); height: auto;
+  inset-inline-end: 3%; bottom: 3%;
+  filter: drop-shadow(0 0 8px #e6b96466);
+}
+.cafe-page--magic .cp-hero > div, .cafe-page--magic .cp-hero > img { position: relative; z-index: 2; }
+.cafe-page--magic .cp-hero__name, .cafe-page--magic .cp-section__title,
+.cafe-page--magic .form-title, .cafe-page--magic .me-title {
+  color: #ffe2a2;
+  text-shadow: 0 0 12px #c58b4b55;
+}
+.cafe-page--magic .cp-main, .cafe-page--magic .cp-menu-item__name,
+.cafe-page--magic .cp-menu-item__desc, .cafe-page--magic .cp-muted-note,
+.cafe-page--magic .me-label, .cafe-page--magic .field__label,
+.cafe-page--magic .cp-table-option__text, .cafe-page--magic .cp-table-option__text small {
+  color: #f1e5d0;
+}
+.cafe-page--magic .cp-table-option, .cafe-page--magic .cp-table-option__icon {
+  background: #30243d; border-color: #786281; color: #ffe2a2;
+}
+.cafe-page--magic .cp-table-option--selected { border-color: #ffe2a2; }
+.cafe-page--magic .cp-lang, .cafe-page--magic .cp-lang button { border-radius: 16px; }
+@media (max-width: 700px) {
+  .cafe-page--magic .cp-magic-wand { opacity: .65; inset-inline-end: 1%; }
+}
+.cafe-page--magic {
+  --text-dark: #f5e8d1;
+  --text-body: #eee1cd;
+  --text-muted: #c8b9cf;
+  --surface: #2b2034;
+  --cream: #241a2d;
+  --border: #705d77;
+}
+.cafe-page--magic .cp-hero::before { background-image: none; }
+.cafe-page--magic .cp-magic-sky--hero {
+  position: absolute; z-index: 0; inset: 0;
+  width: 100%; height: 100%; opacity: .9;
+}

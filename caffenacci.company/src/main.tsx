@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
+import BlockedNotice from './components/BlockedNotice'
 import { I18nProvider } from './i18n'
 import { ToastProvider } from './components/Toast'
 import { installSessionGuard, SESSION_TOKEN_UPDATED_EVENT } from './sessionGuard'
@@ -41,6 +42,7 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <I18nProvider>
       <ToastProvider>
+        <BlockedNotice />
         <App />
       </ToastProvider>
     </I18nProvider>

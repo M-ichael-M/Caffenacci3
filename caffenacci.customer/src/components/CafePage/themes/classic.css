@@ -104,3 +104,14 @@
   border-radius: 4px;
   box-shadow: 0 2px 10px rgba(17,10,4,0.05);
 }
+.cafe-page--classic .cp-account .btn--sm {
+  width: auto;
+  min-height: 36px;
+  padding: .4375rem .875rem;
+  font-size: .8125rem;
+  line-height: 1.25;
+  text-transform: none;
+  letter-spacing: normal;
+}
+.cafe-page--classic .cp-cart-bar .btn--primary { border-radius: 100px; }
+.cafe-page--classic .cp-lang, .cafe-page--classic .cp-lang button { border-radius: 100px; }

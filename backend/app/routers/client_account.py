@@ -214,6 +214,10 @@ def export_data(client: Client = Depends(get_current_client), db: Session = Depe
 def delete_account(payload: AccountDeleteIn, client: Client = Depends(get_current_client),
                    db: Session = Depends(get_db)):
     _require_password(client, payload.password)
+    purge_client(db, client)
+
+
+def purge_client(db: Session, client: Client):
     cid, email, now = client.id, client.email, utcnow()
     horizon = (now.date() - timedelta(days=1)).isoformat()    # zapas na strefy czasowe kawiarni
 

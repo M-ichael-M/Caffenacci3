@@ -125,3 +125,18 @@
 .cafe-page--modern .cp-news-card:hover { transform: none; box-shadow: none; }
 
 .cafe-page--modern .cp-news-card__title { font-family: 'Inter', system-ui, sans-serif; font-weight: 800; }
+.cafe-page--modern .cp-cart-bar,
+.cafe-page--modern .cp-cart-bar .btn--primary,
+.cafe-page--modern .cp-lang,
+.cafe-page--modern .cp-lang button,
+.cafe-page--modern .cp-table-option,
+.cafe-page--modern .cp-table-option__icon { border-radius: 0; }
+.cafe-page--modern .cp-cart-bar { border: 1px solid var(--text-dark); }
+.cafe-page--modern .rv-card .btn,
+.cafe-page--modern .rv-form .btn { min-height: 48px; }
+.cafe-page--modern .rv-form-actions .btn {
+  min-height: 48px;
+  padding: .75rem 1.25rem;
+  margin: 0;
+  line-height: 1.25;
+}

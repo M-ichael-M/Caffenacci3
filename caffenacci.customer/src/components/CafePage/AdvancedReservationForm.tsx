@@ -278,7 +278,7 @@ export default function AdvancedReservationForm({ cafeId, requireLogin, authToke
     return (
       <button
         type="button"
-        className="btn btn--primary"
+        className="btn btn--primary cp-book-table"
         data-track="reservation_open"
         style={{ width: 'auto', display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}
         onClick={() => { if (!previewMode) requireLogin(() => setOpen(true)) }}
@@ -297,22 +297,6 @@ export default function AdvancedReservationForm({ cafeId, requireLogin, authToke
           <input type="date" className="me-input" value={date} min={today} onChange={e => setDate(e.target.value)} />
         </div>
 
-        <div className="field" style={{ flex: '1 1 220px' }}>
-          <label className="me-label">{t('res.table')}</label>
-          <select
-            className="me-input" style={{ cursor: 'pointer' }}
-            value={groupKey}
-            onChange={e => setGroupKey(e.target.value)}
-            disabled={!info || groups.length === 0}
-          >
-            {groups.map(g => (
-              <option key={g.key} value={g.key}>
-                {t(`res.type.${g.table_type}`)} · {t('res.seats_short', { count: g.seats })}{g.label ? ` (${tr(g.label)})` : ''}
-              </option>
-            ))}
-          </select>
-        </div>
-
         <div className="field" style={{ flex: '1 1 90px' }}>
           <label className="me-label">
             {selectedGroup
@@ -323,6 +307,28 @@ export default function AdvancedReservationForm({ cafeId, requireLogin, authToke
             value={guests} onChange={e => setGuests(Number(e.target.value))} />
         </div>
       </div>
+
+      <fieldset className="cp-table-picker">
+        <legend className="me-label">{t('res.table')}</legend>
+        <div className="cp-table-picker__grid">
+          {groups.map(g => (
+            <label key={g.key} className={`cp-table-option${groupKey === g.key ? ' cp-table-option--selected' : ''}`}>
+              <input type="radio" name={`table-${cafeId}`} value={g.key} checked={groupKey === g.key}
+                onChange={() => setGroupKey(g.key)} />
+              <span className="cp-table-option__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+                  <rect x="4" y="6" width="16" height="9" rx={g.table_type === 'communal' ? 2 : 4}/>
+                  <path d="M7 15v4m10-4v4M8 3v3m8-3v3"/>
+                </svg>
+              </span>
+              <span className="cp-table-option__text">
+                <strong>{g.label ? tr(g.label) : t(`res.type.${g.table_type}`)}</strong>
+                <small>{g.label ? `${t(`res.type.${g.table_type}`)} · ` : ''}{t('res.seats_short', { count: g.seats })}</small>
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
 
       {info && info.hour_exceptions.filter(e => e.date >= today).length > 0 && (
         <div style={{ marginTop: '0.75rem', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
@@ -396,7 +402,7 @@ export default function AdvancedReservationForm({ cafeId, requireLogin, authToke
         </div>
       )}
 
-      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '1rem' }}>
+      <div className="cp-action-row" style={{ marginTop: '1rem' }}>
         <button type="button" className="btn btn--outline-dark" onClick={() => setOpen(false)}>{t('common.cancel')}</button>
         <button
           type="button" className="btn btn--primary" style={{ width: 'auto' }}

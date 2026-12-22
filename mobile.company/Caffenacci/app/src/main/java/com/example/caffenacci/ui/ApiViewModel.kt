@@ -25,11 +25,22 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _state = MutableStateFlow<SessionState>(SessionState.Checking)
     val state: StateFlow<SessionState> = _state.asStateFlow()
+    private val _blocked = MutableStateFlow(false)
+    val blocked: StateFlow<Boolean> = _blocked.asStateFlow()
 
     var serverUrl: String = ServerPreferences.DEFAULT_SERVER_URL
         private set
 
     init {
+        viewModelScope.launch {
+            RetrofitProvider.blockedTokens.collect { token ->
+                if (employeePrefs.sessionFlow.first()?.token == token) {
+                    _blocked.value = true
+                    repository.logout()
+                    _state.value = SessionState.LoggedOut
+                }
+            }
+        }
         viewModelScope.launch {
             serverUrl = serverPrefs.serverUrlFlow.first()
             val session = employeePrefs.sessionFlow.first()
@@ -47,6 +58,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             val info = repository.verify(api, token)
             _state.value = SessionState.LoggedIn(info, token, api)
         } catch (e: Exception) {
+            if (com.example.caffenacci.data.remote.isBlockedError(e)) _blocked.value = true
             // token invalid / access revoked / network — send back to login
             repository.logout()
             _state.value = SessionState.LoggedOut
@@ -55,6 +67,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun onLoggedIn(url: String) {
         viewModelScope.launch {
+            _blocked.value = false
             serverPrefs.saveServerUrl(url)
             serverUrl = url
             val session = employeePrefs.sessionFlow.first() ?: return@launch

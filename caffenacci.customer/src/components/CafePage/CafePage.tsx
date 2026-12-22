@@ -17,7 +17,7 @@ import { BADGE_CATALOG } from '../../badges'
 import InfoTooltip from './InfoTooltip'
 import { API_URL } from '../../config'
 import { syncCafeSlugInUrl, setCafeLangInUrl } from '../../utils/slugUrl'
-import { homePath, cafePath, langFromCafePath } from '../../utils/sitePaths'
+import { homePath, langFromCafePath } from '../../utils/sitePaths'
 import LazyLocationMap from './LazyLocationMap'
 import LazyOnVisible from '../LazyOnVisible'
 import SeoHandoff from '../SeoHandoff'
@@ -177,6 +177,38 @@ function BadgeDisplay({ item }: { item: BadgeItem }) {
       {info && <InfoTooltip text={info} />}
     </span>
   )
+}
+
+
+function MagicDecoration({ hero = false }: { hero?: boolean }) {
+  // Seeded positions keep the night sky stable across renders.
+  let seed = 173
+  const random = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646 }
+  const stars = Array.from({ length: 115 }, (_, i) => {
+    const x = random() * 1440, y = random() * 900, r = 0.6 + random() * 1.7
+    return <g key={i} opacity={0.25 + random() * 0.65}>
+      <circle cx={x} cy={y} r={r} fill="currentColor" />
+      {i % 13 === 0 && <path d={`M ${x-6} ${y} Q ${x} ${y-1} ${x} ${y-8} Q ${x+1} ${y} ${x+6} ${y} Q ${x} ${y+1} ${x} ${y+8} Q ${x-1} ${y} ${x-6} ${y}Z`} fill="currentColor" />}
+    </g>
+  })
+  return <svg className={hero ? 'cp-magic-sky cp-magic-sky--hero' : 'cp-magic-sky'} viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">{stars}</svg>
+}
+
+function MagicWand() {
+  return <svg className="cp-magic-wand" viewBox="0 0 220 140" aria-hidden="true">
+    <defs>
+      <linearGradient id="wand-wood" x1="0" x2="0" y1="0" y2="1"><stop stopColor="#b9844d"/><stop offset=".48" stopColor="#694224"/><stop offset="1" stopColor="#2b170f"/></linearGradient>
+      <radialGradient id="wand-light"><stop stopColor="#fff8d8"/><stop offset=".25" stopColor="#f8cc77" stopOpacity=".9"/><stop offset="1" stopColor="#e9a94c" stopOpacity="0"/></radialGradient>
+    </defs>
+    <g transform="translate(-5 22)"><circle cx="163" cy="31" r="31" fill="url(#wand-light)"/></g>
+    <g transform="rotate(-25 100 80)">
+      <path d="M22 76 Q40 70 61 74 L164 78 L164 81 L60 83 Q39 89 22 85Z" fill="url(#wand-wood)" stroke="#d3a66c" strokeWidth="1"/>
+      <path d="M30 74l7 12m3-14 8 13m3-13 8 11m4-10 5 9" stroke="#d3a66c" strokeWidth="2"/>
+      <path d="M73 77q20 4 41 1t35 1" fill="none" stroke="#e0b376" strokeOpacity=".65"/>
+    </g>
+    <g transform="translate(-5 22)"><path d="M163 15l2 12 12 4-12 3-2 12-3-12-11-3 11-4z" fill="#fff3c2"/>
+    <path d="M183 19l3 5 5 2-5 2-3 5-2-5-5-2 5-2z M145 10l2 4 4 2-4 1-2 4-1-4-4-1 4-2z" fill="#f3cf86"/></g>
+  </svg>
 }
 
 export default function CafePage({ identifier, mode = 'public', previewToken }: Props) {
@@ -438,13 +470,17 @@ function CafeContent({
   return (
     <>
       <SeoHandoff />
-      <div className={`cafe-page cafe-page--${data.template}`} style={paletteVars as CSSProperties}>
+      <div className={`cafe-page cafe-page--${data.template}`} style={{ ...paletteVars, ...(data.template === 'magic' ? {
+        '--text-dark': '#f5e8d1', '--text-body': '#eee1cd', '--text-muted': '#c8b9cf',
+        '--surface': '#2b2034', '--cream': '#241a2d', '--border': '#705d77',
+      } : {}) } as CSSProperties}>
       {isPreview && (
         <div className="cp-preview-banner">
           <Eye size={15} />
           {t('preview.banner')}
         </div>
       )}
+      {data.template === 'magic' && <MagicDecoration />}
       {/* Sticky nav */}
       <nav className="cp-nav">
         <div className="cp-nav__links">
@@ -484,7 +520,6 @@ function CafeContent({
             </span>
           ) : auth ? (
             <>
-              <span className="cp-account__hello" style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>{t('nav.hello', { nick: auth.nick })}</span>
               <a className="btn btn--outline-dark btn--sm" href={`${homePath(language.code)}?konto=1`}>{t('nav.profile')}</a>
               <button className="btn btn--outline-dark btn--sm cp-account__logout" onClick={onLogout}>{t('nav.logout')}</button>
             </>
@@ -499,6 +534,7 @@ function CafeContent({
 
       {/* Hero */}
       <header className="cp-hero">
+        {data.template === 'magic' && <><MagicDecoration hero /><MagicWand /></>}
         {data.logo_url ? (
           <ResponsiveImage
             className="cp-hero__logo"

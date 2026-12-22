@@ -26,12 +26,16 @@ class MainActivity : ComponentActivity() {
             CaffenacciTheme {
                 val appViewModel: AppViewModel = viewModel()
                 val state by appViewModel.state.collectAsState()
+                val blocked by appViewModel.blocked.collectAsState()
 
                 when (val s = state) {
                     is SessionState.Checking -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         CircularProgressIndicator()
                     }
-                    is SessionState.LoggedOut -> LoginScreen(onLoggedIn = { url -> appViewModel.onLoggedIn(url) })
+                    is SessionState.LoggedOut -> LoginScreen(
+                        onLoggedIn = { url -> appViewModel.onLoggedIn(url) },
+                        blocked = blocked,
+                    )
                     is SessionState.LoggedIn -> MainScreen(
                         info = s.info, token = s.token, api = s.api,
                         onLogout = { appViewModel.logout() },

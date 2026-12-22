@@ -30,7 +30,7 @@ import com.example.caffenacci.ui.theme.Parchment
 import com.example.caffenacci.ui.theme.SidebarBg
 
 @Composable
-fun LoginScreen(onLoggedIn: (String) -> Unit, viewModel: LoginViewModel = viewModel()) {
+fun LoginScreen(onLoggedIn: (String) -> Unit, blocked: Boolean = false, viewModel: LoginViewModel = viewModel()) {
     val state by viewModel.uiState.collectAsState()
 
     Column(
@@ -88,6 +88,11 @@ fun LoginScreen(onLoggedIn: (String) -> Unit, viewModel: LoginViewModel = viewMo
             elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
         ) {
             Column(modifier = Modifier.padding(24.dp)) {
+                if (blocked) {
+                    Text("Konto zostało zablokowane przez administratora. Wylogowano Cię.",
+                        color = MaterialTheme.colorScheme.error)
+                    Spacer(Modifier.height(14.dp))
+                }
                 OutlinedTextField(
                     value = state.serverUrl,
                     onValueChange = viewModel::onServerUrlChanged,

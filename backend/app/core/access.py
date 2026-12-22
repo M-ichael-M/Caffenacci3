@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.core.time import utcnow
 from app.models.billing import Subscription
 from app.models.site import CafeSite
+from app.models.moderation import Block
 
 
 def live_cafe_ids():
@@ -21,7 +22,8 @@ def live_cafe_ids():
     return (
         select(CafeSite.cafe_id)
         .join(Subscription, Subscription.cafe_id == CafeSite.cafe_id)
-        .where(CafeSite.is_published.is_(True), has_access)
+        .where(CafeSite.is_published.is_(True), has_access,
+               CafeSite.cafe_id.notin_(select(Block.target_id).where(Block.kind.in_(("cafe", "publish")))))
     )
 
 

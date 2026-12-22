@@ -7,8 +7,14 @@ import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 object RetrofitProvider {
+    private val blockedChannel = Channel<String>(Channel.CONFLATED)
+    val blockedTokens = blockedChannel.receiveAsFlow()
 
     private val json = Json {
         ignoreUnknownKeys = true
@@ -23,6 +29,21 @@ object RetrofitProvider {
         .connectTimeout(10, TimeUnit.SECONDS)
         .readTimeout(10, TimeUnit.SECONDS)
         .writeTimeout(10, TimeUnit.SECONDS)
+        .addInterceptor { chain ->
+            val request = chain.request()
+            val response = chain.proceed(request)
+            if (response.code == 403) {
+                val blocked = runCatching {
+                    json.parseToJsonElement(response.peekBody(8192).string())
+                        .jsonObject["code"]?.jsonPrimitive?.content == "blocked"
+                }.getOrDefault(false)
+                val authorization = request.header("Authorization")
+                if (blocked && authorization?.startsWith("Bearer ") == true) {
+                    blockedChannel.trySend(authorization.removePrefix("Bearer "))
+                }
+            }
+            response
+        }
         .addInterceptor(loggingInterceptor)
         .build()
 

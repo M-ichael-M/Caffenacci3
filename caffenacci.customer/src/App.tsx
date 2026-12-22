@@ -73,10 +73,10 @@ export default function App() {
   useEffect(() => { viewRef.current = view }, [view])
 
   useEffect(() => {
-    const onExpired = () => {
+    const onExpired = (event: Event) => {
       setAuth(null)
       if (viewRef.current === 'account') {
-        setSessionExpired(true)
+        setSessionExpired(!(event instanceof CustomEvent && event.detail?.blocked))
         setView('login')
       }
     }

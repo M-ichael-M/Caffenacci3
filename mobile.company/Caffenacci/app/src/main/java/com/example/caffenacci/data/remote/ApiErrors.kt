@@ -5,6 +5,14 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import retrofit2.HttpException
 
+fun isBlockedError(e: Throwable): Boolean {
+    if (e !is HttpException || e.code() != 403) return false
+    return runCatching {
+        Json.parseToJsonElement(e.response()?.errorBody()?.string() ?: "")
+            .jsonObject["code"]?.let { it is JsonPrimitive && it.content == "blocked" } == true
+    }.getOrDefault(false)
+}
+
 /** Zwraca polski komunikat z pola "detail" odpowiedzi FastAPI (jeśli jest). */
 fun apiErrorMessage(e: Throwable, fallback: String): String {
     if (e is HttpException) {

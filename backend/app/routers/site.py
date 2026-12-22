@@ -165,6 +165,9 @@ def _publish_requirements(cafe: Cafe, profile: CafeProfile | None, db: Session) 
         reasons.append("Uzupełnij plan godzin otwarcia.")
     if not has_active_access(cafe.id, db):
         reasons.append("Aktywuj subskrypcję lub kod promocyjny.")
+    from app.models.moderation import Block
+    if db.get(Block, ("publish", cafe.id)):
+        reasons.append("Publikacja zablokowana przez administratora.")
     return reasons
 
 
