@@ -779,6 +779,8 @@ export const en: Record<Exclude<keyof typeof pl, PolishOnlyPlural>, string> = {
   'website.tpl.futuristic.desc': 'Glowing borders, dynamic transitions and neon glow — the feel of a metropolis from the city of the future.',
   'website.tpl.tiles': 'Tiles',
   'website.tpl.tiles.desc': 'Everything in cards — an asymmetric Pinterest / Bento-style grid, great for a visually rich, varied offer.',
+  'website.tpl.bookworm': 'Bookworm',
+  'website.tpl.bookworm.desc': 'A warm library setting with wooden shelves, gilded book spines and sections that open like books.',
   'website.logoPalette.title': 'Palette from logo',
   'website.logoPalette.text': 'Generate a unique palette straight from your logo’s colours — the algorithm picks the darkest, lightest and most saturated colour from the image and applies them to all elements of the site.',
   'website.logoPalette.alt': 'Café logo',

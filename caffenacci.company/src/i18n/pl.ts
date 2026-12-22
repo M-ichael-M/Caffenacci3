@@ -819,6 +819,8 @@ export const pl = {
   'website.tpl.futuristic.desc': 'Świecące obramowania, dynamiczne przejścia i neonowa poświata — klimat metropolii rodem z miasta przyszłości.',
   'website.tpl.tiles': 'Kafelkowy',
   'website.tpl.tiles.desc': 'Wszystko w kartach — asymetryczna siatka w stylu Pinterest / Bento, świetna do wizualnie bogatej, zróżnicowanej oferty.',
+  'website.tpl.bookworm': 'Mól książkowy',
+  'website.tpl.bookworm.desc': 'Ciepły klimat biblioteki — drewniany regał, złocone grzbiety książek i sekcje otwierane jak książki.',
   'website.logoPalette.title': 'Paleta z logo',
   'website.logoPalette.text': 'Wygeneruj unikalną paletę bezpośrednio z barw Twojego logo — algorytm wybiera najciemniejszy, najjaśniejszy i najbardziej nasycony kolor z obrazu i dopasowuje je do wszystkich elementów strony.',
   'website.logoPalette.alt': 'Logo kawiarni',

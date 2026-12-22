@@ -1,3 +1,5 @@
+import { Fragment } from 'react'
+import { MagicAtmosphere, MagicHeroScene, MagicSeal } from './MagicDecor'
 import { useState, useEffect, useCallback, useRef, lazy, Suspense, useMemo } from 'react'
 import type { CSSProperties } from 'react'
 import { loadClientAuth, saveClientAuth, clearClientAuth } from '../../authStorage'
@@ -9,6 +11,7 @@ import MenuOrdering from './MenuOrdering'
 import ReservationWidget from './ReservationWidget'
 import ReviewsWidget from './ReviewsWidget'
 import Gallery from './Gallery'
+import BookshelfView from './BookshelfView'
 import './cafePage.css'
 import NewsWidget from './NewsWidget'
 import { CoffeeIcon, PhoneIcon, MailIcon } from './icons'
@@ -72,6 +75,7 @@ type SiteTemplate =
   | 'glass'
   | 'futuristic'
   | 'tiles'
+  | 'bookworm'
 
 interface PublicSiteData {
   cafe_id: string
@@ -180,37 +184,6 @@ function BadgeDisplay({ item }: { item: BadgeItem }) {
 }
 
 
-function MagicDecoration({ hero = false }: { hero?: boolean }) {
-  // Seeded positions keep the night sky stable across renders.
-  let seed = 173
-  const random = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646 }
-  const stars = Array.from({ length: 115 }, (_, i) => {
-    const x = random() * 1440, y = random() * 900, r = 0.6 + random() * 1.7
-    return <g key={i} opacity={0.25 + random() * 0.65}>
-      <circle cx={x} cy={y} r={r} fill="currentColor" />
-      {i % 13 === 0 && <path d={`M ${x-6} ${y} Q ${x} ${y-1} ${x} ${y-8} Q ${x+1} ${y} ${x+6} ${y} Q ${x} ${y+1} ${x} ${y+8} Q ${x-1} ${y} ${x-6} ${y}Z`} fill="currentColor" />}
-    </g>
-  })
-  return <svg className={hero ? 'cp-magic-sky cp-magic-sky--hero' : 'cp-magic-sky'} viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">{stars}</svg>
-}
-
-function MagicWand() {
-  return <svg className="cp-magic-wand" viewBox="0 0 220 140" aria-hidden="true">
-    <defs>
-      <linearGradient id="wand-wood" x1="0" x2="0" y1="0" y2="1"><stop stopColor="#b9844d"/><stop offset=".48" stopColor="#694224"/><stop offset="1" stopColor="#2b170f"/></linearGradient>
-      <radialGradient id="wand-light"><stop stopColor="#fff8d8"/><stop offset=".25" stopColor="#f8cc77" stopOpacity=".9"/><stop offset="1" stopColor="#e9a94c" stopOpacity="0"/></radialGradient>
-    </defs>
-    <g transform="translate(-5 22)"><circle cx="163" cy="31" r="31" fill="url(#wand-light)"/></g>
-    <g transform="rotate(-25 100 80)">
-      <path d="M22 76 Q40 70 61 74 L164 78 L164 81 L60 83 Q39 89 22 85Z" fill="url(#wand-wood)" stroke="#d3a66c" strokeWidth="1"/>
-      <path d="M30 74l7 12m3-14 8 13m3-13 8 11m4-10 5 9" stroke="#d3a66c" strokeWidth="2"/>
-      <path d="M73 77q20 4 41 1t35 1" fill="none" stroke="#e0b376" strokeOpacity=".65"/>
-    </g>
-    <g transform="translate(-5 22)"><path d="M163 15l2 12 12 4-12 3-2 12-3-12-11-3 11-4z" fill="#fff3c2"/>
-    <path d="M183 19l3 5 5 2-5 2-3 5-2-5-5-2 5-2z M145 10l2 4 4 2-4 1-2 4-1-4-4-1 4-2z" fill="#f3cf86"/></g>
-  </svg>
-}
-
 export default function CafePage({ identifier, mode = 'public', previewToken }: Props) {
   const { t } = useI18n()
   const isPreview = mode === 'preview'
@@ -230,8 +203,6 @@ export default function CafePage({ identifier, mode = 'public', previewToken }: 
     window.addEventListener(SESSION_EXPIRED_EVENT, onExpired)
     return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired)
   }, [])
-
-  const sparkLayerRef = useRef<HTMLDivElement>(null)
 
   const fetchSite = useCallback(async () => {
     setLoading(true)
@@ -283,34 +254,6 @@ export default function CafePage({ identifier, mode = 'public', previewToken }: 
     return () => { meta.remove() }
   }, [isPreview])
   
-  // Iskry – tylko motyw magic
-  useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    if (data?.template !== 'magic') return
-    const layer = sparkLayerRef.current
-    if (!layer) return
-
-    function spawnSparks(e: MouseEvent) {
-      const count = 6 + Math.floor(Math.random() * 5)
-      for (let i = 0; i < count; i++) {
-        const spark = document.createElement('span')
-        spark.className = 'cp-spark'
-        const angle = Math.random() * Math.PI * 2
-        const dist = 35 + Math.random() * 70
-        spark.style.setProperty('--x', `${e.clientX}px`)
-        spark.style.setProperty('--y', `${e.clientY}px`)
-        spark.style.setProperty('--dx', `${Math.cos(angle) * dist}px`)
-        spark.style.setProperty('--dy', `${Math.sin(angle) * dist}px`)
-        spark.style.animationDelay = `${(Math.random() * 0.08).toFixed(2)}s`
-        layer!.appendChild(spark)
-        setTimeout(() => spark.remove(), 950)
-      }
-    }
-
-    window.addEventListener('click', spawnSparks)
-    return () => window.removeEventListener('click', spawnSparks)
-  }, [data?.template])
-
   const themeReady = useThemeStyles(data?.template)
 
   // W trybie podglądu logowanie/rejestracja są całkowicie wyłączone — to ma
@@ -374,7 +317,6 @@ export default function CafePage({ identifier, mode = 'public', previewToken }: 
         requireLogin={requireLogin}
         onLoginSuccess={handleLoginSuccess}
         onLogout={handleLogout}
-        sparkLayerRef={sparkLayerRef}
       />
     </CafeI18nProvider>
   )
@@ -390,7 +332,6 @@ interface CafeContentProps {
   requireLogin: (action: () => void) => void
   onLoginSuccess: (d: { access_token: string; user_id: string; nick: string; full_name: string }) => void
   onLogout: () => void
-  sparkLayerRef: React.RefObject<HTMLDivElement | null>
 }
 
 function CafeContent({
@@ -403,7 +344,6 @@ function CafeContent({
   requireLogin,
   onLoginSuccess,
   onLogout,
-  sparkLayerRef,
 }: CafeContentProps) {
   const { t, tr, fmt, language } = useI18n()
   const data = useMemo(() => localizeSite(rawData, tr), [rawData, tr])
@@ -430,6 +370,11 @@ function CafeContent({
   const paletteVars = (data.palette === 'custom' && data.custom_palette)
     ? (data.custom_palette as CSSProperties)
     : getPaletteVars(data.palette)
+  // Magic ma własne kolory tła i tekstu, z palety bierze tylko akcenty
+  const themeVars = data.template === 'magic'
+    ? Object.fromEntries(Object.entries(paletteVars).filter(([k]) => !/^--(text|surface|cream|border)/.test(k)))
+    : paletteVars
+  const LogoWrap = data.template === 'magic' ? MagicSeal : Fragment
   const tz = fmt.timeZone
   const status = computeTodayStatus(data, t, tz)
   const todayIsoStr = todayInTz(tz)
@@ -470,17 +415,14 @@ function CafeContent({
   return (
     <>
       <SeoHandoff />
-      <div className={`cafe-page cafe-page--${data.template}`} style={{ ...paletteVars, ...(data.template === 'magic' ? {
-        '--text-dark': '#f5e8d1', '--text-body': '#eee1cd', '--text-muted': '#c8b9cf',
-        '--surface': '#2b2034', '--cream': '#241a2d', '--border': '#705d77',
-      } : {}) } as CSSProperties}>
+      <div className={`cafe-page cafe-page--${data.template}`} style={themeVars as CSSProperties}>
       {isPreview && (
         <div className="cp-preview-banner">
           <Eye size={15} />
           {t('preview.banner')}
         </div>
       )}
-      {data.template === 'magic' && <MagicDecoration />}
+      {data.template === 'magic' && <MagicAtmosphere />}
       {/* Sticky nav */}
       <nav className="cp-nav">
         <div className="cp-nav__links">
@@ -534,19 +476,21 @@ function CafeContent({
 
       {/* Hero */}
       <header className="cp-hero">
-        {data.template === 'magic' && <><MagicDecoration hero /><MagicWand /></>}
-        {data.logo_url ? (
-          <ResponsiveImage
-            className="cp-hero__logo"
-            src={data.logo_url}
-            alt={data.cafe_name}
-            widths={IMAGE_WIDTHS.logo}
-            sizes="112px"
-            priority
-          />
-        ) : (
-          <div className="cp-hero__logo"><CoffeeIcon size={40} /></div>
-        )}
+        {data.template === 'magic' && <MagicHeroScene />}
+        <LogoWrap>
+          {data.logo_url ? (
+            <ResponsiveImage
+              className="cp-hero__logo"
+              src={data.logo_url}
+              alt={data.cafe_name}
+              widths={IMAGE_WIDTHS.logo}
+              sizes="112px"
+              priority
+            />
+          ) : (
+            <div className="cp-hero__logo"><CoffeeIcon size={40} /></div>
+          )}
+        </LogoWrap>
         <div>
           <h1 className="cp-hero__name">{data.cafe_name}</h1>
           <p className="cp-hero__address">{[`${data.street} ${data.building_number}`, [data.postal_code, data.city].filter(Boolean).join(' ')].filter(Boolean).join(', ')}</p>
@@ -555,7 +499,7 @@ function CafeContent({
         </div>
       </header>
 
-      <main className="cp-main">
+      <BookshelfView enabled={data.template === 'bookworm'} cafeName={data.cafe_name}>
         {/* Opis */}
         {data.description && (
           <section>
@@ -647,7 +591,7 @@ function CafeContent({
         )}
 
         {/* Godziny otwarcia – pełna wersja z wyjątkami */}
-        <section>
+        <section id="cp-hours">
           <h2 className="cp-section__title">{t('section.hours')}</h2>
           <div style={{ maxWidth: 360 }}>
             {weekHourRows.map(row => (
@@ -723,7 +667,7 @@ function CafeContent({
 
         {/* Zespół */}
         {hasTeam && (
-          <section>
+          <section id="cp-team">
             <h2 className="cp-section__title">{t('section.team')}</h2>
             <div className="cp-team-grid">
               {data.employees.map((e, i) => (
@@ -739,7 +683,7 @@ function CafeContent({
 
         {/* Social media */}
         {hasSocial && (
-          <section>
+          <section id="cp-social">
             <h2 className="cp-section__title">{t('section.social')}</h2>
             <div className="cp-social-links">
               {data.social_links.map((s, i) => (
@@ -764,7 +708,7 @@ function CafeContent({
             previewMode={isPreview}
           />
         </section>
-      </main>
+      </BookshelfView>
 
       {/* Modal logowania/rejestracji — nigdy nie renderowany w trybie podglądu */}
       {!isPreview && authModal && (
@@ -778,7 +722,6 @@ function CafeContent({
         </Suspense>
       )}
 
-      {data.template === 'magic' && <div ref={sparkLayerRef} className="cp-spark-layer" aria-hidden="true" />}
       {!isPreview && <HomeFab />}
     </div>
       </>

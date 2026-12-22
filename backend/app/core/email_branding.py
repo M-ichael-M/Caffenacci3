@@ -60,6 +60,7 @@ THEMES: dict[str, tuple[str, int, int, int]] = {
     "glass":      (_SANS, 22, 16, 14),
     "futuristic": ("'Trebuchet MS',Verdana,sans-serif", 6, 4, 2),
     "tiles":      (_SANS, 8, 0, 0),
+    "bookworm":   ("Georgia,'Times New Roman',serif", 4, 4, 4),
 }
 
 

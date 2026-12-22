@@ -755,14 +755,7 @@ select.me-input { cursor: pointer; }
 
 @keyframes magic-twinkle-page { 0%, 100% { opacity: 0.35; } 50% { opacity: 0.7; } }
 
-@media (pointer: fine) {
-  .cafe-page--magic,
-  .cafe-page--magic * {
-    cursor:
-      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'><line x1='5' y1='26' x2='23' y2='6' stroke='%23110A04' stroke-width='4' stroke-linecap='round'/><line x1='5' y1='26' x2='23' y2='6' stroke='%23B5720A' stroke-width='2' stroke-linecap='round'/><path d='M24 2 L26 8 L24 13 L22 8 Z' fill='%23F0E4CC'/><circle cx='24' cy='8' r='2.2' fill='%23F0E4CC'/></svg>")
-      24 8, auto !important;
-  }
-}
+
 
 @keyframes spark-burst {
   0%   { transform: translate(var(--x), var(--y)) scale(1);   opacity: 1; }

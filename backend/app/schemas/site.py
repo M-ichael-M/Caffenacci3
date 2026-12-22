@@ -20,6 +20,7 @@ ALLOWED_TEMPLATES = {
     "glass",
     "futuristic",
     "tiles",
+    "bookworm",
 }
 
 ALLOWED_PALETTES = {

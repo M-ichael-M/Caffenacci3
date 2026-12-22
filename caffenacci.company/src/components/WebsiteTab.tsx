@@ -27,7 +27,7 @@ interface Props {
 // Musi odpowiadać ALLOWED_TEMPLATES w backend/app/schemas/site.py
 type SiteTemplate =
   | 'classic' | 'modern' | 'magic' | 'usa80s' | 'expressive'
-  | 'premium' | 'industrial' | 'glass' | 'futuristic' | 'tiles'
+  | 'premium' | 'industrial' | 'glass' | 'futuristic' | 'tiles' | 'bookworm'
 
 const TEMPLATE_ICONS: Record<SiteTemplate, React.ReactNode> = {
   classic: <Coffee size={20} />,
@@ -40,11 +40,12 @@ const TEMPLATE_ICONS: Record<SiteTemplate, React.ReactNode> = {
   glass: <GlassWater size={20} />,
   futuristic: <Rocket size={20} />,
   tiles: <Grid3X3 size={20} />,
+  bookworm: <SwatchBook size={20} />,
 }
 
 const TEMPLATE_KEYS: SiteTemplate[] = [
   'classic', 'modern', 'magic', 'usa80s', 'expressive',
-  'premium', 'industrial', 'glass', 'futuristic', 'tiles',
+  'premium', 'industrial', 'glass', 'futuristic', 'tiles', 'bookworm',
 ]
 
 type Viewport = 'mobile' | 'tablet' | 'desktop'
