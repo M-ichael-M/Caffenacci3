@@ -1,5 +1,6 @@
 package com.example.caffenacci.ui.login
 
+import com.example.caffenacci.tr
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -32,6 +33,10 @@ import com.example.caffenacci.ui.theme.SidebarBg
 @Composable
 fun LoginScreen(onLoggedIn: (String) -> Unit, blocked: Boolean = false, viewModel: LoginViewModel = viewModel()) {
     val state by viewModel.uiState.collectAsState()
+    var settingsOpen by remember { mutableStateOf(false) }
+    if (settingsOpen) {
+        com.example.caffenacci.LanguageSettingsDialog { settingsOpen = false }
+    }
 
     Column(
         modifier = Modifier
@@ -47,6 +52,9 @@ fun LoginScreen(onLoggedIn: (String) -> Unit, blocked: Boolean = false, viewMode
             contentAlignment = Alignment.Center,
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                TextButton(onClick = { settingsOpen = true }) {
+                    Text(tr("Ustawienia", "Settings"), color = GoldSoft)
+                }
                 Image(
                     painter = painterResource(R.drawable.logo_white_on_black),
                     contentDescription = "Caffenacci",
@@ -69,7 +77,7 @@ fun LoginScreen(onLoggedIn: (String) -> Unit, blocked: Boolean = false, viewMode
                 )
                 Spacer(Modifier.height(18.dp))
                 Text(
-                    "Zaloguj się kodem kawiarni i osobistym kodem z zaproszenia.",
+                    tr("Zaloguj się kodem kawiarni i osobistym kodem z zaproszenia.", "Sign in with the cafe code and your personal invitation code."),
                     style = MaterialTheme.typography.bodyMedium,
                     color = Parchment.copy(alpha = 0.65f),
                     textAlign = TextAlign.Center,
@@ -89,14 +97,14 @@ fun LoginScreen(onLoggedIn: (String) -> Unit, blocked: Boolean = false, viewMode
         ) {
             Column(modifier = Modifier.padding(24.dp)) {
                 if (blocked) {
-                    Text("Konto zostało zablokowane przez administratora. Wylogowano Cię.",
+                    Text(tr("Konto zostało zablokowane przez administratora. Wylogowano Cię.", "Your account was blocked by an administrator. You have been signed out."),
                         color = MaterialTheme.colorScheme.error)
                     Spacer(Modifier.height(14.dp))
                 }
                 OutlinedTextField(
                     value = state.serverUrl,
                     onValueChange = viewModel::onServerUrlChanged,
-                    label = { Text("Adres serwera") },
+                    label = { Text(tr("Adres serwera", "Server address")) },
                     leadingIcon = { Icon(Icons.Filled.Storage, contentDescription = null) },
                     singleLine = true,
                     shape = RoundedCornerShape(16.dp),
@@ -106,7 +114,7 @@ fun LoginScreen(onLoggedIn: (String) -> Unit, blocked: Boolean = false, viewMode
                 OutlinedTextField(
                     value = state.cafeCode,
                     onValueChange = viewModel::onCafeCodeChanged,
-                    label = { Text("Kod kawiarni (8 znaków)") },
+                    label = { Text(tr("Kod kawiarni (8 znaków)", "Cafe code (8 characters)")) },
                     singleLine = true,
                     shape = RoundedCornerShape(16.dp),
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
@@ -116,7 +124,7 @@ fun LoginScreen(onLoggedIn: (String) -> Unit, blocked: Boolean = false, viewMode
                 OutlinedTextField(
                     value = state.employeeCode,
                     onValueChange = viewModel::onEmployeeCodeChanged,
-                    label = { Text("Twój kod z zaproszenia") },
+                    label = { Text(tr("Twój kod z zaproszenia", "Your invitation code")) },
                     singleLine = true,
                     shape = RoundedCornerShape(16.dp),
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
@@ -135,7 +143,7 @@ fun LoginScreen(onLoggedIn: (String) -> Unit, blocked: Boolean = false, viewMode
                     if (state.loading) {
                         CircularProgressIndicator(modifier = Modifier.size(20.dp), color = Parchment, strokeWidth = 2.dp)
                     } else {
-                        Text("Zaloguj się", fontWeight = FontWeight.SemiBold)
+                        Text(tr("Zaloguj się", "Sign in"), fontWeight = FontWeight.SemiBold)
                     }
                 }
 

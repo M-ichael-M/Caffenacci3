@@ -50,6 +50,7 @@ PALETTES: dict[str, tuple[str, ...]] = {
 
 # template -> (krój nagłówków, zaokrąglenie karty, ramek, przycisku). Tylko fonty bezpieczne w mailach.
 THEMES: dict[str, tuple[str, int, int, int]] = {
+    "atelier":    ("'Cormorant Garamond',Georgia,'Times New Roman',serif", 22, 16, 999),
     "classic":    (_SERIF, 18, 12, 10),
     "modern":     (_SANS, 14, 10, 8),
     "magic":      ("Palatino,'Palatino Linotype',Georgia,serif", 24, 16, 999),

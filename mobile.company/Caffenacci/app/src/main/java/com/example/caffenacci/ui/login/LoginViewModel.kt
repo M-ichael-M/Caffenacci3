@@ -1,5 +1,6 @@
 package com.example.caffenacci.ui.login
 
+import com.example.caffenacci.tr
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -23,6 +24,13 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
     private val _uiState = MutableStateFlow(LoginUiState())
     val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
 
+    init {
+        viewModelScope.launch {
+            val saved = ServerPreferences(application).serverUrlFlow.first()
+            _uiState.update { if (it.serverUrl == ServerPreferences.DEFAULT_SERVER_URL) it.copy(serverUrl = saved) else it }
+        }
+    }
+
     fun onServerUrlChanged(v: String) { _uiState.update { it.copy(serverUrl = v) } }
     fun onCafeCodeChanged(v: String) { _uiState.update { it.copy(cafeCode = v.uppercase()) } }
     fun onEmployeeCodeChanged(v: String) { _uiState.update { it.copy(employeeCode = v.uppercase()) } }
@@ -30,7 +38,7 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
     fun login(onSuccess: (String) -> Unit) {
         val s = _uiState.value
         if (s.cafeCode.length != 8 || s.employeeCode.length != 8) {
-            _uiState.update { it.copy(error = "Oba kody mają dokładnie 8 znaków.") }
+            _uiState.update { it.copy(error = tr("Oba kody mają dokładnie 8 znaków.", "Both codes must be 8 characters.")) }
             return
         }
         _uiState.update { it.copy(loading = true, error = null) }
@@ -42,7 +50,7 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
                 repository.login(api, s.cafeCode, s.employeeCode)
                 onSuccess(url)
             } catch (e: Exception) {
-                _uiState.update { it.copy(error = e.message ?: "Nie udało się zalogować.") }
+                _uiState.update { it.copy(error = tr("Nie udało się zalogować.", "Sign-in failed.")) }
             } finally {
                 _uiState.update { it.copy(loading = false) }
             }

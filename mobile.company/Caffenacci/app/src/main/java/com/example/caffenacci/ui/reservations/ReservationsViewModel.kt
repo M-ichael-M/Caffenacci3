@@ -1,5 +1,6 @@
 package com.example.caffenacci.ui.reservations
 
+import com.example.caffenacci.tr
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.caffenacci.data.remote.ApiService
@@ -36,7 +37,7 @@ class ReservationsViewModel : ViewModel() {
                 _uiState.update { it.copy(settings = settings) }
                 fetchData(api, auth, settings, _uiState.value.selectedDate)
             } catch (e: Exception) {
-                _uiState.update { it.copy(error = apiErrorMessage(e, "Błąd wczytywania rezerwacji.")) }
+                _uiState.update { it.copy(error = apiErrorMessage(e, tr("Błąd wczytywania rezerwacji.", "Could not load reservations."))) }
             } finally { _uiState.update { it.copy(loading = false) } }
         }
     }
@@ -65,7 +66,7 @@ class ReservationsViewModel : ViewModel() {
             try {
                 fetchData(api, auth, settings, date)
             } catch (e: Exception) {
-                _uiState.update { it.copy(error = apiErrorMessage(e, "Błąd wczytywania rezerwacji.")) }
+                _uiState.update { it.copy(error = apiErrorMessage(e, tr("Błąd wczytywania rezerwacji.", "Could not load reservations."))) }
             } finally { _uiState.update { it.copy(loadingDay = false) } }
         }
     }
@@ -92,7 +93,7 @@ class ReservationsViewModel : ViewModel() {
                 }
                 onDone(null)
             } catch (e: Exception) {
-                onDone(apiErrorMessage(e, "Błąd zapisu."))
+                onDone(apiErrorMessage(e, tr("Błąd zapisu.", "Could not save.")))
             }
         }
     }
@@ -100,11 +101,11 @@ class ReservationsViewModel : ViewModel() {
     fun delete(api: ApiService, auth: String, id: String) {
         viewModelScope.launch {
             try {
-                api.deleteReservation(auth, id)
+                api.cancelReservation(auth, id)
                 // odśwież z serwera: rezerwacja zaawansowana klienta wraca jako "anulowana"
                 _uiState.value.settings?.let { fetchData(api, auth, it, _uiState.value.selectedDate) }
             } catch (e: Exception) {
-                _uiState.update { it.copy(error = apiErrorMessage(e, "Błąd usuwania.")) }
+                _uiState.update { it.copy(error = apiErrorMessage(e, tr("Błąd usuwania.", "Could not cancel."))) }
             }
         }
     }
@@ -118,7 +119,7 @@ class ReservationsViewModel : ViewModel() {
                 _uiState.value.settings?.let { fetchData(api, auth, it, _uiState.value.selectedDate) }
                 onDone(null)
             } catch (e: Exception) {
-                onDone(apiErrorMessage(e, "Błąd zapisu rezerwacji."))
+                onDone(apiErrorMessage(e, tr("Błąd zapisu rezerwacji.", "Could not save reservation.")))
             }
         }
     }

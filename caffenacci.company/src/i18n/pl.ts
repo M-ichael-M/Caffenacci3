@@ -799,6 +799,8 @@ export const pl = {
   'website.preview.newTab': 'Otwórz podgląd w nowej karcie',
   'website.preview.refresh': 'Odśwież podgląd',
   'website.template.title': 'Szablon',
+  'website.tpl.atelier': 'Atelier',
+  'website.tpl.atelier.desc': 'Elegancki styl magazynowy — filmowy nagłówek ze zdjęciem lub łukami, płynąca wstęga i wyrazista typografia.',
   'website.tpl.classic': 'Klasyczny',
   'website.tpl.classic.desc': 'Elegancki, kawiarniany styl — serifowa typografia, złote zdobienia, symetryczny układ i przytulny, tradycyjny klimat.',
   'website.tpl.modern': 'Nowoczesny',

@@ -10,6 +10,7 @@ data class OrderDto(
     val id: String, val cafe_id: String, val client_nick: String,
     val date: String, val start_time: String,
     val items: List<OrderItemDto>, val total_value: Double,
+    val currency: String = "PLN", val points_awarded: Int? = null,
     val status: String, val cancelled_by: String? = null, val created_at: String? = null,
 )
 
@@ -17,4 +18,4 @@ data class OrderDto(
 data class OrderListDto(val orders: List<OrderDto>)
 
 @Serializable
-data class OrderStatusUpdateDto(val status: String, val loyalty_code: String? = null)
+data class OrderStatusUpdateDto(val status: String, val loyalty_code: String? = null, val award_points: Boolean = false)

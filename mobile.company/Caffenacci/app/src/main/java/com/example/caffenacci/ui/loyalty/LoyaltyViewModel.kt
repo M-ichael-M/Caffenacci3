@@ -1,5 +1,6 @@
 package com.example.caffenacci.ui.loyalty
 
+import com.example.caffenacci.tr
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.caffenacci.data.remote.ApiService
@@ -22,14 +23,14 @@ class LoyaltyViewModel : ViewModel() {
     fun onCodeChanged(v: String) { _uiState.update { it.copy(code = v.uppercase()) } }
 
     fun search(api: ApiService, auth: String, code: String = _uiState.value.code) {
-        if (code.length != 8) { _uiState.update { it.copy(error = "Kod ma dokładnie 8 znaków.") }; return }
+        if (code.length != 8) { _uiState.update { it.copy(error = tr("Kod ma dokładnie 8 znaków.", "The code must be 8 characters.")) }; return }
         _uiState.update { it.copy(loading = true, error = null, message = null, code = code) }
         viewModelScope.launch {
             try {
                 val result = api.lookupLoyalty(auth, code)
                 _uiState.update { it.copy(lookup = result) }
             } catch (e: Exception) {
-                _uiState.update { it.copy(error = e.message ?: "Nie znaleziono użytkownika.", lookup = null) }
+                _uiState.update { it.copy(error = tr("Nie znaleziono użytkownika.", "Customer not found."), lookup = null) }
             } finally { _uiState.update { it.copy(loading = false) } }
         }
     }
@@ -59,9 +60,9 @@ class LoyaltyViewModel : ViewModel() {
             try {
                 block()
                 _uiState.value.lookup?.let { search(api, auth, it.loyalty_code) }
-                _uiState.update { it.copy(message = "Zapisano.") }
+                _uiState.update { it.copy(message = tr("Zapisano.", "Saved.")) }
             } catch (e: Exception) {
-                _uiState.update { it.copy(error = e.message ?: "Błąd operacji.") }
+                _uiState.update { it.copy(error = tr("Błąd operacji.", "Operation failed.")) }
             }
         }
     }

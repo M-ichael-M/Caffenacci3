@@ -1,5 +1,6 @@
 package com.example.caffenacci.ui.reservations
 
+import com.example.caffenacci.tr
 import com.example.caffenacci.data.remote.dto.ReservationDto
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -7,7 +8,7 @@ import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 
-private val PL = Locale("pl", "PL")
+private val PL get() = if (com.example.caffenacci.AppLanguage.english) Locale.ENGLISH else Locale("pl", "PL")
 private fun isoDate() = SimpleDateFormat("yyyy-MM-dd", Locale.US)
 
 fun todayString(): String = isoDate().format(Date())
@@ -28,10 +29,10 @@ fun formatDateLong(date: String) = fmtDate(date, "EEEE, d MMMM yyyy").replaceFir
 fun monthShort(date: String) = fmtDate(date, "MMM")
 fun dayOfMonth(date: String) = date.takeLast(2)
 
-fun guestsLabel(n: Int) = when {
+fun guestsLabel(n: Int) = if (com.example.caffenacci.AppLanguage.english) { if (n == 1) "1 guest" else "$n guests" } else when {
     n == 1 -> "1 osoba"
     n in 2..4 -> "$n osoby"
-    else -> "$n osób"
+    else -> tr("$n osób", "$n people")
 }
 
 private fun parseUtc(createdAt: String): Long? = try {
@@ -45,10 +46,10 @@ fun timeAgo(createdAt: String?): String {
     val t = parseUtc(createdAt) ?: return ""
     val diff = (System.currentTimeMillis() - t) / 1000
     return when {
-        diff < 60 -> "przed chwilą"
-        diff < 3600 -> "${diff / 60} min temu"
-        diff < 86400 -> "${diff / 3600} godz. temu"
-        else -> "${diff / 86400} dni temu"
+        diff < 60 -> tr("przed chwilą", "just now")
+        diff < 3600 -> tr("${diff / 60} min temu", "${diff / 60} min ago")
+        diff < 86400 -> tr("${diff / 3600} godz. temu", "${diff / 3600} hours ago")
+        else -> tr("${diff / 86400} dni temu", "${diff / 86400} days ago")
     }
 }
 
@@ -65,9 +66,9 @@ fun addMinutes(time: String, minutes: Int): String {
 }
 
 fun tableTypeLabel(type: String?): String = when (type?.substringAfterLast('.')) {
-    "standard" -> "Zwykły stolik"
-    "communal" -> "Stół komunalny"
-    "special" -> "Stolik specjalny"
+    "standard" -> tr("Zwykły stolik", "Standard table")
+    "communal" -> tr("Stół komunalny", "Communal table")
+    "special" -> tr("Stolik specjalny", "Special table")
     else -> type.orEmpty()
 }
 
@@ -76,7 +77,7 @@ fun tableDescription(r: ReservationDto): String {
     val base = tableTypeLabel(r.table_type)
     return when {
         !r.table_label.isNullOrBlank() -> "$base – ${r.table_label}"
-        r.table_seats != null -> "$base (${r.table_seats} os.)"
+        r.table_seats != null -> tr("$base (${r.table_seats} os.)", "$base (${r.table_seats} seats)")
         else -> base
     }
 }

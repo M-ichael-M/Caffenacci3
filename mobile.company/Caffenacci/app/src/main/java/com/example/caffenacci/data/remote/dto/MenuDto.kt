@@ -12,6 +12,7 @@ data class MenuItemDto(
     val is_vege: Boolean,
     val is_hot: Boolean,
     val is_unavailable: Boolean,
+    val allergens: List<String> = emptyList(),
 )
 
 @Serializable

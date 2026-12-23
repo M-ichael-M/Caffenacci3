@@ -1,8 +1,12 @@
 package com.example.caffenacci.ui.main
 
+import com.example.caffenacci.tr
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.ui.platform.LocalContext
+import com.example.caffenacci.AppLanguage
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.DateRange
@@ -29,7 +33,15 @@ import com.example.caffenacci.ui.theme.GoldSoft
 import com.example.caffenacci.ui.theme.Parchment
 import com.example.caffenacci.ui.theme.SidebarBg
 
-private enum class Tab(val label: String) { LOYALTY("Lojalność"), ORDERS("Zamówienia"), RESERVATIONS("Rezerwacje"), MENU("Menu") }
+private enum class Tab {
+    LOYALTY, ORDERS, RESERVATIONS, MENU;
+    val label: String get() = when (this) {
+        LOYALTY -> tr("Lojalność", "Loyalty")
+        ORDERS -> tr("Zamówienia", "Orders")
+        RESERVATIONS -> tr("Rezerwacje", "Reservations")
+        MENU -> "Menu"
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -42,6 +54,10 @@ fun MainScreen(info: EmployeeVerifyResponseDto, token: String, api: ApiService, 
     }
     var selected by remember { mutableStateOf(availableTabs.first()) }
     val auth = "Bearer $token"
+    var settingsOpen by remember { mutableStateOf(false) }
+    if (settingsOpen) {
+        com.example.caffenacci.LanguageSettingsDialog { settingsOpen = false }
+    }
 
     Scaffold(
         topBar = {
@@ -73,8 +89,11 @@ fun MainScreen(info: EmployeeVerifyResponseDto, token: String, api: ApiService, 
                     }
                 },
                 actions = {
+                    IconButton(onClick = { settingsOpen = true }) {
+                        Icon(Icons.Filled.Settings, contentDescription = tr("Ustawienia", "Settings"))
+                    }
                     IconButton(onClick = onLogout) {
-                        Icon(Icons.Filled.Logout, contentDescription = "Wyloguj")
+                        Icon(Icons.Filled.Logout, contentDescription = tr("Wyloguj", "Sign out"))
                     }
                 },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
@@ -115,10 +134,10 @@ fun MainScreen(info: EmployeeVerifyResponseDto, token: String, api: ApiService, 
     ) { padding ->
         Modifier.padding(padding).let { mod ->
             when (selected) {
-                Tab.LOYALTY -> LoyaltyScreen(api, auth, modifier = mod)
-                Tab.ORDERS -> OrdersScreen(api, auth, modifier = mod)
+                Tab.LOYALTY -> LoyaltyScreen(api, auth, currency = info.currency, modifier = mod)
+                Tab.ORDERS -> OrdersScreen(api, auth, loyaltyEnabled = info.loyalty_enabled, modifier = mod)
                 Tab.RESERVATIONS -> ReservationsScreen(api, auth, modifier = mod)
-                Tab.MENU -> MenuScreen(api, auth, modifier = mod)
+                Tab.MENU -> MenuScreen(api, auth, currency = info.currency, modifier = mod)
             }
         }
     }

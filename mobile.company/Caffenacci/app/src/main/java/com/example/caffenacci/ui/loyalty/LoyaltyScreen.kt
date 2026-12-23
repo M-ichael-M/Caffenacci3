@@ -1,5 +1,6 @@
 package com.example.caffenacci.ui.loyalty
 
+import com.example.caffenacci.tr
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -24,7 +25,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.caffenacci.data.remote.ApiService
 
 @Composable
-fun LoyaltyScreen(api: ApiService, auth: String, modifier: Modifier = Modifier, viewModel: LoyaltyViewModel = viewModel()) {
+fun LoyaltyScreen(api: ApiService, auth: String, currency: String = "PLN", modifier: Modifier = Modifier, viewModel: LoyaltyViewModel = viewModel()) {
     val state by viewModel.uiState.collectAsState()
     val context = LocalContext.current
     var showScanner by remember { mutableStateOf(false) }
@@ -40,13 +41,13 @@ fun LoyaltyScreen(api: ApiService, auth: String, modifier: Modifier = Modifier, 
             .verticalScroll(rememberScrollState())
             .padding(20.dp),
     ) {
-        Text("Program lojalnościowy", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+        Text(tr("Program lojalnościowy", "Loyalty program"), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(16.dp))
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(
                 value = state.code, onValueChange = viewModel::onCodeChanged,
-                label = { Text("Kod lojalnościowy klienta") }, singleLine = true,
+                label = { Text(tr("Kod lojalnościowy klienta", "Customer loyalty code")) }, singleLine = true,
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.weight(1f),
             )
@@ -57,7 +58,7 @@ fun LoyaltyScreen(api: ApiService, auth: String, modifier: Modifier = Modifier, 
                     else permissionLauncher.launch(Manifest.permission.CAMERA)
                 },
                 modifier = Modifier.size(56.dp),
-            ) { Icon(Icons.Filled.QrCodeScanner, contentDescription = "Skanuj QR") }
+            ) { Icon(Icons.Filled.QrCodeScanner, contentDescription = tr("Skanuj QR", "Scan QR")) }
         }
         Spacer(Modifier.height(10.dp))
         Button(
@@ -68,7 +69,7 @@ fun LoyaltyScreen(api: ApiService, auth: String, modifier: Modifier = Modifier, 
                 .fillMaxWidth()
                 .height(50.dp),
         ) {
-            Text(if (state.loading) "Szukanie…" else "Szukaj")
+            Text(if (state.loading) tr("Szukanie…", "Searching…") else tr("Szukaj", "Search"))
         }
 
         state.error?.let {
@@ -96,7 +97,7 @@ fun LoyaltyScreen(api: ApiService, auth: String, modifier: Modifier = Modifier, 
                         shape = RoundedCornerShape(100),
                     ) {
                         Text(
-                            if (l.mode == "points") "${l.points} pkt." else "${l.stamps} / ${l.stamps_max} pieczątek",
+                            if (l.mode == "points") tr("${l.points} pkt.", "${l.points} pts.") else tr("${l.stamps} / ${l.stamps_max} pieczątek", "${l.stamps} / ${l.stamps_max} stamps"),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -109,7 +110,7 @@ fun LoyaltyScreen(api: ApiService, auth: String, modifier: Modifier = Modifier, 
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             OutlinedTextField(
                                 value = txAmount, onValueChange = { txAmount = it },
-                                label = { Text("Kwota transakcji (zł)") }, singleLine = true,
+                                label = { Text(tr("Kwota transakcji ($currency)", "Transaction amount ($currency)")) }, singleLine = true,
                                 shape = RoundedCornerShape(16.dp),
                                 modifier = Modifier.weight(1f),
                             )
@@ -120,10 +121,10 @@ fun LoyaltyScreen(api: ApiService, auth: String, modifier: Modifier = Modifier, 
                                     txAmount.replace(',', '.').toDoubleOrNull()?.let { viewModel.earn(api, auth, it) }
                                     txAmount = ""
                                 },
-                            ) { Text("Dolicz") }
+                            ) { Text(tr("Dolicz", "Add points")) }
                         }
                         Spacer(Modifier.height(18.dp))
-                        Text("Nagrody", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                        Text(tr("Nagrody", "Rewards"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.height(6.dp))
                         LazyColumn(modifier = Modifier.heightIn(max = 260.dp)) {
                             items(l.rewards) { r ->
@@ -134,7 +135,7 @@ fun LoyaltyScreen(api: ApiService, auth: String, modifier: Modifier = Modifier, 
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    Text("${r.name} — ${r.cost_points} pkt.")
+                                    Text(tr("${r.name} — ${r.cost_points} pkt.", "${r.name} — ${r.cost_points} pts."))
                                     OutlinedButton(
                                         onClick = { viewModel.redeem(api, auth, r.id) },
                                         enabled = l.points >= r.cost_points,
@@ -143,7 +144,7 @@ fun LoyaltyScreen(api: ApiService, auth: String, modifier: Modifier = Modifier, 
                                     ) {
                                         Icon(Icons.Filled.Redeem, contentDescription = null, modifier = Modifier.size(16.dp))
                                         Spacer(Modifier.width(6.dp))
-                                        Text("Wymień")
+                                        Text(tr("Wymień", "Redeem"))
                                     }
                                 }
                             }
@@ -152,11 +153,11 @@ fun LoyaltyScreen(api: ApiService, auth: String, modifier: Modifier = Modifier, 
                         Row {
                             if (l.stamps < l.stamps_max) {
                                 Button(shape = RoundedCornerShape(16.dp), onClick = { viewModel.addStamp(api, auth) }) {
-                                    Text("+ Podbij pieczątkę")
+                                    Text(tr("+ Podbij pieczątkę", "+ Add stamp"))
                                 }
                             } else {
                                 Button(shape = RoundedCornerShape(16.dp), onClick = { viewModel.resetStamps(api, auth) }) {
-                                    Text("Zeruj (nagroda odebrana)")
+                                    Text(tr("Zeruj (nagroda odebrana)", "Reset (reward collected)"))
                                 }
                             }
                         }

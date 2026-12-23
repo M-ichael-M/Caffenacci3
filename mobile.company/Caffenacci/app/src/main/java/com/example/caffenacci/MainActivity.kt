@@ -21,6 +21,7 @@ import com.example.caffenacci.ui.theme.CaffenacciTheme
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        AppLanguage.load(this)
         enableEdgeToEdge()
         setContent {
             CaffenacciTheme {

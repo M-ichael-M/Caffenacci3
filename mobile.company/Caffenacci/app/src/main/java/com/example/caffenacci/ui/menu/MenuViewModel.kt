@@ -1,5 +1,6 @@
 package com.example.caffenacci.ui.menu
 
+import com.example.caffenacci.tr
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.caffenacci.data.remote.ApiService
@@ -20,7 +21,7 @@ class MenuViewModel : ViewModel() {
                 val menu = api.getMenu(auth)
                 _uiState.update { it.copy(sections = menu.sections) }
             } catch (e: Exception) {
-                _uiState.update { it.copy(error = e.message ?: "Błąd wczytywania menu.") }
+                _uiState.update { it.copy(error = tr("Błąd wczytywania menu.", "Could not load menu.")) }
             } finally { _uiState.update { it.copy(loading = false) } }
         }
     }
@@ -37,7 +38,7 @@ class MenuViewModel : ViewModel() {
                     })
                 }
             } catch (e: Exception) {
-                _uiState.update { it.copy(error = e.message ?: "Błąd zapisu.") }
+                _uiState.update { it.copy(error = tr("Błąd zapisu.", "Could not save.")) }
             }
         }
     }

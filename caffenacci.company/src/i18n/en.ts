@@ -759,6 +759,8 @@ export const en: Record<Exclude<keyof typeof pl, PolishOnlyPlural>, string> = {
   'website.preview.newTab': 'Open preview in a new tab',
   'website.preview.refresh': 'Refresh preview',
   'website.template.title': 'Template',
+  'website.tpl.atelier': 'Atelier',
+  'website.tpl.atelier.desc': 'An elegant editorial style with a cinematic photo or arch header, a scrolling ribbon and expressive typography.',
   'website.tpl.classic': 'Classic',
   'website.tpl.classic.desc': 'Elegant café style — serif typography, golden ornaments, a symmetrical layout and a cosy, traditional feel.',
   'website.tpl.modern': 'Modern',

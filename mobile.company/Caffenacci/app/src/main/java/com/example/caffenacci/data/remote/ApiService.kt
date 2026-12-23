@@ -4,7 +4,7 @@ import com.example.caffenacci.data.remote.dto.*
 import retrofit2.http.*
 
 interface ApiService {
-    @GET("cafes/all")
+    @GET("cafes/search")
     suspend fun getAllCafes(): CafeListResponseDto
 
     @POST("employee-auth/login")
@@ -56,8 +56,8 @@ interface ApiService {
     @POST("reservations")
     suspend fun createReservation(@Header("Authorization") auth: String, @Body body: ReservationCreateDto): ReservationDto
 
-    @DELETE("reservations/{id}")
-    suspend fun deleteReservation(@Header("Authorization") auth: String, @Path("id") id: String)
+    @POST("reservations/{id}/cancel")
+    suspend fun cancelReservation(@Header("Authorization") auth: String, @Path("id") id: String): ReservationDto
 
     // Loyalty
     @GET("loyalty/settings")

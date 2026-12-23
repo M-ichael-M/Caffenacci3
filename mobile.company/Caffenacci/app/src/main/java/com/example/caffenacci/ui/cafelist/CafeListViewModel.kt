@@ -1,5 +1,6 @@
 package com.example.caffenacci.ui.cafelist
 
+import com.example.caffenacci.tr
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -60,18 +61,18 @@ class CafeListViewModel(application: Application) : AndroidViewModel(application
         try {
             val api = RetrofitProvider.create(baseUrl)
             val response = api.getAllCafes()
-            _uiState.value = CafeListUiState.Success(response.cafes)
+            _uiState.value = CafeListUiState.Success(response.results)
         } catch (e: HttpException) {
             _uiState.value = CafeListUiState.Error(
-                "Serwer zwrócił błąd (kod ${e.code()}). Sprawdź czy backend działa poprawnie."
+                tr("Serwer zwrócił błąd (kod ${e.code()}). Sprawdź czy backend działa poprawnie.", "Server error (code ${e.code()}). Check the server.")
             )
         } catch (e: IOException) {
             _uiState.value = CafeListUiState.Error(
-                "Nie udało się połączyć z serwerem pod adresem $baseUrl. Sprawdź adres IP oraz czy telefon i komputer są w tej samej sieci Wi-Fi."
+                tr("Nie udało się połączyć z serwerem pod adresem $baseUrl. Sprawdź adres IP oraz czy telefon i komputer są w tej samej sieci Wi-Fi.", "Cannot connect to $baseUrl. Check the address and Wi-Fi connection.")
             )
         } catch (e: Exception) {
             _uiState.value = CafeListUiState.Error(
-                "Wystąpił nieoczekiwany błąd: ${e.message ?: "nieznany"}"
+                tr("Wystąpił nieoczekiwany błąd.", "An unexpected error occurred.")
             )
         }
     }

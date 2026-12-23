@@ -1,5 +1,6 @@
 package com.example.caffenacci.ui.cafelist
 
+import com.example.caffenacci.tr
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -30,13 +31,13 @@ fun CafeListScreen(
             .padding(20.dp),
     ) {
         Text(
-            text = "Caffenacci — test połączenia",
+            text = tr("Caffenacci — test połączenia", "Caffenacci — connection test"),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.SemiBold,
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
-            text = "Lista wszystkich kawiarni zarejestrowanych w serwisie, pobrana z serwera.",
+            text = tr("Lista wszystkich kawiarni zarejestrowanych w serwisie, pobrana z serwera.", "List of registered cafes from the server."),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -46,7 +47,7 @@ fun CafeListScreen(
         OutlinedTextField(
             value = serverUrl,
             onValueChange = viewModel::onServerUrlChanged,
-            label = { Text("Adres serwera") },
+            label = { Text(tr("Adres serwera", "Server address")) },
             placeholder = { Text("http://192.168.1.30:8000/") },
             leadingIcon = { Icon(Icons.Filled.Wifi, contentDescription = null) },
             singleLine = true,
@@ -63,7 +64,7 @@ fun CafeListScreen(
                 .fillMaxWidth()
                 .height(52.dp),
         ) {
-            Text("Połącz i odśwież", fontWeight = FontWeight.SemiBold)
+            Text(tr("Połącz i odśwież", "Connect and refresh"), fontWeight = FontWeight.SemiBold)
         }
 
         Spacer(modifier = Modifier.height(24.dp))
@@ -89,7 +90,7 @@ private fun LoadingState() {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             CircularProgressIndicator()
             Spacer(modifier = Modifier.height(12.dp))
-            Text("Łączenie z serwerem…", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(tr("Łączenie z serwerem…", "Connecting to server…"), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -116,7 +117,7 @@ private fun ErrorState(message: String) {
 private fun CafeList(cafes: List<CafeListItemDto>) {
     if (cafes.isEmpty()) {
         Text(
-            text = "Brak zarejestrowanych kawiarni w serwisie.",
+            text = tr("Brak zarejestrowanych kawiarni w serwisie.", "No cafes registered."),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 24.dp),
@@ -126,7 +127,7 @@ private fun CafeList(cafes: List<CafeListItemDto>) {
 
     Column {
         Text(
-            text = "Znaleziono ${cafes.size} ${cafeWord(cafes.size)}:",
+            text = tr("Znaleziono ${cafes.size} ${cafeWord(cafes.size)}:", "Found ${cafes.size} ${cafeWord(cafes.size)}:"),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(bottom = 10.dp),
@@ -176,8 +177,8 @@ private fun CafeRow(cafe: CafeListItemDto) {
     }
 }
 
-private fun cafeWord(count: Int): String = when {
-    count == 1 -> "kawiarnię"
+private fun cafeWord(count: Int): String = if (com.example.caffenacci.AppLanguage.english) { if (count == 1) "cafe" else "cafes" } else when {
+    count == 1 -> tr("kawiarnię", "cafe")
     count % 10 in 2..4 && count % 100 !in 12..14 -> "kawiarnie"
     else -> "kawiarni"
 }

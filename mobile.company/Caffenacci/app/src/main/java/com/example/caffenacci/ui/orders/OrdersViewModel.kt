@@ -1,5 +1,6 @@
 package com.example.caffenacci.ui.orders
 
+import com.example.caffenacci.tr
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.caffenacci.data.remote.ApiService
@@ -34,7 +35,7 @@ class OrdersViewModel : ViewModel() {
                     )
                 }
             } catch (e: Exception) {
-                _uiState.update { it.copy(error = apiErrorMessage(e, "Błąd wczytywania zamówień.")) }
+                _uiState.update { it.copy(error = apiErrorMessage(e, tr("Błąd wczytywania zamówień.", "Could not load orders."))) }
             } finally { _uiState.update { it.copy(loading = false) } }
         }
     }
@@ -46,23 +47,23 @@ class OrdersViewModel : ViewModel() {
                 val updated = api.updateOrderStatus(auth, order.id, OrderStatusUpdateDto(status))
                 moveToHistory(updated)
             } catch (e: Exception) {
-                _uiState.update { it.copy(error = apiErrorMessage(e, "Błąd zapisu.")) }
+                _uiState.update { it.copy(error = apiErrorMessage(e, tr("Błąd zapisu.", "Could not save."))) }
             }
         }
     }
 
     /** Realizacja zamówienia — wymaga kodu lojalnościowego klienta. */
     fun complete(
-        api: ApiService, auth: String, order: OrderDto, code: String,
+        api: ApiService, auth: String, order: OrderDto, code: String, award: Boolean,
         onSuccess: () -> Unit, onError: (String) -> Unit,
     ) {
         viewModelScope.launch {
             try {
-                val updated = api.updateOrderStatus(auth, order.id, OrderStatusUpdateDto("completed", code))
+                val updated = api.updateOrderStatus(auth, order.id, OrderStatusUpdateDto("completed", code.ifBlank { null }, award))
                 moveToHistory(updated)
                 onSuccess()
             } catch (e: Exception) {
-                onError(apiErrorMessage(e, "Błąd zapisu."))
+                onError(apiErrorMessage(e, tr("Błąd zapisu.", "Could not save.")))
             }
         }
     }

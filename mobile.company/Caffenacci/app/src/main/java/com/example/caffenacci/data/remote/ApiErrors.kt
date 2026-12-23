@@ -15,6 +15,7 @@ fun isBlockedError(e: Throwable): Boolean {
 
 /** Zwraca polski komunikat z pola "detail" odpowiedzi FastAPI (jeśli jest). */
 fun apiErrorMessage(e: Throwable, fallback: String): String {
+    if (com.example.caffenacci.AppLanguage.english) return fallback
     if (e is HttpException) {
         try {
             val body = e.response()?.errorBody()?.string()

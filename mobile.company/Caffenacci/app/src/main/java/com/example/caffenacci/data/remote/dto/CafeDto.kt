@@ -4,7 +4,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class CafeListItemDto(
-    val id: String,
+    val cafe_id: String,
     val cafe_name: String,
     val city: String,
     val street: String,
@@ -14,6 +14,7 @@ data class CafeListItemDto(
 
 @Serializable
 data class CafeListResponseDto(
-    val cafes: List<CafeListItemDto>,
+    val results: List<CafeListItemDto>,
+    val has_more: Boolean = false,
     val count: Int,
 )

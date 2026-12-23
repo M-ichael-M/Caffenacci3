@@ -54,7 +54,7 @@ const pl: LandingCopy = {
     title: 'Wszystko, czego kawiarnia potrzebuje online',
     intro: 'Włączasz tylko to, czego używasz. Reszta nie przeszkadza gościom.',
     items: [
-      { icon: 'palette', title: '11 szablonów i 12 palet', text: 'Jednym kliknięciem wygenerujesz paletę z kolorów swojego logo. Podgląd na żywo na telefonie, tablecie i komputerze.' },
+      { icon: 'palette', title: '12 szablonów i 12 palet', text: 'Jednym kliknięciem wygenerujesz paletę z kolorów swojego logo. Podgląd na żywo na telefonie, tablecie i komputerze.' },
       { icon: 'menu', title: 'Menu z oznaczeniami', text: 'Sekcje, ceny, opisy, znaczniki VEGE i HOT. Coś się skończyło? Oznacz pozycję jako niedostępną.' },
       { icon: 'orders', title: 'Zamówienia online', text: 'Goście zamawiają z odbiorem na miejscu, a Ty realizujesz zamówienia jednym kliknięciem.' },
       { icon: 'reservations', title: 'Rezerwacje stolików', text: 'Tryb prosty z akceptacją albo zaawansowany ze stolikami, terminami i stołami komunalnymi.' },
@@ -92,7 +92,7 @@ const pl: LandingCopy = {
     intro: 'Wszystkie funkcje w jednej cenie. Bez opłat za dodatkowe moduły.',
     perMonth: '/ miesiąc',
     includes: [
-      'Strona WWW z 11 szablonami', 'Menu, zamówienia i rezerwacje', 'Program lojalnościowy',
+      'Strona WWW z 12 szablonami', 'Menu, zamówienia i rezerwacje', 'Program lojalnościowy',
       'Statystyki i opinie gości', 'Aplikacja dla pracowników', 'Wersja w drugim języku', 'Wpis w wyszukiwarce Caffenacci',
     ],
     notes: [
@@ -150,7 +150,7 @@ const en: LandingCopy = {
     title: 'Everything a café needs online',
     intro: 'Turn on only what you use. The rest stays out of your guests’ way.',
     items: [
-      { icon: 'palette', title: '11 templates, 12 palettes', text: 'Generate a palette from your logo’s colours in one click. Live preview on phone, tablet and desktop.' },
+      { icon: 'palette', title: '12 templates, 12 palettes', text: 'Generate a palette from your logo’s colours in one click. Live preview on phone, tablet and desktop.' },
       { icon: 'menu', title: 'Menu with labels', text: 'Sections, prices, descriptions, VEGE and HOT tags. Sold out? Mark the item as unavailable.' },
       { icon: 'orders', title: 'Online orders', text: 'Guests order for pickup and you complete orders in one click.' },
       { icon: 'reservations', title: 'Table bookings', text: 'A simple mode with approval, or an advanced one with tables, time slots and communal tables.' },
@@ -188,7 +188,7 @@ const en: LandingCopy = {
     intro: 'All features in a single price. No fees for extra modules.',
     perMonth: '/ month',
     includes: [
-      'Website with 11 templates', 'Menu, orders and bookings', 'Loyalty programme',
+      'Website with 12 templates', 'Menu, orders and bookings', 'Loyalty programme',
       'Analytics and guest reviews', 'Staff app', 'Second-language version', 'Listing in the Caffenacci search',
     ],
     notes: [

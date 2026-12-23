@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import {
   Palette, SwatchBook, Link as LinkIcon, ExternalLink, Settings, Check, Coffee,
   LayoutDashboard, Sparkles, Clock, Flame, Crown, Factory, GlassWater, Rocket,
-  Grid3X3, Wand2, Image as ImageIcon, Loader2, Eye, Lock,
+  Grid3X3, Wand2, Aperture, Image as ImageIcon, Loader2, Eye, Lock,
   Smartphone, Tablet, Monitor, RefreshCw,
 } from 'lucide-react'
 import { PALETTES } from '../palettes'
@@ -26,10 +26,11 @@ interface Props {
 
 // Musi odpowiadać ALLOWED_TEMPLATES w backend/app/schemas/site.py
 type SiteTemplate =
-  | 'classic' | 'modern' | 'magic' | 'usa80s' | 'expressive'
+  | 'atelier' | 'classic' | 'modern' | 'magic' | 'usa80s' | 'expressive'
   | 'premium' | 'industrial' | 'glass' | 'futuristic' | 'tiles' | 'bookworm'
 
 const TEMPLATE_ICONS: Record<SiteTemplate, React.ReactNode> = {
+  atelier: <Aperture size={20} />,
   classic: <Coffee size={20} />,
   modern: <LayoutDashboard size={20} />,
   magic: <Sparkles size={20} />,
@@ -44,7 +45,7 @@ const TEMPLATE_ICONS: Record<SiteTemplate, React.ReactNode> = {
 }
 
 const TEMPLATE_KEYS: SiteTemplate[] = [
-  'classic', 'modern', 'magic', 'usa80s', 'expressive',
+  'atelier', 'classic', 'modern', 'magic', 'usa80s', 'expressive',
   'premium', 'industrial', 'glass', 'futuristic', 'tiles', 'bookworm',
 ]
 
@@ -362,6 +363,7 @@ export default function WebsiteTab({ token, cafeId }: Props) {
                 key={key}
                 type="button"
                 onClick={() => setTemplate(key)}
+                aria-pressed={template === key}
                 style={{
                   flex: '1 1 240px', textAlign: 'left', cursor: 'pointer',
                   border: `2px solid ${template === key ? 'var(--gold)' : 'var(--border)'}`,

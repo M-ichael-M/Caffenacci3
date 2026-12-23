@@ -1,5 +1,6 @@
 package com.example.caffenacci.ui.reservations
 
+import com.example.caffenacci.tr
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -55,9 +56,9 @@ fun ReservationsScreen(api: ApiService, auth: String, modifier: Modifier = Modif
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text("Rezerwacje", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+            Text(tr("Rezerwacje", "Reservations"), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
             FilledTonalIconButton(onClick = { viewModel.load(api, auth) }) {
-                Icon(Icons.Filled.Refresh, contentDescription = "Odśwież")
+                Icon(Icons.Filled.Refresh, contentDescription = tr("Odśwież", "Refresh"))
             }
         }
 
@@ -71,8 +72,8 @@ fun ReservationsScreen(api: ApiService, auth: String, modifier: Modifier = Modif
 
         when {
             state.loading && settings == null -> Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-            settings == null -> EmptyHint("Nie udało się wczytać ustawień rezerwacji.")
-            !settings.enabled -> EmptyHint("System rezerwacji jest wyłączony. Właściciel może go włączyć w panelu kawiarni.")
+            settings == null -> EmptyHint(tr("Nie udało się wczytać ustawień rezerwacji.", "Could not load reservation settings."))
+            !settings.enabled -> EmptyHint(tr("System rezerwacji jest wyłączony. Właściciel może go włączyć w panelu kawiarni.", "Reservations are disabled. The owner can enable them in the cafe dashboard."))
             settings.mode == "advanced" -> AdvancedContent(
                 state = state,
                 settings = settings,
@@ -110,15 +111,15 @@ fun ReservationsScreen(api: ApiService, auth: String, modifier: Modifier = Modif
     deleting?.let { r ->
         AlertDialog(
             onDismissRequest = { deleting = null },
-            title = { Text("Usunąć rezerwację?") },
-            text = { Text("${r.guest_name} · ${formatDateShort(r.date)} o ${r.start_time}") },
+            title = { Text(tr("Anulować rezerwację?", "Cancel reservation?")) },
+            text = { Text(tr("${r.guest_name} · ${formatDateShort(r.date)} o ${r.start_time}", "${r.guest_name} · ${formatDateShort(r.date)} at ${r.start_time}")) },
             confirmButton = {
                 Button(
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
                     onClick = { viewModel.delete(api, auth, r.id); deleting = null },
-                ) { Text("Usuń") }
+                ) { Text(tr("Anuluj rezerwację", "Cancel reservation")) }
             },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Anuluj") } },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text(tr("Anuluj", "Cancel")) } },
         )
     }
 
@@ -152,8 +153,8 @@ private fun SimpleContent(
 ) {
     Column(modifier) {
         TabRow(selectedTabIndex = tab, containerColor = MaterialTheme.colorScheme.surface, contentColor = MaterialTheme.colorScheme.primary) {
-            Tab(selected = tab == 0, onClick = { onTab(0) }, text = { Text("Oczekujące (${state.pending.size})") })
-            Tab(selected = tab == 1, onClick = { onTab(1) }, text = { Text("Historia (${state.history.size})") })
+            Tab(selected = tab == 0, onClick = { onTab(0) }, text = { Text(tr("Oczekujące (${state.pending.size})", "Pending (${state.pending.size})")) })
+            Tab(selected = tab == 1, onClick = { onTab(1) }, text = { Text(tr("Historia (${state.history.size})", "History (${state.history.size})")) })
         }
         Spacer(Modifier.height(12.dp))
 
@@ -164,11 +165,11 @@ private fun SimpleContent(
 
         if (tab == 0) {
             if (state.pending.isEmpty()) {
-                EmptyHint("Brak nowych rezerwacji. Gdy klient złoży rezerwację, pojawi się tutaj do zatwierdzenia.")
+                EmptyHint(tr("Brak nowych rezerwacji. Gdy klient złoży rezerwację, pojawi się tutaj do zatwierdzenia.", "No new reservations. Customer requests will appear here."))
             } else {
                 Text(
-                    if (state.pending.size == 1) "1 rezerwacja czeka na Twoją decyzję"
-                    else "${state.pending.size} rezerwacji czeka na Twoją decyzję",
+                    if (state.pending.size == 1) tr("1 rezerwacja czeka na Twoją decyzję", "1 reservation awaits your decision")
+                    else tr("${state.pending.size} rezerwacji czeka na Twoją decyzję", "${state.pending.size} reservations await your decision"),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -181,7 +182,7 @@ private fun SimpleContent(
             }
         } else {
             if (state.history.isEmpty()) {
-                EmptyHint("Brak historii rezerwacji. Tu pojawią się zaakceptowane i odrzucone rezerwacje.")
+                EmptyHint(tr("Brak historii rezerwacji. Tu pojawią się zaakceptowane i odrzucone rezerwacje.", "Confirmed and rejected reservations will appear here."))
             } else {
                 Text(
                     "${state.history.count { it.status == "confirmed" }} zaakceptowanych · ${state.history.count { it.status == "cancelled" }} odrzuconych",
@@ -220,16 +221,16 @@ private fun PendingCard(r: ReservationDto, onDecide: (String) -> Unit) {
                         Text("„$it”", style = MaterialTheme.typography.bodySmall, fontStyle = FontStyle.Italic)
                     }
                     Spacer(Modifier.height(6.dp))
-                    Text("Złożono: ${timeAgo(r.created_at)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(tr("Złożono: ${timeAgo(r.created_at)}", "Submitted: ${timeAgo(r.created_at)}"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.End) {
-                OutlinedButton(shape = RoundedCornerShape(14.dp), onClick = { onDecide("cancelled") }) { Text("Odrzuć") }
+                OutlinedButton(shape = RoundedCornerShape(14.dp), onClick = { onDecide("cancelled") }) { Text(tr("Odrzuć", "Reject")) }
                 Spacer(Modifier.width(8.dp))
                 Button(shape = RoundedCornerShape(14.dp), onClick = { onDecide("confirmed") }) {
                     Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Akceptuj")
+                    Text(tr("Akceptuj", "Confirm"))
                 }
             }
         }
@@ -247,23 +248,21 @@ private fun HistoryCard(r: ReservationDto, onDelete: () -> Unit) {
             Column(Modifier.weight(1f)) {
                 Text(r.guest_name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                 Text(
-                    "${formatDateShort(r.date)} o ${r.start_time} · ${guestsLabel(r.guests)}",
+                    tr("${formatDateShort(r.date)} o ${r.start_time} · ${guestsLabel(r.guests)}", "${formatDateShort(r.date)} at ${r.start_time} · ${guestsLabel(r.guests)}"),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 contactLine(r)?.let {
                     Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 r.comment?.takeIf { it.isNotBlank() }?.let {
-                    Text("Komentarz gościa: „$it”", style = MaterialTheme.typography.bodySmall, fontStyle = FontStyle.Italic)
+                    Text(tr("Komentarz gościa: „$it”", "Guest comment: “$it”"), style = MaterialTheme.typography.bodySmall, fontStyle = FontStyle.Italic)
                 }
                 r.owner_note?.takeIf { it.isNotBlank() }?.let {
-                    Text("Wiadomość do klienta: „$it”", style = MaterialTheme.typography.bodySmall, fontStyle = FontStyle.Italic, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(tr("Wiadomość do klienta: „$it”", "Message to customer: “$it”"), style = MaterialTheme.typography.bodySmall, fontStyle = FontStyle.Italic, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Text(formatCreatedAt(r.created_at), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            IconButton(onClick = onDelete) {
-                Icon(Icons.Filled.Delete, contentDescription = "Usuń z historii", tint = MaterialTheme.colorScheme.error)
-            }
+
         }
     }
 }
@@ -282,12 +281,12 @@ private fun DecideDialog(
 
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
-        title = { Text(if (isConfirm) "Akceptacja rezerwacji" else "Odrzucenie rezerwacji") },
+        title = { Text(if (isConfirm) tr("Akceptacja rezerwacji", "Confirm reservation") else tr("Odrzucenie rezerwacji", "Reject reservation")) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(r.guest_name, fontWeight = FontWeight.SemiBold)
                 Text(
-                    "${formatDateShort(r.date)} o ${r.start_time} · ${guestsLabel(r.guests)}",
+                    tr("${formatDateShort(r.date)} o ${r.start_time} · ${guestsLabel(r.guests)}", "${formatDateShort(r.date)} at ${r.start_time} · ${guestsLabel(r.guests)}"),
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 contactLine(r)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -298,9 +297,9 @@ private fun DecideDialog(
                 OutlinedTextField(
                     value = note,
                     onValueChange = { if (it.length <= 500) note = it },
-                    label = { Text(if (isConfirm) "Wiadomość dla klienta (opcjonalnie)" else "Powód odrzucenia (opcjonalnie)") },
+                    label = { Text(if (isConfirm) tr("Wiadomość dla klienta (opcjonalnie)", "Message to customer (optional)") else tr("Powód odrzucenia (opcjonalnie)", "Reason for rejection (optional)")) },
                     placeholder = {
-                        Text(if (isConfirm) "np. Widzimy się w czwartek!" else "np. Wybrany termin jest już zajęty.")
+                        Text(if (isConfirm) tr("np. Widzimy się w czwartek!", "e.g. See you on Thursday!") else tr("np. Wybrany termin jest już zajęty.", "e.g. This time is already booked."))
                     },
                     supportingText = { Text("${note.length}/500", modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.End) },
                     minLines = 3,
@@ -321,9 +320,9 @@ private fun DecideDialog(
                     busy = true; error = null
                     onConfirm(note) { err -> busy = false; error = err }
                 },
-            ) { Text(if (busy) "Zapisywanie…" else if (isConfirm) "Akceptuj rezerwację" else "Odrzuć rezerwację") }
+            ) { Text(if (busy) tr("Zapisywanie…", "Saving…") else if (isConfirm) tr("Akceptuj rezerwację", "Confirm reservation") else tr("Odrzuć rezerwację", "Reject reservation")) }
         },
-        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text("Anuluj") } },
+        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(tr("Anuluj", "Cancel")) } },
     )
 }
 
@@ -347,20 +346,20 @@ private fun AdvancedContent(
 
     Column(modifier) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            IconButton(onClick = onPrev) { Icon(Icons.Filled.ChevronLeft, contentDescription = "Poprzedni dzień") }
+            IconButton(onClick = onPrev) { Icon(Icons.Filled.ChevronLeft, contentDescription = tr("Poprzedni dzień", "Previous day")) }
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(formatDateLong(state.selectedDate), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
                 if (state.selectedDate != todayString()) {
-                    TextButton(onClick = onToday, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) { Text("Wróć do dziś") }
+                    TextButton(onClick = onToday, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) { Text(tr("Wróć do dziś", "Back to today")) }
                 }
             }
-            IconButton(onClick = onNext) { Icon(Icons.Filled.ChevronRight, contentDescription = "Następny dzień") }
+            IconButton(onClick = onNext) { Icon(Icons.Filled.ChevronRight, contentDescription = tr("Następny dzień", "Next day")) }
         }
         Spacer(Modifier.height(8.dp))
         Button(onClick = onAdd, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
             Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
-            Text("Dodaj rezerwację")
+            Text(tr("Dodaj rezerwację", "Add reservation"))
         }
         Spacer(Modifier.height(12.dp))
 
@@ -372,12 +371,12 @@ private fun AdvancedContent(
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
             item {
                 Text(
-                    "Rezerwacje na ten dzień (${confirmed.size})",
+                    tr("Rezerwacje na ten dzień (${confirmed.size})", "Reservations for this day (${confirmed.size})"),
                     style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
                 )
             }
             if (confirmed.isEmpty()) {
-                item { Text("Brak rezerwacji na ten dzień.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                item { Text(tr("Brak rezerwacji na ten dzień.", "No reservations for this day."), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             } else {
                 items(confirmed, key = { it.id }) { r ->
                     AdvancedRow(r, settings.slot_duration_minutes, cancelled = false, onDelete = { onDelete(r) })
@@ -386,7 +385,7 @@ private fun AdvancedContent(
             if (cancelled.isNotEmpty()) {
                 item {
                     Text(
-                        "Anulowane (${cancelled.size})",
+                        tr("Anulowane (${cancelled.size})", "Cancelled (${cancelled.size})"),
                         style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.error,
                         modifier = Modifier.padding(top = 12.dp),
                     )
@@ -414,10 +413,10 @@ private fun AdvancedRow(r: ReservationDto, slotMinutes: Int, cancelled: Boolean,
                     style = MaterialTheme.typography.bodySmall,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
-                    if (r.created_by_owner) Pill("telefon", MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer)
+                    if (r.created_by_owner) Pill(tr("telefon", "phone"), MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer)
                     if (r.client_id != null) Pill("portal", MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
                     if (cancelled) Pill(
-                        if (r.cancelled_by == "client") "anulowana przez klienta" else "anulowana",
+                        if (r.cancelled_by == "client") tr("anulowana przez klienta", "cancelled by customer") else tr("anulowana", "cancelled"),
                         MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.onErrorContainer,
                     )
                 }
@@ -430,7 +429,7 @@ private fun AdvancedRow(r: ReservationDto, slotMinutes: Int, cancelled: Boolean,
             }
             if (!cancelled) {
                 IconButton(onClick = onDelete) {
-                    Icon(Icons.Filled.Delete, contentDescription = "Usuń rezerwację", tint = MaterialTheme.colorScheme.error)
+                    Icon(Icons.Filled.Delete, contentDescription = tr("Anuluj rezerwację", "Cancel reservation"), tint = MaterialTheme.colorScheme.error)
                 }
             }
         }
@@ -465,7 +464,7 @@ private fun AddReservationDialog(
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box {
                     OutlinedButton(onClick = { menuOpen = true }, shape = RoundedCornerShape(16.dp), modifier = field) {
-                        Text(table?.let { tableLabelFor(it) } ?: "Wybierz stolik")
+                        Text(table?.let { tableLabelFor(it) } ?: tr("Wybierz stolik", "Select a table"))
                     }
                     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                         settings.tables.forEach { t ->
@@ -476,24 +475,24 @@ private fun AddReservationDialog(
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedTextField(
                         value = time, onValueChange = { time = it.take(5) },
-                        label = { Text("Godzina (HH:MM)") }, singleLine = true,
+                        label = { Text(tr("Godzina (HH:MM)", "Time (HH:MM)")) }, singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         shape = RoundedCornerShape(16.dp), modifier = Modifier.weight(1f),
                     )
                     OutlinedTextField(
                         value = guests, onValueChange = { guests = it.filter(Char::isDigit).take(2) },
-                        label = { Text(if (table != null) "Goście (maks. ${table.seats})" else "Goście") }, singleLine = true,
+                        label = { Text(if (table != null) tr("Goście (maks. ${table.seats})", "Guests (max. ${table.seats})") else tr("Goście", "Guests")) }, singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         shape = RoundedCornerShape(16.dp), modifier = Modifier.weight(1f),
                     )
                 }
-                OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Imię i nazwisko gościa *") }, singleLine = true, shape = RoundedCornerShape(16.dp), modifier = field)
-                OutlinedTextField(value = phone, onValueChange = { phone = it }, label = { Text("Telefon") }, singleLine = true,
+                OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(tr("Imię i nazwisko gościa *", "Guest full name *")) }, singleLine = true, shape = RoundedCornerShape(16.dp), modifier = field)
+                OutlinedTextField(value = phone, onValueChange = { phone = it }, label = { Text(tr("Telefon", "Phone")) }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), shape = RoundedCornerShape(16.dp), modifier = field)
                 OutlinedTextField(value = email, onValueChange = { email = it }, label = { Text("E-mail") }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), shape = RoundedCornerShape(16.dp), modifier = field)
-                OutlinedTextField(value = comment, onValueChange = { comment = it }, label = { Text("Komentarz") },
-                    placeholder = { Text("np. urodziny, alergia…") }, shape = RoundedCornerShape(16.dp), modifier = field)
+                OutlinedTextField(value = comment, onValueChange = { comment = it }, label = { Text(tr("Komentarz", "Comment")) },
+                    placeholder = { Text(tr("np. urodziny, alergia…", "e.g. birthday, allergy…")) }, shape = RoundedCornerShape(16.dp), modifier = field)
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             }
         },
@@ -503,10 +502,10 @@ private fun AddReservationDialog(
                 onClick = {
                     val g = guests.toIntOrNull()
                     error = when {
-                        name.isBlank() -> "Podaj imię i nazwisko gościa."
-                        table == null -> "Wybierz stolik."
-                        !Regex("^\\d{2}:\\d{2}$").matches(time) -> "Podaj godzinę w formacie HH:MM."
-                        g == null || g < 1 -> "Podaj liczbę gości."
+                        name.isBlank() -> tr("Podaj imię i nazwisko gościa.", "Enter the guest's full name.")
+                        table == null -> tr("Wybierz stolik.", "Select a table.")
+                        !Regex("^\\d{2}:\\d{2}$").matches(time) -> tr("Podaj godzinę w formacie HH:MM.", "Enter time in HH:MM format.")
+                        g == null || g < 1 -> tr("Podaj liczbę gości.", "Enter the number of guests.")
                         g > table.seats -> "Stolik ma tylko ${table.seats} miejsc."
                         else -> null
                     }
@@ -523,14 +522,14 @@ private fun AddReservationDialog(
                         ) { err -> busy = false; error = err }
                     }
                 },
-            ) { Text(if (busy) "Zapisywanie…" else "Zapisz rezerwację") }
+            ) { Text(if (busy) tr("Zapisywanie…", "Saving…") else tr("Zapisz rezerwację", "Save reservation")) }
         },
-        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text("Anuluj") } },
+        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(tr("Anuluj", "Cancel")) } },
     )
 }
 
 private fun tableLabelFor(t: CafeTableDto): String =
-    "${tableTypeLabel(t.table_type)} · ${t.seats} os." + (t.label?.takeIf { it.isNotBlank() }?.let { " ($it)" } ?: "")
+    tr("${tableTypeLabel(t.table_type)} · ${t.seats} os.", "${tableTypeLabel(t.table_type)} · ${t.seats} seats") + (t.label?.takeIf { it.isNotBlank() }?.let { " ($it)" } ?: "")
 
 // ═════════════════════════════════════════════════════════════════════════
 // WSPÓLNE

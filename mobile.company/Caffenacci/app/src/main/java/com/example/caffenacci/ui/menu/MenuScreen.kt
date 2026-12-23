@@ -1,5 +1,6 @@
 package com.example.caffenacci.ui.menu
 
+import com.example.caffenacci.tr
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -16,7 +17,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.caffenacci.data.remote.ApiService
 
 @Composable
-fun MenuScreen(api: ApiService, auth: String, modifier: Modifier = Modifier, viewModel: MenuViewModel = viewModel()) {
+fun MenuScreen(api: ApiService, auth: String, currency: String = "PLN", modifier: Modifier = Modifier, viewModel: MenuViewModel = viewModel()) {
     val state by viewModel.uiState.collectAsState()
     LaunchedEffect(Unit) { viewModel.load(api, auth) }
 
@@ -32,7 +33,7 @@ fun MenuScreen(api: ApiService, auth: String, modifier: Modifier = Modifier, vie
         ) {
             Text("Menu", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
             FilledTonalIconButton(onClick = { viewModel.load(api, auth) }) {
-                Icon(Icons.Filled.Refresh, contentDescription = "Odśwież")
+                Icon(Icons.Filled.Refresh, contentDescription = tr("Odśwież", "Refresh"))
             }
         }
         Spacer(Modifier.height(12.dp))
@@ -62,13 +63,13 @@ fun MenuScreen(api: ApiService, auth: String, modifier: Modifier = Modifier, vie
                                 Column(Modifier.weight(1f)) {
                                     Text(menuItem.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
                                     Text(
-                                        "%.2f zł".format(menuItem.price),
+                                        "%.2f %s".format(menuItem.price, currency),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                 }
                                 Text(
-                                    if (menuItem.is_unavailable) "Niedostępne" else "Dostępne",
+                                    if (menuItem.is_unavailable) tr("Niedostępne", "Unavailable") else tr("Dostępne", "Available"),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = if (menuItem.is_unavailable) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.tertiary,
                                 )

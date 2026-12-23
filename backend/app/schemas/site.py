@@ -10,6 +10,7 @@ from app.schemas.translation import PublicI18nOut
 
 
 ALLOWED_TEMPLATES = {
+    "atelier",
     "classic",
     "modern",
     "magic",
