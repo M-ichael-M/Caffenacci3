@@ -1,142 +1,118 @@
 @import '@fontsource/inter/latin-800.css';
 @import '@fontsource/inter/latin-ext-800.css';
 
-.cafe-page--modern     { --font-display: 'Inter', system-ui, sans-serif; }
-
 /* ════════════════════════════════════════════════
-   6. MOTYW: MODERN
+   6. MOTYW: MODERN — „zamów w minutę”
+   Jasny, czytelny, do obsługi kciukiem: status na górze,
+   skróty do sekcji zawsze pod ręką, menu jako lista,
+   koszyk przyklejony na dole. Kolory z palety kawiarni.
    ════════════════════════════════════════════════ */
 
-.cafe-page--modern {
+.cafe-page.cafe-page--modern {
+  --font-display: 'Inter', system-ui, sans-serif;
+  --md-line: color-mix(in srgb, var(--text-dark) 11%, transparent);
+  --md-tint: color-mix(in srgb, var(--gold) 10%, var(--surface));
+  --md-radius: 18px;
   font-family: 'Inter', system-ui, sans-serif;
-}
-
-.cafe-page--modern .cp-nav {
-  border-bottom: 1px solid var(--text-dark);
   background: var(--cream);
-}
 
-.cafe-page--modern .cp-nav__link { border-radius: 0; text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.06em; }
+  /* ── Nawigacja ── */
+  & .cp-nav { background: var(--surface); border-bottom: 1px solid var(--md-line); padding: .6rem max(1rem, calc((100% - 960px) / 2)); }
+  & .cp-nav__link { min-height: 40px; border-radius: 10px; font-weight: 600; color: var(--text-body); white-space: nowrap; }
+  & .cp-nav__link:hover { background: var(--md-tint); color: var(--text-dark); }
+  & .cp-account .btn { width: auto; min-height: 40px; margin: 0; padding: .45rem .9rem; font-size: .8125rem; }
 
-.cafe-page--modern .cp-nav__link:hover { background: none; text-decoration: underline; text-underline-offset: 4px; }
+  /* ── Nagłówek: kto, gdzie, czy otwarte ── */
+  & .cp-hero {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 1.5rem;
+    max-width: 960px; margin: 1.25rem auto 0; padding: 2rem;
+    text-align: start; color: var(--text-dark);
+    background: var(--md-tint); border-radius: 28px;
+  }
+  & .cp-hero__logo { width: 104px; height: 104px; margin: 0; border: 0; border-radius: 24px; background: var(--surface); }
+  & .cp-hero__name { font-size: clamp(1.75rem, 5vw, 3rem); font-weight: 800; letter-spacing: -.035em; line-height: 1.05; margin-bottom: .5rem; overflow-wrap: anywhere; }
+  & .cp-hero__address { color: var(--text-body); }
+  & .cp-hero__status { display: inline-flex; align-items: center; gap: .5rem; margin-top: .9rem; padding: .4rem .85rem; background: var(--surface); }
+  & .cp-hero__status::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  & .cp-hero__status--open { color: #1f6f43; }
+  & .cp-hero__status--closed { color: #a32b2b; }
+  & .cp-hero__tz { color: var(--text-muted); opacity: 1; }
 
-.cafe-page--modern .cp-hero {
-  text-align: start;
-  display: flex; align-items: center; gap: 2rem;
-  padding: 4rem 2.5rem;
-  border-bottom: 3px solid var(--gold);
-}
+  /* ── Układ ── */
+  & .cp-main { max-width: 960px; gap: 3.25rem; padding: 2.5rem 1.25rem 6rem; }
+  & .cp-main > section { min-width: 0; scroll-margin-top: 5rem; }
+  & .cp-section__title { font-size: 1.6rem; font-weight: 800; letter-spacing: -.025em; margin-bottom: 1.1rem; }
 
-.cafe-page--modern .cp-hero__logo { margin: 0; flex-shrink: 0; border-radius: 4px; border: none; }
+  /* ── Menu: lista w grupach, cena obok nazwy, duży przycisk ── */
+  & .cp-menu-section__name { border: 0; margin-bottom: .6rem; font-size: 1.05rem; letter-spacing: 0; text-transform: none; color: var(--text-dark); }
+  & .cp-menu-items { gap: 0; padding: 0 1.25rem; background: var(--surface); border: 1px solid var(--md-line); border-radius: var(--md-radius); }
+  & .cp-menu-item { padding: 1.1rem 0; border-bottom: 1px solid var(--md-line); }
+  & .cp-menu-item:last-child { border-bottom: 0; }
+  & .cp-menu-item__name { font-size: 1rem; font-weight: 700; }
+  & .cp-menu-item__desc { max-width: 60ch; margin-top: .25rem; font-size: .875rem; line-height: 1.5; }
+  & .cp-menu-item__price { margin-top: .45rem; font-size: 1rem; font-weight: 800; color: var(--text-dark); font-variant-numeric: tabular-nums; }
+  & .cp-add-btn { min-height: 44px; flex-shrink: 0; border: 0; border-radius: 12px; background: var(--md-tint); color: var(--text-dark); }
+  & .cp-add-btn:hover:not(:disabled) { background: var(--gold); color: #fff; }
+  & .cp-qty-stepper { border: 0; background: var(--md-tint); border-radius: 12px; }
+  & .cp-qty-stepper button { border-radius: 10px; }
+  & .cp-cart-bar { bottom: .75rem; z-index: 15; border-radius: var(--md-radius); background: var(--text-dark); color: var(--surface); padding: .6rem .6rem .6rem 1.2rem; }
+  & .cp-cart-bar .btn--primary { min-height: 48px; }
 
-.cafe-page--modern .cp-hero__name {
-  font-family: 'Inter', system-ui, sans-serif; font-style: normal; font-weight: 800;
-  font-size: 2.5rem; letter-spacing: -0.03em;
-}
+  /* ── Karty ── */
+  & :is(.info-card, .res-empty-card, .res-table-row, .rv-card, .rv-summary, .cp-team-card, .cp-news-card, .cp-info-grid > div, .cp-table-option) {
+    background: var(--surface); border: 1px solid var(--md-line); border-radius: var(--md-radius); box-shadow: none;
+  }
+  & .cp-table-option--selected { border-color: var(--gold); background: var(--md-tint); }
+  & .cp-news-card:hover { transform: none; box-shadow: none; border-color: var(--gold); }
+  & .cp-news-card__image, & .cp-news-card__image-fallback { height: 180px; }
 
-.cafe-page--modern .cp-hero__status { border-radius: 0; }
+  /* ── Godziny, kontakt, udogodnienia ── */
+  & #cp-hours > div { max-width: 520px !important; }
+  & .cp-hours-row { padding: .7rem .9rem; font-size: .95rem; border-radius: 10px; }
+  & .cp-hours-row--today { background: var(--md-tint); color: var(--text-dark); }
+  & .cp-info-grid { grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 1rem; }
+  & .cp-info-grid > div { padding: 1.25rem; }
+  & .cp-info-grid .link { display: inline-flex; align-items: center; min-height: 44px; overflow-wrap: anywhere; }
+  & .cp-location-map { height: 240px; border-radius: 12px; }
+  & .cp-badge-chip { border-width: 1px; border-color: var(--md-line); border-radius: 12px; }
+  & .cp-badge-chip--featured { border-color: var(--gold); background: var(--md-tint); color: var(--text-dark); }
+  & .cp-social-links a { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 1.2rem; border-radius: 12px; background: var(--surface); font-weight: 600; }
 
-.cafe-page--modern .cp-main { max-width: 1120px; gap: 4rem; padding-top: 4rem; }
+  /* ── Galeria ── */
+  & .cp-gallery__track { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: .75rem; overflow: visible; padding: 0; }
+  & .cp-gallery__item { width: auto; height: auto; aspect-ratio: 4 / 3; border: 0; border-radius: 14px; box-shadow: none; }
+  & .cp-gallery__item:hover { transform: none; box-shadow: 0 0 0 3px var(--gold); }
 
-.cafe-page--modern .cp-section__title {
-  font-family: 'Inter', system-ui, sans-serif; text-transform: uppercase;
-  letter-spacing: 0.1em; font-size: 0.8125rem; font-weight: 800;
-  color: var(--text-dark);
-  border-bottom: 3px solid var(--text-dark);
-  display: table;
-  padding-bottom: 0.5rem;
-  margin-bottom: 1.5rem;
-}
+  /* ── Przyciski i okna ── */
+  & .btn { border-radius: 12px; }
+  & .btn--primary { background: var(--gold); color: #fff; font-weight: 700; box-shadow: none; }
+  & .btn--primary:hover:not(:disabled) { background: var(--gold-hover); }
+  & .btn--outline-dark { min-height: 44px; border-color: var(--md-line); }
+  & .cp-book-table { min-height: 52px; padding-inline: 1.75rem; font-size: 1rem; }
+  & .menu-editor { border-radius: 24px; }
+  & .cp-home-fab { border-radius: 14px; }
+  & :is(button, a, input, select, [role='button']):focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
-.cafe-page--modern .cp-menu-items {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(260px,1fr)); gap: 0.875rem;
-}
+  /* Przycisk powrotu nie może zasłaniać „Zamów” */
+  &:has(.cp-cart-bar) .cp-home-fab { display: none; }
 
-.cafe-page--modern .cp-menu-item {
-  flex-direction: column; align-items: stretch;
-  border: 1px solid var(--border); border-radius: 0;
-  padding: 1.125rem; background: var(--surface);
-}
+  /* ── Telefon ── */
+  @media (max-width: 700px) {
+    /* Drugi rząd nawigacji: skróty do sekcji przewijane palcem */
+    & .cp-nav { flex-wrap: wrap; padding-block: .5rem .35rem; }
+    &.cafe-page .cp-nav .cp-nav__links { display: flex; order: 3; width: 100%; gap: .35rem; overflow-x: auto; scrollbar-width: none; }
+    & .cp-nav__link { flex: 0 0 auto; min-height: 44px; font-size: .875rem; }
 
-.cafe-page--modern .cp-menu-item__price { font-size: 1rem; }
+    & .cp-hero { text-align: start; gap: 1rem; margin: .75rem .75rem 0; padding: 1.25rem; border-radius: 22px; }
+    & .cp-hero__logo { width: 72px; height: 72px; border-radius: 18px; }
+    & .cp-main { gap: 2.5rem; padding: 1.75rem .75rem 6rem; }
+    & .cp-main > section { scroll-margin-top: 7.5rem; }
+    & .cp-menu-items { padding-inline: 1rem; }
 
-.cafe-page--modern .cp-add-btn,
-.cafe-page--modern .cp-qty-stepper { margin-top: 0.75rem; align-self: flex-start; border-radius: 0; }
+    /* Zamiast długiego napisu „+ Dodaj do zamówienia” sam plus (czytnik nadal czyta napis) */
+    & .cp-add-btn { width: 44px; height: 44px; padding: 0; font-size: 0; }
+    & .cp-add-btn::after { content: '+' / ''; font-size: 1.5rem; line-height: 1; }
 
-.cafe-page--modern .cp-qty-stepper button { border-radius: 0; }
-
-.cafe-page--modern .info-card,
-.cafe-page--modern .res-empty-card,
-.cafe-page--modern .res-table-row,
-.cafe-page--modern .rv-card,
-.cafe-page--modern .cp-team-card,
-.cafe-page--modern .menu-editor {
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  border: 1px solid var(--border);
-}
-
-.cafe-page--modern .btn--primary {
-  border-radius: 0;
-  background: var(--text-dark);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  font-size: 0.75rem;
-  font-weight: 700;
-  padding: 1rem 1.75rem;
-}
-
-.cafe-page--modern .btn--outline-dark { border-radius: 0; }
-
-.cafe-page--modern .cp-add-btn { border-radius: 0; }
-
-.cafe-page--modern .cp-social-links a,
-.cafe-page--modern .menu-badge,
-.cafe-page--modern .cp-hero__status { border-radius: 0; }
-
-.cafe-page--modern .cp-home-fab { border-radius: 0; box-shadow: none; border: 1.5px solid var(--parchment); }
-
-/* Modern */
-
-.cafe-page--modern .cp-gallery__track {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  overflow: visible;
-  gap: 0.875rem;
-  padding-bottom: 0;
-}
-
-.cafe-page--modern .cp-gallery__item {
-  width: auto;
-  height: 200px;
-  border-radius: 0;
-  border: 1px solid var(--text-dark);
-  box-shadow: none;
-}
-
-.cafe-page--modern .cp-gallery__item:hover { transform: none; box-shadow: none; }
-
-.cafe-page--modern .cp-news-card {
-  border-radius: 0;
-  box-shadow: none;
-  border: 1px solid var(--text-dark);
-}
-
-.cafe-page--modern .cp-news-card:hover { transform: none; box-shadow: none; }
-
-.cafe-page--modern .cp-news-card__title { font-family: 'Inter', system-ui, sans-serif; font-weight: 800; }
-.cafe-page--modern .cp-cart-bar,
-.cafe-page--modern .cp-cart-bar .btn--primary,
-.cafe-page--modern .cp-lang,
-.cafe-page--modern .cp-lang button,
-.cafe-page--modern .cp-table-option,
-.cafe-page--modern .cp-table-option__icon { border-radius: 0; }
-.cafe-page--modern .cp-cart-bar { border: 1px solid var(--text-dark); }
-.cafe-page--modern .rv-card .btn,
-.cafe-page--modern .rv-form .btn { min-height: 48px; }
-.cafe-page--modern .rv-form-actions .btn {
-  min-height: 48px;
-  padding: .75rem 1.25rem;
-  margin: 0;
-  line-height: 1.25;
+    & .cp-book-table { width: 100% !important; justify-content: center; }
+  }
 }

@@ -6,112 +6,198 @@
 @import '@fontsource/playfair-display/latin-ext-600-italic.css';
 
 /* ════════════════════════════════════════════════
-   5. MOTYW: CLASSIC
+   MOTYW: CLASSIC — drukowana karta kawiarni
+   Czytelne menu z kropkami do ceny, mocno widoczny status
+   otwarcia, nawigacja dostępna także na telefonie.
+   Kolory wyłącznie z palety kawiarni.
    ════════════════════════════════════════════════ */
 
-.cafe-page--classic .cp-hero {
-  border-bottom: 6px double var(--gold);
+.cafe-page--classic { --font-display: 'Playfair Display', Georgia, serif; }
+
+.cafe-page--classic :is(button, a, input, select, [role='button']):focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
 }
 
+/* ── Nawigacja ── */
+.cafe-page--classic .cp-nav { justify-content: center; border-bottom: 3px double var(--border); }
+.cafe-page--classic .cp-nav__link { color: var(--text-body); min-height: 40px; }
+
+/* ── Hero: szyld w podwójnej ramce ── */
+.cafe-page--classic .cp-hero { padding: 4rem 2rem; }
+.cafe-page--classic .cp-hero::before {
+  content: '';
+  position: absolute;
+  inset: 14px;
+  border: 4px double color-mix(in srgb, var(--gold) 75%, transparent);
+  pointer-events: none;
+}
 .cafe-page--classic .cp-hero__logo {
-  box-shadow: 0 0 0 3px var(--espresso), 0 0 0 6px rgba(181,114,10,0.55);
+  width: 112px; height: 112px;
+  box-shadow: 0 0 0 4px var(--espresso), 0 0 0 5px var(--gold);
 }
-
-.cafe-page--classic .cp-nav {
-  font-family: 'Playfair Display', serif;
+.cafe-page--classic .cp-hero__name {
+  font-size: clamp(2.25rem, 7vw, 3.75rem);
+  line-height: 1.1;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
+.cafe-page--classic .cp-hero__address { color: var(--parchment); font-size: 1rem; }
+.cafe-page--classic .cp-hero__status { margin-top: 1.25rem; padding: .5rem 1.25rem; font-size: .9375rem; }
+.cafe-page--classic .cp-hero__status--open   { background: #e6f4e8; color: #1d5e2a; }
+.cafe-page--classic .cp-hero__status--closed { background: #fbeaea; color: #8c1f24; }
 
-.cafe-page--classic .cp-nav__brand,
-.cafe-page--classic .top-bar__brand {
-  font-style: italic;
+/* ── Układ ── */
+.cafe-page--classic .cp-main { max-width: 860px; gap: 4rem; padding-top: 3rem; }
+.cafe-page--classic .cp-main > section { scroll-margin-top: 5rem; }
+.cafe-page--classic .cp-main > section:not([id]) > p {
+  margin-inline: auto;
+  text-align: center;
+  font-size: 1.125rem !important;
 }
-
 .cafe-page--classic .cp-section__title {
-  display: flex;
-  align-items: center;
-  gap: 0.875rem;
-  color: var(--text-dark);
+  text-align: center;
+  font-size: 1.875rem;
+  text-wrap: balance;
+  margin-bottom: 1.75rem;
 }
-
-.cafe-page--classic .cp-section__title::before,
 .cafe-page--classic .cp-section__title::after {
   content: '';
-  flex: 1;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--border) 30%, var(--border) 70%, transparent);
+  display: block;
+  width: 72px;
+  margin: .75rem auto 0;
+  border-bottom: 3px double var(--gold);
 }
 
-.cafe-page--classic .cp-main > section {
-  position: relative;
+/* ── Menu jak drukowana karta ── */
+.cafe-page--classic .cp-menu {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  outline: 1px solid var(--border);
+  outline-offset: -8px;
+  padding: 2.5rem 2.25rem;
 }
-
-.cafe-page--classic .cp-main > section + section {
-  padding-top: 2rem;
-  border-top: 1px solid var(--border);
-}
-
-.cafe-page--classic .cp-main > section + section::before {
-  content: '❖';
-  position: absolute;
-  top: -0.7em;
-  left: 50%;
-  transform: translateX(-50%);
-  background: var(--cream);
-  color: var(--gold);
-  padding: 0 0.75rem;
-  font-size: 0.75rem;
-}
-
-.cafe-page--classic .info-card,
-.cafe-page--classic .res-empty-card,
-.cafe-page--classic .res-table-row,
-.cafe-page--classic .rv-card,
-.cafe-page--classic .cp-team-card {
-  border-radius: 4px;
-  box-shadow: 0 2px 10px rgba(17,10,4,0.05);
-}
-
-.cafe-page--classic .btn--primary {
-  border-radius: 3px;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  font-size: 0.8125rem;
-}
-
-.cafe-page--classic .menu-editor {
-  border-radius: 4px;
-}
-
-.cafe-page--classic .me-title { font-style: italic; }
-
-/* Classic */
-
-.cafe-page--classic .cp-gallery__item {
-  border-radius: 3px;
-  border: 6px solid var(--surface);
-  box-shadow: 0 4px 14px rgba(17,10,4,0.16);
-}
-
-.cafe-page--classic .cp-gallery__item:nth-child(odd)  { transform: rotate(-1.2deg); }
-
-.cafe-page--classic .cp-gallery__item:nth-child(even) { transform: rotate(1.2deg); }
-
-.cafe-page--classic .cp-gallery__item:hover { transform: rotate(0deg) translateY(-4px) scale(1.03); }
-
-/* ── Dotknięcia per-motyw (mirror istniejących kart) ────────────────── */
-
-.cafe-page--classic .cp-news-card {
-  border-radius: 4px;
-  box-shadow: 0 2px 10px rgba(17,10,4,0.05);
-}
-.cafe-page--classic .cp-account .btn--sm {
-  width: auto;
-  min-height: 36px;
-  padding: .4375rem .875rem;
-  font-size: .8125rem;
-  line-height: 1.25;
+.cafe-page--classic .cp-menu-section { margin-bottom: 2.75rem; }
+.cafe-page--classic .cp-menu-section:last-of-type { margin-bottom: 0; }
+.cafe-page--classic .cp-menu-section__name {
+  font: italic 600 1.5rem var(--font-display);
+  letter-spacing: 0;
   text-transform: none;
-  letter-spacing: normal;
+  text-align: center;
+  border: 0;
 }
-.cafe-page--classic .cp-cart-bar .btn--primary { border-radius: 100px; }
-.cafe-page--classic .cp-lang, .cafe-page--classic .cp-lang button { border-radius: 100px; }
+.cafe-page--classic .cp-menu-items { gap: 0; }
+.cafe-page--classic .cp-menu-item { padding: 1rem 0; border: 0; }
+
+/* nazwa ........ cena, pod spodem opis i alergeny */
+.cafe-page--classic .cp-menu-item__info {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) minmax(1.5rem, 1fr) max-content;
+  align-items: baseline;
+  column-gap: .5rem;
+}
+.cafe-page--classic .cp-menu-item__info::after {
+  content: '';
+  grid-area: 1 / 2;
+  border-bottom: 2px dotted color-mix(in srgb, var(--text-muted) 45%, transparent);
+}
+.cafe-page--classic .cp-menu-item__name { grid-area: 1 / 1; font: 600 1.1875rem var(--font-display); }
+.cafe-page--classic .cp-menu-item__name .menu-badge { font-family: 'Inter', system-ui, sans-serif; }
+.cafe-page--classic .cp-menu-item__price {
+  grid-area: 1 / 3;
+  margin: 0;
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+.cafe-page--classic .cp-menu-item__desc,
+.cafe-page--classic .cp-allergens { grid-column: 1 / -1; }
+.cafe-page--classic .cp-menu-item__desc { font-size: .875rem; line-height: 1.55; margin-top: .25rem; max-width: 55ch; }
+
+/* stała szerokość przycisków = ceny w jednej kolumnie */
+.cafe-page--classic .cp-add-btn,
+.cafe-page--classic .cp-qty-stepper { flex: 0 0 11rem; justify-content: center; }
+.cafe-page--classic .cp-menu:has(.cp-add-btn, .cp-qty-stepper) .cp-menu-item--unavailable { padding-right: 12rem; }
+
+.cafe-page--classic .cp-cart-bar { border-radius: 100px; border: 1px solid var(--gold); z-index: 5; }
+.cafe-page--classic .cp-cart-bar .btn--primary {
+  background: var(--parchment);
+  color: var(--espresso);
+  border-radius: 100px;
+}
+
+/* ── Karty ── */
+.cafe-page--classic :is(.res-empty-card, .res-table-row, .rv-card, .rv-summary, .cp-team-card, .cp-news-card, .cp-info-grid > div) {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+.cafe-page--classic .cp-info-grid { grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); }
+.cafe-page--classic .cp-info-grid > div { padding: 1.5rem; min-width: 0; }
+.cafe-page--classic .cp-info-grid a.link { display: inline-flex; align-items: center; min-height: 40px; min-width: 0; overflow-wrap: anywhere; }
+.cafe-page--classic .cp-location-map { height: 240px; }
+.cafe-page--classic .cp-badge-list,
+.cafe-page--classic .cp-social-links { justify-content: center; }
+
+/* ── Godziny: dziś widać od razu ── */
+.cafe-page--classic #cp-hours > div { margin-inline: auto; max-width: 440px !important; }
+.cafe-page--classic .cp-hours-row { padding: .7rem .75rem; font-size: 1rem; border-bottom: 1px dotted var(--border); border-radius: 0; }
+.cafe-page--classic .cp-hours-row--today { background: var(--espresso); color: var(--parchment); border-radius: 4px; }
+.cafe-page--classic .cp-hours-row--today .cp-hours-exception-badge { color: var(--parchment); }
+.cafe-page--classic .cp-hours-upcoming { text-align: start; max-width: 440px; margin-inline: auto; }
+
+/* ── Galeria: równe zdjęcia w passe-partout, bez przewijania w bok ── */
+.cafe-page--classic .cp-gallery__track {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 45%), 1fr));
+  gap: .875rem;
+  overflow: visible;
+  padding: 0;
+}
+.cafe-page--classic .cp-gallery__item {
+  width: auto;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  border: 6px solid var(--surface);
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px var(--border);
+}
+.cafe-page--classic .cp-gallery__item:hover { box-shadow: 0 0 0 2px var(--gold); transform: none; }
+
+/* ── Przyciski i okna ── */
+.cafe-page--classic .btn { border-radius: 4px; }
+.cafe-page--classic .btn--primary:not(.btn--sm) { min-height: 48px; }
+.cafe-page--classic .cp-book-table { display: flex !important; margin-inline: auto; }
+.cafe-page--classic .menu-editor { border-radius: 6px; }
+.cafe-page--classic .me-title { font-style: italic; }
+.cafe-page--classic .cp-lang,
+.cafe-page--classic .cp-lang button { border-radius: 100px; }
+
+/* ── Telefon ── */
+@media (max-width: 700px) {
+  /* baza ukrywa linki na telefonie — tu wracają jako przewijany drugi wiersz */
+  .cafe-page.cafe-page--classic nav.cp-nav { flex-wrap: wrap; row-gap: .25rem; }
+  .cafe-page.cafe-page--classic nav.cp-nav .cp-nav__links {
+    display: flex;
+    order: 3;
+    flex: 0 0 100%;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .cafe-page--classic .cp-nav__links::-webkit-scrollbar { display: none; }
+  .cafe-page--classic .cp-nav__link { flex: 0 0 auto; min-height: 44px; white-space: nowrap; }
+
+  .cafe-page--classic .cp-hero { padding: 2.75rem 1.5rem; }
+  .cafe-page--classic .cp-hero::before { inset: 8px; }
+  .cafe-page--classic .cp-main { gap: 3rem; padding: 2rem 1rem 6rem; }
+  .cafe-page--classic .cp-main > section { scroll-margin-top: 7.5rem; }
+  .cafe-page--classic .cp-menu { padding: 1.75rem 1.125rem; }
+
+  .cafe-page--classic .cp-menu-item { flex-direction: column; align-items: stretch; gap: .625rem; }
+  .cafe-page--classic .cp-add-btn,
+  .cafe-page--classic .cp-qty-stepper { flex: none; align-self: flex-end; }
+  .cafe-page--classic .cp-menu:has(.cp-add-btn, .cp-qty-stepper) .cp-menu-item--unavailable { padding-right: 0; }
+
+  /* koszyk nad przyciskiem powrotu, żeby się nie nakładały */
+  .cafe-page--classic .cp-cart-bar { bottom: 4.5rem; }
+}
