@@ -1,5 +1,6 @@
 import { Fragment } from 'react'
 import { MagicAtmosphere, MagicHeroScene, MagicSeal } from './MagicDecor'
+import { AtelierBackdrop, AtelierRibbon } from './AtelierDecor'
 import { useState, useEffect, useCallback, useRef, lazy, Suspense, useMemo } from 'react'
 import type { CSSProperties } from 'react'
 import { loadClientAuth, saveClientAuth, clearClientAuth } from '../../authStorage'
@@ -76,6 +77,7 @@ type SiteTemplate =
   | 'futuristic'
   | 'tiles'
   | 'bookworm'
+  | 'atelier'
 
 interface PublicSiteData {
   cafe_id: string
@@ -477,6 +479,7 @@ function CafeContent({
       {/* Hero */}
       <header className="cp-hero">
         {data.template === 'magic' && <MagicHeroScene />}
+        {data.template === 'atelier' && <AtelierBackdrop image={data.gallery_images[0]?.url} />}
         <LogoWrap>
           {data.logo_url ? (
             <ResponsiveImage
@@ -498,6 +501,7 @@ function CafeContent({
           {differsFromBrowser(tz) && <span className="cp-hero__tz">{t('time.cafe_local', { offset: offsetLabel(tz) })}</span>}
         </div>
       </header>
+      {data.template === 'atelier' && <AtelierRibbon name={data.cafe_name} city={data.city} />}
 
       <BookshelfView enabled={data.template === 'bookworm'} cafeName={data.cafe_name}>
         {/* Opis */}
