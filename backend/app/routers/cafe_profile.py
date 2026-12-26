@@ -5,7 +5,6 @@ import uuid
 from datetime import date as date_cls, datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status, UploadFile, File
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session, selectinload
 from sqlalchemy import func
 from PIL import Image
@@ -16,9 +15,9 @@ from app.core.images import (
 )
 from app.core.og_image import ensure_og_image, og_file_response
 
+from app.core.auth import get_current_cafe
 from app.core.database import get_db
 from app.core.cafe_time import cafe_tz, cafe_today
-from app.core.security import decode_access_token
 from app.core.time import utcnow
 from app.core.slug_policy import change_slug, rename_locked_until
 from app.core.page_cache import invalidate_cafe
@@ -42,7 +41,6 @@ from app.schemas.gallery import (
 )
 
 router = APIRouter(prefix="/profile", tags=["cafe-profile"])
-bearer_scheme = HTTPBearer()
 
 # ── Konfiguracja uploadu logo ────────────────────────────────────────────────
 
@@ -55,25 +53,6 @@ ALLOWED_LOGO_CONTENT_TYPES = {"image/png", "image/jpeg", "image/webp"}
 # ── Konfiguracja uploadu galerii ─────────────────────────────────────────────
 
 GALLERY_UPLOAD_DIR = "gallery"
-
-
-# ── Auth helper ────────────────────────────────────────────────────────────
-
-def get_current_cafe(
-    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
-    db: Session = Depends(get_db),
-) -> Cafe:
-    payload = decode_access_token(credentials.credentials)
-    if not payload:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Nieprawidłowy lub wygasły token.",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    cafe = db.query(Cafe).filter(Cafe.id == payload.get("sub")).first()
-    if not cafe:
-        raise HTTPException(status_code=404, detail="Kawiarnia nie znaleziona.")
-    return cafe
 
 
 def _default_weekly_hours(profile_id: str) -> list[ProfileWeeklyHours]:
@@ -143,9 +122,9 @@ def _get_gallery_images(cafe_id: str, db: Session) -> list[CafeGalleryImage]:
 
 
 def _hours_complete(profile: CafeProfile) -> bool:
-    # "Obowiązkowe" = plan tygodniowy istnieje i ma 7 wpisów (otwarte/zamknięte
-    # to decyzja właściciela — sam fakt skonfigurowania planu wystarcza).
-    return len(profile.weekly_hours) == 7
+    return len(profile.weekly_hours) == 7 and any(
+        h.open_time and h.close_time for h in profile.weekly_hours
+    )
 
 
 def _profile_to_out(cafe: Cafe, profile: CafeProfile, db: Session) -> CafeProfileOut:

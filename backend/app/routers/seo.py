@@ -26,7 +26,7 @@ from app.core.database import get_db
 from app.core.images import LOGO_TIERS, logo_url as _logo_url_v, gallery_url
 from app.core.languages import DEFAULT_PRIMARY_LANGUAGE
 from app.core.page_cache import page_cache
-from app.core.security import decode_access_token
+from app.core.auth import is_valid_preview_token
 from app.core.seo_i18 import (
     BADGE_LABELS, allergen_label, badge_label, badge_path, city_path, home_path, reviews_label, site_lang, ui,
 )
@@ -627,7 +627,7 @@ def _render_cafe(index_html: str, site: PublicSiteOut, lang_code: str | None,
         image=og or logo, image_large=bool(og),
         image_type="image/jpeg" if og else None,
         image_w=1200 if og else None, image_h=630 if og else None,
-        image_alt=f"{view.cafe_name} – {view.city}",
+        image_alt=u["cafe_alt"].format(name=view.cafe_name, city=view.city),
         logo_srcset=logo_srcset, jsonld_list=[_safe_json(x) for x in ld],
         site_name=site.cafe_name, icon=site.icon_url,
     )
@@ -762,14 +762,9 @@ def legacy_cafe_redirect(slug: str, db: Session = Depends(get_db)):
 
 
 @router.get("/preview/{cafe_id}", include_in_schema=False)
-def cafe_preview(cafe_id: str, token: str | None = None):
-    # Podgląd tylko dla zalogowanego właściciela TEJ kawiarni; reszta widzi 404.
-    payload = decode_access_token(token) if token else None
-    if (
-        not payload
-        or payload.get("role") is not None
-        or payload.get("sub") != cafe_id
-    ):
+def cafe_preview(cafe_id: str, request: Request):
+    # Podgląd wymaga ciasteczka HttpOnly ustawionego dla zalogowanego właściciela TEJ kawiarni; reszta widzi 404.
+    if not is_valid_preview_token(request.cookies.get(settings.PREVIEW_COOKIE_NAME), cafe_id):
         return _not_found_response(404)
 
     loaded = _load_index()

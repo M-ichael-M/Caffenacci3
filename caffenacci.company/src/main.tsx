@@ -10,6 +10,8 @@ import { loadAuth, saveAuth, clearAuth } from './authStorage'
 
 installSessionGuard({
   refreshPath: '/auth/refresh',
+  logoutPath: '/auth/logout',
+  withCredentials: true,
   load: loadAuth,
   setToken: token => {
     const auth = loadAuth()

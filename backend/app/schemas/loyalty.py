@@ -27,6 +27,8 @@ class LoyaltySettingsIn(BaseModel):
     # None = bez zmian (stary klient bez tych pól nie nadpisze reguły)
     points_per_amount:  Optional[int] = Field(None, ge=1, le=100_000)
     points_amount_unit: Optional[int] = Field(None, ge=1, le=1_000_000_000)
+    # Wymagane przy wyłączeniu aktywnego programu.
+    confirm_disable: bool = False
     # Tylko przy zmianie trybu, gdy klienci mają salda w starym systemie.
     migration:          Optional[str] = Field(None, pattern=r"^(reset|convert)$")
     # Ile punktów = 1 pieczątka (używane przy migration="convert")

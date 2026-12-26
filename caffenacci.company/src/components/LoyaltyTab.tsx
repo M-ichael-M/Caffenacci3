@@ -63,6 +63,33 @@ function uid() {
   return Math.random().toString(36).slice(2)
 }
 
+function DisableLoyaltyModal({ impact, saving, error, onConfirm, onClose }: {
+  impact: ModeImpact; saving: boolean; error: string | null
+  onConfirm: () => void; onClose: () => void
+}) {
+  const { t } = useI18n()
+  const dlg = useDialog(() => { if (!saving) onClose() })
+  return (
+    <div className="menu-editor-overlay" onClick={e => { if (e.target === e.currentTarget && !saving) onClose() }}>
+      <div className="menu-editor" {...dlg.props} style={{ maxWidth: 520, height: 'auto' }}>
+        <div className="me-header"><h2 className="me-title">{t('loyalty.disable.title')}</h2>
+          <button className="me-close" type="button" onClick={onClose} disabled={saving} aria-label={t('common.close')}><X size={16} /></button>
+        </div>
+        <div className="me-body">
+          <div className="form-error" role="alert">{t(`loyalty.disable.warn.${impact.from_mode}`, { clients: impact.clients, total: impact.total })}</div>
+          {error && <div className="form-error" role="alert">{error}</div>}
+        </div>
+        <div className="me-footer"><div className="me-footer-actions">
+          <button type="button" className="btn btn--outline-dark" onClick={onClose} disabled={saving}>{t('loyalty.mode.back')}</button>
+          <button type="button" className="btn btn--primary acc-danger-btn" onClick={onConfirm} disabled={saving}>
+            {saving ? t('common.saving') : t('loyalty.disable.confirm')}
+          </button>
+        </div></div>
+      </div>
+    </div>
+  )
+}
+
 function ModeChangeModal({ impact, stampsMax, saving, error, onConfirm, onClose }: {
   impact: ModeImpact; stampsMax: number; saving: boolean; error: string | null
   onConfirm: (m: Migration) => void; onClose: () => void
@@ -163,6 +190,8 @@ export default function LoyaltyTab({ token }: Props) {
   const [saveMsg, setSaveMsg]   = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
 
   const [enabled, setEnabled]   = useState(false)
+  const [savedEnabled, setSavedEnabled] = useState(false)
+  const [disableImpact, setDisableImpact] = useState<ModeImpact | null>(null)
   const [mode, setMode]         = useState<LoyaltyMode>('points')
   const [savedMode, setSavedMode] = useState<LoyaltyMode>('points')
   const [impact, setImpact] = useState<ModeImpact | null>(null)
@@ -208,6 +237,7 @@ export default function LoyaltyTab({ token }: Props) {
       if (res.ok) {
         const data: LoyaltySettingsData = await res.json()
         setEnabled(data.enabled)
+        setSavedEnabled(data.enabled)
         setMode(data.mode)
         setSavedMode(data.mode)
         setStampsMax(data.stamps_max)
@@ -241,16 +271,17 @@ export default function LoyaltyTab({ token }: Props) {
     rewards: rewards.map((r, i) => ({ name: r.name.trim(), cost_points: parseInt(r.cost_points, 10) || 0, position: i })),
   })
 
-  const persist = async (m?: Migration): Promise<boolean> => {
+  const persist = async (m?: Migration, confirmDisable = false): Promise<boolean> => {
     setSaving(true)
     try {
       const res = await fetch(`${API}/loyalty/settings`, {
         method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ ...buildBody(), ...(m ?? {}) }),
+        body: JSON.stringify({ ...buildBody(), ...(m ?? {}), confirm_disable: confirmDisable }),
       })
       await failIfNotOk(res, 'loyalty.err.save')
       await fetchSettings()
       setImpact(null)
+      setDisableImpact(null)
       setSaveMsg({ type: 'ok', text: t('loyalty.saved') })
       return true
     } catch (err: unknown) {
@@ -261,7 +292,7 @@ export default function LoyaltyTab({ token }: Props) {
 
   const handleSave = async () => {
     setSaveMsg(null)
-    if (mode === 'points') {
+    if (enabled && mode === 'points') {
       if (!ruleValid) { setSaveMsg({ type: 'err', text: t('loyalty.err.rule') }); return }
       for (const r of rewards) {
         if (!r.name.trim()) { setSaveMsg({ type: 'err', text: t('loyalty.err.rewardName') }); return }
@@ -269,7 +300,21 @@ export default function LoyaltyTab({ token }: Props) {
         if (isNaN(cost) || cost < 1) { setSaveMsg({ type: 'err', text: t('loyalty.err.rewardCost', { name: r.name }) }); return }
       }
     }
-    if (mode !== savedMode) {
+    if (savedEnabled && !enabled) {
+      setSaving(true)
+      try {
+        const res = await fetch(`${API}/loyalty/settings/impact`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify(buildBody()),
+        })
+        await failIfNotOk(res, 'loyalty.err.save')
+        setDisableImpact(await res.json())
+      } catch (err: unknown) {
+        setSaveMsg({ type: 'err', text: messageOf(err, 'loyalty.err.save') })
+      } finally { setSaving(false) }
+      return
+    }
+    if (enabled && mode !== savedMode) {
       setSaving(true)
       try {
         const res = await fetch(`${API}/loyalty/settings/impact`, {
@@ -374,6 +419,9 @@ export default function LoyaltyTab({ token }: Props) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+      {disableImpact && <DisableLoyaltyModal impact={disableImpact} saving={saving}
+        error={saveMsg?.type === 'err' ? saveMsg.text : null}
+        onConfirm={() => { void persist(undefined, true) }} onClose={() => setDisableImpact(null)} />}
       {impact && <ModeChangeModal impact={impact} stampsMax={stampsMax} saving={saving}
         error={saveMsg?.type === 'err' ? saveMsg.text : null}
         onConfirm={m => { void persist(m) }} onClose={() => setImpact(null)} />}
@@ -527,6 +575,9 @@ export default function LoyaltyTab({ token }: Props) {
             </div>
           )}
 
+        </>
+      )}
+
           <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
             <button type="button" className="btn btn--primary" style={{ width: 'auto', minWidth: 200 }}
               onClick={handleSave} disabled={saving}>
@@ -534,6 +585,8 @@ export default function LoyaltyTab({ token }: Props) {
             </button>
           </div>
 
+      {enabled && (
+        <>
           {/* ── Kasa ─────────────────────────────────────────────────────── */}
           <div className="info-card">
             <div className="info-card__header">

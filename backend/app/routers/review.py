@@ -3,14 +3,13 @@ from __future__ import annotations
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 
+from app.core.auth import get_current_cafe
 from app.core.database import get_db
 from app.core.review_stats import refresh_review_stats
-from app.core.security import decode_access_token
 from app.core.time import utcnow
 from app.core.visited import get_client_visited_cafe_ids, get_verified_visitor_ids
 from app.models.cafe import Cafe
@@ -22,24 +21,6 @@ from app.schemas.review import (
     ReviewReplyIn, ClientReviewOut, ClientReviewListOut,
 )
 router = APIRouter(prefix="/reviews", tags=["reviews"])
-bearer_scheme = HTTPBearer()
-
-
-def get_current_cafe(
-    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
-    db: Session = Depends(get_db),
-) -> Cafe:
-    payload = decode_access_token(credentials.credentials)
-    if not payload:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Nieprawidłowy lub wygasły token.",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    cafe = db.query(Cafe).filter(Cafe.id == payload.get("sub")).first()
-    if not cafe:
-        raise HTTPException(status_code=404, detail="Kawiarnia nie znaleziona.")
-    return cafe
 
 
 def _aggregate(cafe_id: str, db: Session) -> tuple[float, int]:

@@ -9,19 +9,25 @@ from app.core.security import create_access_token
 _MIN_HTML = "<!doctype html><html lang=\"pl\"><head><!--SEO_HEAD--></head><body><!--SEO_BODY--></body></html>"
 
 
-def test_preview_requires_owner_token(monkeypatch):
+def _fake_request(cookie_value: str | None = None):
+    cookies = {seo.settings.PREVIEW_COOKIE_NAME: cookie_value} if cookie_value is not None else {}
+    return SimpleNamespace(cookies=cookies)
+
+
+def test_preview_requires_preview_cookie(monkeypatch):
     monkeypatch.setattr(seo, "_load_index", lambda: (_MIN_HTML, 1))
-    owner_token = create_access_token({"sub": "cafe-1"})
+    preview_token = create_access_token({"sub": "cafe-1", "role": "preview"})
     for token in (
         None,
         "invalid",
-        create_access_token({"sub": "cafe-2"}),
+        create_access_token({"sub": "cafe-1"}),
+        create_access_token({"sub": "cafe-2", "role": "preview"}),
         create_access_token({"sub": "cafe-1", "role": "employee"}),
         create_access_token({"sub": "cafe-1", "role": "client"}),
     ):
-        assert seo.cafe_preview("cafe-1", token).status_code == 404
+        assert seo.cafe_preview("cafe-1", _fake_request(token)).status_code == 404
 
-    response = seo.cafe_preview("cafe-1", owner_token)
+    response = seo.cafe_preview("cafe-1", _fake_request(preview_token))
     assert response.status_code == 200
     assert response.headers["cache-control"] == "private, no-store"
     assert "noindex, nofollow" in response.body.decode()

@@ -13,7 +13,7 @@ from app.core import analytics as svc
 from app.core.database import SessionLocal, get_db
 from app.core.translations import get_settings
 from app.models.cafe import Cafe
-from app.routers.employee_auth import get_current_cafe_owner
+from app.core.auth import get_current_cafe
 
 router = APIRouter(prefix="/analytics", tags=["analytics"])
 log = logging.getLogger("caffenacci.analytics")
@@ -65,7 +65,7 @@ async def collect(request: Request):
 @router.get("/summary", summary="Statystyki ruchu i wpływu Caffenacci (właściciel)")
 def summary(
     days: int = Query(30, ge=7, le=365),
-    cafe: Cafe = Depends(get_current_cafe_owner),
+    cafe: Cafe = Depends(get_current_cafe),
     db: Session = Depends(get_db),
 ):
     return svc.build_summary(db, cafe, days, get_settings(cafe.id, db).time_zone)

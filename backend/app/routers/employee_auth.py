@@ -8,6 +8,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
+from app.core.auth import get_current_cafe
 from app.core.database import get_db
 from app.core.config import settings
 from app.core.cafe_time import cafe_tz_name
@@ -54,25 +55,12 @@ def ensure_staff_code(cafe: Cafe, db: Session) -> str:
 # ── Właściciel: zaproś / usuń dostęp ────────────────────────────────────────
 # (montowane pod /profile w main.py, ale trzymane tutaj razem z resztą logiki)
 
-def get_current_cafe_owner(
-    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
-    db: Session = Depends(get_db),
-) -> Cafe:
-    payload = decode_access_token(credentials.credentials)
-    if not payload or payload.get("role") == "employee":
-        raise HTTPException(status_code=401, detail="Nieprawidłowy lub wygasły token.")
-    cafe = db.query(Cafe).filter(Cafe.id == payload.get("sub")).first()
-    if not cafe:
-        raise HTTPException(status_code=404, detail="Kawiarnia nie znaleziona.")
-    return cafe
-
-
 @router.post("/employees/{employee_id}/invite", response_model=InviteSentOut,
              summary="Wyślij (lub wyślij ponownie) zaproszenie do aplikacji pracowniczej")
 def invite_employee(
     employee_id: str,
     background_tasks: BackgroundTasks,
-    current_cafe: Cafe = Depends(get_current_cafe_owner),
+    current_cafe: Cafe = Depends(get_current_cafe),
     db: Session = Depends(get_db),
 ):
     employee = (
@@ -104,7 +92,7 @@ def invite_employee(
                summary="Usuń dostęp pracownika do aplikacji")
 def revoke_employee_access(
     employee_id: str,
-    current_cafe: Cafe = Depends(get_current_cafe_owner),
+    current_cafe: Cafe = Depends(get_current_cafe),
     db: Session = Depends(get_db),
 ):
     employee = (

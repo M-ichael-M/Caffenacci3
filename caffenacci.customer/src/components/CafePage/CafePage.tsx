@@ -141,7 +141,6 @@ function readSeedData(identifier: string, mode: 'public' | 'preview'): PublicSit
 interface Props {
   identifier: string        // slug (mode='public') lub cafe_id (mode='preview')
   mode?: 'public' | 'preview'
-  previewToken?: string
 }
 
 function computeTodayStatus(data: PublicSiteData, t: TFunction, tz: string) {
@@ -186,7 +185,7 @@ function BadgeDisplay({ item }: { item: BadgeItem }) {
 }
 
 
-export default function CafePage({ identifier, mode = 'public', previewToken }: Props) {
+export default function CafePage({ identifier, mode = 'public' }: Props) {
   const { t } = useI18n()
   const isPreview = mode === 'preview'
   const [seed] = useState(() => readSeedData(identifier, mode))
@@ -210,9 +209,9 @@ export default function CafePage({ identifier, mode = 'public', previewToken }: 
     setLoading(true)
     try {
       const url = mode === 'preview'
-        ? `${API_URL}/site/preview/${identifier}?token=${encodeURIComponent(previewToken ?? '')}`
+        ? `${API_URL}/site/preview/${identifier}`
         : `${API_URL}/site/public/by-slug/${identifier}`
-      const res = await fetch(url)
+      const res = await fetch(url, mode === 'preview' ? { credentials: 'include' } : undefined)
       if (!res.ok) { setNotFound(true); return }
       setData(await res.json())
     } catch {
@@ -220,17 +219,17 @@ export default function CafePage({ identifier, mode = 'public', previewToken }: 
     } finally {
       setLoading(false)
     }
-  }, [identifier, mode, previewToken])
+  }, [identifier, mode])
 
   const fetchTranslations = useCallback(async (lang: string) => {
     const l = encodeURIComponent(lang)
     const url = mode === 'preview'
-      ? `${API_URL}/site/preview/${identifier}/translations/${l}?token=${encodeURIComponent(previewToken ?? '')}`
+      ? `${API_URL}/site/preview/${identifier}/translations/${l}`
       : `${API_URL}/site/public/by-slug/${identifier}/translations/${l}`
-    const res = await fetch(url)
+    const res = await fetch(url, mode === 'preview' ? { credentials: 'include' } : undefined)
     if (!res.ok) throw new Error(String(res.status))          // 404 → cichy powrót do primary
     return (await res.json()).texts as Record<string, string>
-  }, [identifier, mode, previewToken])
+  }, [identifier, mode])
 
   useEffect(() => {
     if (mode === 'public' && seededFor.current === identifier) {

@@ -1,7 +1,9 @@
 
+import ipaddress
 import logging
 import secrets
 from typing import Literal
+from urllib.parse import urlparse
 
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -30,6 +32,9 @@ class Settings(BaseSettings):
     SECRET_KEY: str = ""
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
+    PREVIEW_COOKIE_NAME: str = "caffenacci_preview"
+    PREVIEW_COOKIE_DOMAIN: str | None = None
+    PREVIEW_COOKIE_SAMESITE: Literal["lax", "strict", "none"] = "lax"
     EMPLOYEE_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 30
 
     # Lista po przecinku: https://a.pl,https://b.pl
@@ -74,6 +79,31 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.ENV == "production"
+
+    @property
+    def preview_cookie_domain(self) -> str | None:
+        if self.PREVIEW_COOKIE_DOMAIN:
+            return self.PREVIEW_COOKIE_DOMAIN
+        hosts = []
+        for url in (self.PUBLIC_SITE_URL, self.API_PUBLIC_URL):
+            host = (urlparse(url).hostname or "").lower()
+            if not host or host == "localhost":
+                return None
+            try:
+                ipaddress.ip_address(host)
+                return None
+            except ValueError:
+                pass
+            hosts.append(host.split("."))
+        common: list[str] = []
+        for a, b in zip(reversed(hosts[0]), reversed(hosts[1])):
+            if a == b:
+                common.append(a)
+            else:
+                break
+        if len(common) >= 2:
+            return "." + ".".join(reversed(common))
+        return None
 
     @property
     def cors_origins_list(self) -> list[str]:

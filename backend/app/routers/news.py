@@ -4,11 +4,10 @@ import os
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status, UploadFile, File, Form
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
+from app.core.auth import get_current_cafe
 from app.core.database import get_db
-from app.core.security import decode_access_token
 from app.core.page_cache import invalidate_cafe
 from app.core.cache_purge import purge_urls, cafe_page_urls
 from app.core.config import settings
@@ -24,26 +23,8 @@ from app.schemas.news import (
 )
 
 router = APIRouter(prefix="/news", tags=["news"])
-bearer_scheme = HTTPBearer()
 
 UPLOAD_DIR = "news"
-
-
-def get_current_cafe(
-    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
-    db: Session = Depends(get_db),
-) -> Cafe:
-    payload = decode_access_token(credentials.credentials)
-    if not payload:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Nieprawidłowy lub wygasły token.",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    cafe = db.query(Cafe).filter(Cafe.id == payload.get("sub")).first()
-    if not cafe:
-        raise HTTPException(status_code=404, detail="Kawiarnia nie znaleziona.")
-    return cafe
 
 
 def _get_or_create_settings(cafe_id: str, db: Session) -> NewsSettings:

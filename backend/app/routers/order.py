@@ -4,9 +4,9 @@ from datetime import date as date_cls, datetime, timedelta
 from decimal import Decimal
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status, Query
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session, selectinload
 
+from app.core.auth import get_current_cafe
 from app.core.database import get_db
 from app.core.cafe_time import cafe_tz, cafe_now, cafe_today, cafe_datetime, cafe_tz_names
 from app.core.opening_hours import to_minutes, from_minutes, effective_hours_fn, sessions_for
@@ -14,7 +14,6 @@ from app.core.page_cache import invalidate_cafe
 from app.core.cache_purge import purge_urls, cafe_page_urls
 from app.core.config import settings
 from app.core.currency import cafe_currency, round_decimal
-from app.core.security import decode_access_token
 from app.core.time import utcnow
 from app.core.employee_access import get_current_cafe_id
 from app.core.loyalty_rules import compute_points
@@ -41,26 +40,6 @@ from app.core.pagination import DATE_PATTERN, LIST_LIMIT, check_date_range, fetc
 
 
 router = APIRouter(prefix="/orders", tags=["orders"])
-bearer_scheme = HTTPBearer()
-
-
-# ── Auth helper (właściciel) ─────────────────────────────────────────────────
-
-def get_current_cafe(
-    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
-    db: Session = Depends(get_db),
-) -> Cafe:
-    payload = decode_access_token(credentials.credentials)
-    if not payload:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Nieprawidłowy lub wygasły token.",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    cafe = db.query(Cafe).filter(Cafe.id == payload.get("sub")).first()
-    if not cafe:
-        raise HTTPException(status_code=404, detail="Kawiarnia nie znaleziona.")
-    return cafe
 
 
 def _get_or_create_settings(cafe_id: str, db: Session) -> OrderSettings:

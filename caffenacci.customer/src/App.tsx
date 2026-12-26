@@ -31,12 +31,9 @@ function getCafeIdFromPath(): string | null {
   return m ? decodeURIComponent(m[1]) : null
 }
 
-function getPreviewParamsFromPath(): { cafeId: string; token: string } | null {
+function getPreviewCafeIdFromPath(): string | null {
   const m = window.location.pathname.match(/^\/preview\/([^/]+)/)
-  if (!m) return null
-  const cafeId = decodeURIComponent(m[1])
-  const token = new URLSearchParams(window.location.search).get('token') ?? ''
-  return { cafeId, token }
+  return m ? decodeURIComponent(m[1]) : null
 }
 
 function isKnownCustomerPath(pathname: string): boolean {
@@ -53,7 +50,7 @@ export default function App() {
   const { t } = useI18n()
   const knownPath = isKnownCustomerPath(window.location.pathname)
   const cafeIdFromUrl = getCafeIdFromPath()
-  const previewParams = getPreviewParamsFromPath()
+  const previewCafeId = getPreviewCafeIdFromPath()
   const listing = window.__LISTING__
   const urlQuery = new URLSearchParams(window.location.search).get('q')?.trim() ?? ''
   const homeInitial = listing
@@ -85,7 +82,7 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    if (!knownPath || cafeIdFromUrl || previewParams) {
+    if (!knownPath || cafeIdFromUrl || previewCafeId) {
       setCheckingSession(false)
       return
     }
@@ -128,8 +125,8 @@ export default function App() {
   if (!knownPath) {
     return <NotFound />
   }
-  if (previewParams) {
-    return <Suspense fallback={<Spinner />}><CafePage identifier={previewParams.cafeId} mode="preview" previewToken={previewParams.token} /></Suspense>
+  if (previewCafeId) {
+    return <Suspense fallback={<Spinner />}><CafePage identifier={previewCafeId} mode="preview" /></Suspense>
   }
   if (cafeIdFromUrl) {
     return <Suspense fallback={<Spinner />}><CafePage identifier={cafeIdFromUrl} mode="public" /></Suspense>

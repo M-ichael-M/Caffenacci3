@@ -5,6 +5,7 @@ import { useI18n } from '../i18n'
 import { useCafeSettings } from './CafeSettingsContext'
 import { currencyExponent } from '../utils/currency'
 import { useDialog } from '../hooks/useDialogs'
+import { useNavigationGuard, useUnsavedChanges } from '../hooks/useUnsavedChanges'
 import { ALLERGEN_KEYS, toggleAllergen } from '../allergens'
 
 // ── Types ────────────────────────────────────────────────────────────────────
@@ -124,13 +125,18 @@ export default function MenuEditor({ token, onClose }: Props) {
   const { t, tApi } = useI18n()
   const { currency } = useCafeSettings()
   const exp = currencyExponent(currency)
-  const [sections, setSections] = useState<MenuSectionDraft[]>([emptySection()])
+  const [sections, setSections] = useState<MenuSectionDraft[]>(() => [emptySection()])
+  const [savedSnapshot, setSavedSnapshot] = useState(() => JSON.stringify(sections))
+  const dirty = JSON.stringify(sections) !== savedSnapshot
+  useUnsavedChanges(dirty)
+  const guard = useNavigationGuard()
+  const requestClose = () => guard(onClose)
   const [loading, setLoading] = useState(false)
   const [fetchingMenu, setFetchingMenu] = useState(true)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [saveSuccess, setSaveSuccess] = useState(false)
   const [hasExisting, setHasExisting] = useState(false)
-  const dlg = useDialog<HTMLDivElement>(onClose, !fetchingMenu)
+  const dlg = useDialog<HTMLDivElement>(requestClose, !fetchingMenu)
 
   // Load existing menu on mount
   useEffect(() => {
@@ -143,7 +149,9 @@ export default function MenuEditor({ token, onClose }: Props) {
         if (res.ok && !cancelled) {
           const data = await res.json()
           if (data.sections && data.sections.length > 0) {
-            setSections(serverToLocal(data.sections))
+            const loaded = serverToLocal(data.sections)
+            setSections(loaded)
+            setSavedSnapshot(JSON.stringify(loaded))
             setHasExisting(true)
           }
         }
@@ -255,6 +263,7 @@ export default function MenuEditor({ token, onClose }: Props) {
         return
       }
       setHasExisting(true)
+      setSavedSnapshot(JSON.stringify(sections))
       setSaveSuccess(true)
     } catch {
       setSaveError(t('common.genericError'))
@@ -279,7 +288,7 @@ export default function MenuEditor({ token, onClose }: Props) {
   }
 
   return (
-    <div className="menu-editor-overlay" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
+    <div className="menu-editor-overlay" onClick={e => { if (e.target === e.currentTarget) requestClose() }}>
       <div className="menu-editor" {...dlg.props}>
         {/* Header */}
         <div className="me-header">
@@ -287,7 +296,7 @@ export default function MenuEditor({ token, onClose }: Props) {
             <div className="me-eyebrow">{t('menuEditor.eyebrow')}</div>
             <h2 className="me-title">{hasExisting ? t('menuEditor.titleEdit') : t('menuEditor.titleCreate')}</h2>
           </div>
-          <button className="me-close" type="button" onClick={onClose} aria-label={t('menuEditor.close')}><X size={16} /></button>
+          <button className="me-close" type="button" onClick={requestClose} aria-label={t('menuEditor.close')}><X size={16} /></button>
         </div>
 
         {/* Body */}
@@ -443,7 +452,7 @@ export default function MenuEditor({ token, onClose }: Props) {
           {saveError && <div className="form-error" role="alert">{saveError}</div>}
           {saveSuccess && <div className="form-success" role="status">{t('menuEditor.saved')}</div>}
           <div className="me-footer-actions">
-            <button type="button" className="btn btn--outline-dark" onClick={onClose}>
+            <button type="button" className="btn btn--outline-dark" onClick={requestClose}>
               {t('common.cancel')}
             </button>
             <button

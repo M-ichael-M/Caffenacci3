@@ -6,12 +6,12 @@ from dataclasses import dataclass
 from typing import Literal
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status, Query
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import or_
 from sqlalchemy.orm import Session, selectinload
 
 from app.core import customer_mail as cm
 from app.core import cafe_notify as cn
+from app.core.auth import get_current_cafe
 from app.core.database import get_db
 from app.core.page_cache import invalidate_cafe
 from app.core.cache_purge import purge_urls, cafe_page_urls
@@ -21,7 +21,6 @@ from app.core.opening_hours import (
     to_minutes as _to_minutes, from_minutes as _from_minutes, day_of_week as _day_of_week,
     effective_hours_fn, get_hour_exception, sessions_for,
 )
-from app.core.security import decode_access_token
 from app.core.time import utcnow
 from app.core.employee_access import get_current_cafe_id
 from app.core.pagination import DATE_PATTERN, LIST_LIMIT, check_date_range, fetch_page
@@ -44,30 +43,10 @@ from app.schemas.reservation import (
 )
 
 router = APIRouter(prefix="/reservations", tags=["reservations"])
-bearer_scheme = HTTPBearer()
 
 
 def _fmt_end(m: int) -> str:
     return "24:00" if m >= 1440 else _from_minutes(m)
-
-
-# ── Auth helper (właściciel) ─────────────────────────────────────────────────
-
-def get_current_cafe(
-    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
-    db: Session = Depends(get_db),
-) -> Cafe:
-    payload = decode_access_token(credentials.credentials)
-    if not payload:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Nieprawidłowy lub wygasły token.",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    cafe = db.query(Cafe).filter(Cafe.id == payload.get("sub")).first()
-    if not cafe:
-        raise HTTPException(status_code=404, detail="Kawiarnia nie znaleziona.")
-    return cafe
 
 
 def _get_or_create_settings(cafe_id: str, db: Session) -> ReservationSettings:

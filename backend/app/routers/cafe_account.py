@@ -46,7 +46,7 @@ from app.models.site import CafeSite
 from app.models.slug_history import CafeSlugHistory
 from app.models.translation import CafeLanguageSettings, CafeTranslation, TranslationPackage
 from app.routers.billing import _get_effective_subscription
-from app.routers.employee_auth import get_current_cafe_owner
+from app.core.auth import get_current_cafe
 from app.schemas.cafe_account import (
     CafeDeleteConfirmIn, CafeDeleteInfoOut, CafeDeleteRequestIn,
 )
@@ -82,7 +82,7 @@ def _iso(dt) -> str | None:
 # ══════════════════════════════════════════════════════════════════════════════
 
 @router.get("/export", summary="Pobierz wszystkie dane kawiarni (JSON)")
-def export_data(cafe: Cafe = Depends(get_current_cafe_owner), db: Session = Depends(get_db)):
+def export_data(cafe: Cafe = Depends(get_current_cafe), db: Session = Depends(get_db)):
     cid, now = cafe.id, utcnow()
 
     profile = (
@@ -260,7 +260,7 @@ def export_data(cafe: Cafe = Depends(get_current_cafe_owner), db: Session = Depe
 
 @router.get("/delete/info", response_model=CafeDeleteInfoOut,
             summary="Skutki usunięcia konta (w tym brak zwrotu za subskrypcję)")
-def delete_info(cafe: Cafe = Depends(get_current_cafe_owner), db: Session = Depends(get_db)):
+def delete_info(cafe: Cafe = Depends(get_current_cafe), db: Session = Depends(get_db)):
     sub = _get_effective_subscription(cafe.id, db)
     active = bool(sub and utcnow() < sub.period_end)
     return CafeDeleteInfoOut(
@@ -275,7 +275,7 @@ def delete_info(cafe: Cafe = Depends(get_current_cafe_owner), db: Session = Depe
              summary="Usunięcie konta — krok 1: hasło → kod weryfikacyjny na e-mail")
 def delete_request(
     payload: CafeDeleteRequestIn, background_tasks: BackgroundTasks,
-    cafe: Cafe = Depends(get_current_cafe_owner), db: Session = Depends(get_db),
+    cafe: Cafe = Depends(get_current_cafe), db: Session = Depends(get_db),
 ):
     _require_password(cafe, payload.password)
     code = ec.issue(db, ec.DELETE_CAFE, cafe.email, {"cafe_id": cafe.id})
@@ -289,7 +289,7 @@ def delete_request(
              summary="Usunięcie konta — krok 2: kod z e-maila → trwałe usunięcie")
 def delete_confirm(
     payload: CafeDeleteConfirmIn, background_tasks: BackgroundTasks,
-    cafe: Cafe = Depends(get_current_cafe_owner), db: Session = Depends(get_db),
+    cafe: Cafe = Depends(get_current_cafe), db: Session = Depends(get_db),
 ):
     row = ec.check(db, ec.DELETE_CAFE, cafe.email, payload.code)
     if ec.load_payload(row).get("cafe_id") != cafe.id:

@@ -3,14 +3,13 @@ from __future__ import annotations
 import json
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy import func
 from sqlalchemy.orm import Session, selectinload
 
+from app.core.auth import get_current_cafe, is_valid_preview_token, set_preview_cookie
 from app.core.database import get_db
 from app.core.access import is_site_live, live_cafe_ids
-from app.core.security import decode_access_token
 from app.core.time import utcnow
 from app.core.slugs import city_slug_of, generate_unique_slug, resolve_slug, slugify
 from app.core.page_cache import invalidate_cafe, cached_json
@@ -40,28 +39,8 @@ from app.routers.cafe_profile import _hours_complete
 from app.routers.billing import has_active_access
 
 router = APIRouter(prefix="/site", tags=["site"])
-bearer_scheme = HTTPBearer()
 
 PUBLIC_REVIEWS_PAGE = 10   # F1; seo.py używa tej samej stałej
-
-
-# ── Auth helper (właściciel) ─────────────────────────────────────────────────
-
-def get_current_cafe(
-    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
-    db: Session = Depends(get_db),
-) -> Cafe:
-    payload = decode_access_token(credentials.credentials)
-    if not payload:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Nieprawidłowy lub wygasły token.",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    cafe = db.query(Cafe).filter(Cafe.id == payload.get("sub")).first()
-    if not cafe:
-        raise HTTPException(status_code=404, detail="Kawiarnia nie znaleziona.")
-    return cafe
 
 
 def _get_or_create_site(cafe_id: str, db: Session, *, create: bool = True) -> CafeSite:
@@ -456,15 +435,18 @@ def get_public_site(cafe_id: str, db: Session = Depends(get_db)):
     return _public_site_response(cafe, db)
 
 
+@router.post("/preview-session",
+             summary="Ustaw ciasteczko HttpOnly do podglądu strony dla zalogowanego właściciela")
+def create_preview_session(response: Response, current_cafe: Cafe = Depends(get_current_cafe)):
+    set_preview_cookie(response, current_cafe.id)
+    return {"ok": True}
+
+
 @router.get("/preview/{cafe_id}", response_model=PublicSiteOut,
-            summary="Podgląd strony dla właściciela — ignoruje status publikacji i subskrypcji")
-def get_site_preview(cafe_id: str, token: str, db: Session = Depends(get_db)):
-    payload = decode_access_token(token)
-    if not payload or payload.get("sub") != cafe_id:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Nieprawidłowy lub wygasły token podglądu.",
-        )
+            summary="Podgląd strony dla właściciela — wymaga ciasteczka sesji właściciela")
+def get_site_preview(cafe_id: str, request: Request, db: Session = Depends(get_db)):
+    if not is_valid_preview_token(request.cookies.get(settings.PREVIEW_COOKIE_NAME), cafe_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not Found")
     cafe = db.query(Cafe).filter(Cafe.id == cafe_id).first()
     if not cafe:
         raise HTTPException(404, detail="Kawiarnia nie istnieje.")

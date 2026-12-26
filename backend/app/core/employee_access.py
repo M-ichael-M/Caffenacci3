@@ -38,6 +38,13 @@ def get_current_cafe_id(
             raise HTTPException(status_code=404, detail="Kawiarnia nie znaleziona.")
         return profile.cafe_id
 
+    if payload.get("role") is not None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Nieprawidłowy lub wygasły token.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
     cafe = db.query(Cafe).filter(Cafe.id == payload.get("sub")).first()
     if not cafe:
         raise HTTPException(status_code=404, detail="Kawiarnia nie znaleziona.")

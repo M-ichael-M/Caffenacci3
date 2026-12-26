@@ -31,7 +31,7 @@ STRINGS = {
     # zamówienia
     "order_pending_subject": "Order received – {cafe}",
     "order_pending_heading": "Your order is awaiting fulfilment",
-    "order_pending_body": "Thank you! Your order has been placed and is waiting to be prepared by the café. Payment is made on the spot, at pickup.",
+    "order_pending_body": "Thank you! Your order has been placed and is waiting to be prepared by the café. Payment is made on the spot, at pickup. Remember to bring your loyalty code. You cannot collect your order without it.",
     "order_pending_note": "You can cancel the order in your account up to 30 minutes before the pickup time.",
     "order_pending_badge": "Awaiting fulfilment",
     "order_pending_preheader": "Pickup {when} · {total}",

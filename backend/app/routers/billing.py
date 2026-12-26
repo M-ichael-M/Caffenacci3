@@ -4,13 +4,12 @@ from datetime import datetime, timedelta
 from types import SimpleNamespace
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import or_, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.core.auth import get_current_cafe
 from app.core.database import get_db
-from app.core.security import decode_access_token
 from app.core.time import utcnow
 from app.models.cafe import Cafe
 from app.models.billing import Subscription
@@ -20,26 +19,9 @@ from app.schemas.billing import SubscriptionStatusOut, PromoRedeemIn, BillingCur
 from app.routers.employee_auth import ensure_staff_code
 
 router = APIRouter(prefix="/billing", tags=["billing"])
-bearer_scheme = HTTPBearer()
 
 SUBSCRIPTION_PERIOD_DAYS = 30
 CANCEL_CUTOFF = timedelta(days=1)  # trzeba anulować najpóźniej dzień przed odnowieniem
-
-def get_current_cafe(
-    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
-    db: Session = Depends(get_db),
-) -> Cafe:
-    payload = decode_access_token(credentials.credentials)
-    if not payload:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Nieprawidłowy lub wygasły token.",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    cafe = db.query(Cafe).filter(Cafe.id == payload.get("sub")).first()
-    if not cafe:
-        raise HTTPException(status_code=404, detail="Kawiarnia nie znaleziona.")
-    return cafe
 
 
 def _sync_subscription(sub: Subscription, db: Session) -> None:

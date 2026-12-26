@@ -8,8 +8,7 @@ import {
 import { PALETTES } from '../palettes'
 import { extractPaletteFromImageUrl } from '../utils/paletteFromImage'
 import { API_URL, CUSTOMER_URL } from '../config'
-import { loadAuth } from '../authStorage'
-import { SESSION_TOKEN_UPDATED_EVENT } from '../sessionGuard'
+import { ensurePreviewSession } from '../utils/previewToken'
 import LanguagesCard, { type LanguagesHandle } from './LanguagesCard'
 import CollapsibleCard from './CollapsibleCard'
 import SaveBar from './SaveBar'
@@ -73,11 +72,11 @@ type CustomPalette = Record<string, string> | null
 // PODGLĄD — iframe w "wirtualnym" viewporcie, skalowany do szerokości kontenera
 // ═════════════════════════════════════════════════════════════════════════════
 
-function PreviewPanel({ src, reloadKey }: { src: string; reloadKey: number }) {
+function PreviewPanel({ src, reloadKey, onRefresh }: { src: string | null; reloadKey: number; onRefresh: () => Promise<boolean> }) {
   const { t } = useI18n()
   const [viewport, setViewport] = useState<Viewport>('desktop')
   const [manual, setManual] = useState(0)
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(Boolean(src))
   const [stageW, setStageW] = useState(0)
   const stageRef = useRef<HTMLDivElement>(null)
 
@@ -91,7 +90,7 @@ function PreviewPanel({ src, reloadKey }: { src: string; reloadKey: number }) {
     return () => ro.disconnect()
   }, [])
 
-  useEffect(() => { setLoading(true) }, [reloadKey])
+  useEffect(() => { setLoading(Boolean(src)) }, [reloadKey, src])
 
   const available = stageW || 320
   const preset = VIEWPORTS.find(v => v.id === viewport)?.width ?? null
@@ -99,7 +98,13 @@ function PreviewPanel({ src, reloadKey }: { src: string; reloadKey: number }) {
   const scale = Math.min(1, available / virtualW)
   const shownW = Math.round(virtualW * scale)
 
-  const refresh = () => { setLoading(true); setManual(n => n + 1) }
+  const refresh = () => {
+    setLoading(true)
+    void onRefresh().then(ok => {
+      if (!ok) setLoading(false)
+      setManual(n => n + 1)
+    })
+  }
 
   return (
     <>
@@ -134,17 +139,19 @@ function PreviewPanel({ src, reloadKey }: { src: string; reloadKey: number }) {
         </div>
 
         <div className="ws-frame" style={{ width: shownW, height: FRAME_H }}>
-          <iframe
-            key={`${reloadKey}-${manual}`}
-            src={src}
-            title={t('website.preview.iframe')}
-            onLoad={() => setLoading(false)}
-            style={{
-              width: virtualW,
-              height: FRAME_H / scale,
-              transform: `scale(${scale})`,
-            }}
-          />
+          {src && (
+            <iframe
+              key={`${reloadKey}-${manual}`}
+              src={src}
+              title={t('website.preview.iframe')}
+              onLoad={() => setLoading(false)}
+              style={{
+                width: virtualW,
+                height: FRAME_H / scale,
+                transform: `scale(${scale})`,
+              }}
+            />
+          )}
         </div>
       </div>
 
@@ -152,7 +159,8 @@ function PreviewPanel({ src, reloadKey }: { src: string; reloadKey: number }) {
         type="button"
         className="btn btn--outline-dark"
         style={{ width: 'auto', alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}
-        onClick={() => window.open(src, '_blank', 'noopener,noreferrer')}
+        disabled={!src}
+        onClick={() => { if (src) window.open(src, '_blank', 'noopener,noreferrer') }}
       >
         <ExternalLink size={16} />
         {t('website.preview.newTab')}
@@ -181,24 +189,26 @@ export default function WebsiteTab({ token, cafeId }: Props) {
   const [logoUrl, setLogoUrl] = useState<string | null>(null)
   const [generatingPalette, setGeneratingPalette] = useState(false)
   const [paletteGenError, setPaletteGenError] = useState<string | null>(null)
-  const [, refreshPreviewToken] = useState(0)
+  const [previewReady, setPreviewReady] = useState(false)
   const [publishInfo, setPublishInfo] = useState<PublishInfo | null>(null)
 
-  useEffect(() => {
-    const updatePreview = () => refreshPreviewToken(v => v + 1)
-    window.addEventListener(SESSION_TOKEN_UPDATED_EVENT, updatePreview)
-    return () => window.removeEventListener(SESSION_TOKEN_UPDATED_EVENT, updatePreview)
-  }, [])
+  const refreshPreviewSession = useCallback(async (): Promise<boolean> => {
+    const ok = await ensurePreviewSession(token)
+    setPreviewReady(ok)
+    return ok
+  }, [token])
 
   const fetchSettings = useCallback(async () => {
     setLoading(true)
     try {
       const auth = { Authorization: `Bearer ${token}` }
-      const [siteRes, profileRes, publishRes] = await Promise.all([
+      const [siteRes, profileRes, publishRes, previewOk] = await Promise.all([
         fetch(`${API_URL}/site/settings`, { headers: auth }),
         fetch(`${API_URL}/profile`, { headers: auth }),
         fetch(`${API_URL}/site/publish-status`, { headers: auth }),
+        ensurePreviewSession(token),
       ])
+      setPreviewReady(previewOk)
       if (siteRes.ok) {
         const data = await siteRes.json()
         setTemplate(data.template)
@@ -280,6 +290,7 @@ export default function WebsiteTab({ token, cafeId }: Props) {
         if (!ok) return
       }
       toast.success(t('website.saved'))
+      await refreshPreviewSession()
       setReloadKey(k => k + 1)          // podgląd odświeża się sam po zapisie
     } catch {
       toast.error(t('common.genericError'))
@@ -296,7 +307,7 @@ export default function WebsiteTab({ token, cafeId }: Props) {
     toast.success(t('profile.discarded'))
   }
 
-  const previewUrl = `${CUSTOMER_URL}/preview/${cafeId}?token=${encodeURIComponent(loadAuth()?.token ?? token)}`
+  const previewUrl = previewReady ? `${CUSTOMER_URL}/preview/${cafeId}` : null
   const liveUrl = publishInfo?.slug ? `${CUSTOMER_URL}/kawiarnia/${publishInfo.slug}` : null
 
   if (loading) {
@@ -353,7 +364,7 @@ export default function WebsiteTab({ token, cafeId }: Props) {
 
       <div className="ws-stack">
         <CollapsibleCard id="preview" icon={Eye} title={t('website.preview.title')}>
-          <PreviewPanel src={previewUrl} reloadKey={reloadKey} />
+          <PreviewPanel src={previewUrl} reloadKey={reloadKey} onRefresh={refreshPreviewSession} />
         </CollapsibleCard>
 
         <CollapsibleCard id="template" icon={Palette} title={t('website.template.title')} defaultOpen>

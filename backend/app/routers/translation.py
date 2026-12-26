@@ -2,9 +2,10 @@ from __future__ import annotations
 
 import json
 
-from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, Request, Response, UploadFile, status
 from sqlalchemy.orm import Session
 
+from app.core.auth import get_current_cafe, is_valid_preview_token
 from app.core.cache_purge import cafe_page_urls, purge_urls
 from app.core.config import settings as app_settings
 from app.core.database import get_db
@@ -12,7 +13,6 @@ from app.core.access import is_site_live
 from app.core.languages import CURRENCIES, DEFAULT_PRIMARY_LANGUAGE, LANGUAGES
 from app.core.loyalty_rules import default_unit
 from app.core.page_cache import invalidate_cafe, cached_json
-from app.core.security import decode_access_token
 from app.core.slugs import resolve_slug
 from app.core.translations import (
     MAX_UPLOAD_BYTES, apply_uploaded_translation, compute_status,
@@ -22,7 +22,6 @@ from app.core.translations import (
 from app.models.cafe import Cafe
 from app.models.translation import CafeLanguageSettings, TranslationPackage
 from app.models.loyalty import LoyaltySettings
-from app.routers.employee_auth import get_current_cafe_owner
 from app.schemas.translation import (
     LanguageSettingsIn, LanguageSettingsOut, OptionsOut, PackageFileOut,
     PublicTranslationOut, TranslationOverviewOut, RegionSettingsIn, RegionSettingsOut,
@@ -53,7 +52,7 @@ def get_options():
 
 @router.get("/i18n/settings", response_model=TranslationOverviewOut,
             summary="Ustawienia językowe + status tłumaczenia")
-def get_overview(cafe: Cafe = Depends(get_current_cafe_owner), db: Session = Depends(get_db)):
+def get_overview(cafe: Cafe = Depends(get_current_cafe), db: Session = Depends(get_db)):
     return _overview(cafe.id, db)
 
 
@@ -61,7 +60,7 @@ def get_overview(cafe: Cafe = Depends(get_current_cafe_owner), db: Session = Dep
             summary="Zapisz język podstawowy i dodatkowy")
 def save_settings(
     payload: LanguageSettingsIn,
-    cafe: Cafe = Depends(get_current_cafe_owner),
+    cafe: Cafe = Depends(get_current_cafe),
     db: Session = Depends(get_db),
 ):
     s = db.query(CafeLanguageSettings).filter(CafeLanguageSettings.cafe_id == cafe.id).first()
@@ -77,7 +76,7 @@ def save_settings(
 
 
 @router.get("/i18n/region", response_model=RegionSettingsOut, summary="Strefa czasowa i waluta kawiarni")
-def get_region(cafe: Cafe = Depends(get_current_cafe_owner), db: Session = Depends(get_db)):
+def get_region(cafe: Cafe = Depends(get_current_cafe), db: Session = Depends(get_db)):
     s = get_settings(cafe.id, db)
     return RegionSettingsOut(currency=s.currency, time_zone=s.time_zone, confirmed=s.region_confirmed)
 
@@ -86,7 +85,7 @@ def get_region(cafe: Cafe = Depends(get_current_cafe_owner), db: Session = Depen
             summary="Zapisz strefę czasową i walutę (ceny nie są przeliczane, historia zostaje w starej walucie)")
 def save_region(
     payload: RegionSettingsIn,
-    cafe: Cafe = Depends(get_current_cafe_owner),
+    cafe: Cafe = Depends(get_current_cafe),
     db: Session = Depends(get_db),
 ):
     s = db.query(CafeLanguageSettings).filter(CafeLanguageSettings.cafe_id == cafe.id).first()
@@ -109,7 +108,7 @@ def save_region(
 
 @router.post("/i18n/packages", response_model=PackageFileOut,
              summary="Wygeneruj plik z tekstami do tłumaczenia")
-def create_package(cafe: Cafe = Depends(get_current_cafe_owner), db: Session = Depends(get_db)):
+def create_package(cafe: Cafe = Depends(get_current_cafe), db: Session = Depends(get_db)):
     s = get_settings(cafe.id, db)
     pkg = get_or_create_package(cafe, s, db)
     return package_file(cafe, pkg, pkg.source_hash)
@@ -117,7 +116,7 @@ def create_package(cafe: Cafe = Depends(get_current_cafe_owner), db: Session = D
 
 @router.get("/i18n/packages/{package_id}", response_model=PackageFileOut,
             summary="Pobierz ponownie wcześniej wygenerowany plik")
-def get_package(package_id: str, cafe: Cafe = Depends(get_current_cafe_owner), db: Session = Depends(get_db)):
+def get_package(package_id: str, cafe: Cafe = Depends(get_current_cafe), db: Session = Depends(get_db)):
     pkg = db.query(TranslationPackage).filter(
         TranslationPackage.id == package_id, TranslationPackage.cafe_id == cafe.id,
     ).first()
@@ -130,7 +129,7 @@ def get_package(package_id: str, cafe: Cafe = Depends(get_current_cafe_owner), d
              summary="Wgraj przetłumaczony plik")
 async def upload_translation(
     file: UploadFile = File(...),
-    cafe: Cafe = Depends(get_current_cafe_owner),
+    cafe: Cafe = Depends(get_current_cafe),
     db: Session = Depends(get_db),
 ):
     raw = await file.read(MAX_UPLOAD_BYTES + 1)
@@ -190,11 +189,10 @@ def public_translation(cafe_id: str, language: str, db: Session = Depends(get_db
 
 
 @router.get("/site/preview/{cafe_id}/translations/{language}", response_model=PublicTranslationOut,
-            summary="Tłumaczenia do podglądu właściciela (ignoruje publikację, nie ignoruje aktualności)")
-def preview_translation(cafe_id: str, language: str, token: str, db: Session = Depends(get_db)):
-    payload = decode_access_token(token)
-    if not payload or payload.get("sub") != cafe_id:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, detail="Nieprawidłowy lub wygasły token podglądu.")
+            summary="Tłumaczenia do podglądu właściciela (wymaga ciasteczka sesji właściciela)")
+def preview_translation(cafe_id: str, language: str, request: Request, db: Session = Depends(get_db)):
+    if not is_valid_preview_token(request.cookies.get(app_settings.PREVIEW_COOKIE_NAME), cafe_id):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Not Found")
     cafe = db.query(Cafe).filter(Cafe.id == cafe_id).first()
     if not cafe:
         raise HTTPException(404, detail="Kawiarnia nie istnieje.")

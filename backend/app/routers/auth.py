@@ -1,6 +1,6 @@
 import json
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Response, status
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -16,7 +16,7 @@ from app.core.security import create_access_token, hash_password, verify_passwor
 from app.core.slugs import generate_unique_slug
 from app.models.cafe import Cafe
 from app.models.translation import CafeLanguageSettings
-from app.routers.me import get_current_cafe
+from app.core.auth import clear_preview_cookie, get_current_cafe, set_preview_cookie
 from app.schemas.cafe import LoginIn, RegisterIn, RegisterOut, TokenOut, EmailAvailabilityOut
 from app.schemas.email_verification import (
     EmailIn, MessageOut, PasswordResetConfirmIn, PendingVerificationOut, VerifyEmailIn,
@@ -39,12 +39,19 @@ def check_email(email: str = Query(..., max_length=254), db: Session = Depends(g
 
 
 @router.post("/refresh", response_model=TokenOut, summary="Odnów token właściciela")
-def refresh(current_cafe: Cafe = Depends(get_current_cafe)):
+def refresh(response: Response, current_cafe: Cafe = Depends(get_current_cafe)):
     token = create_access_token(data={"sub": current_cafe.id, "email": current_cafe.email})
+    set_preview_cookie(response, current_cafe.id)
     return TokenOut(
         access_token=token, cafe_id=current_cafe.id,
         cafe_name=current_cafe.cafe_name, owner_name=current_cafe.owner_name,
     )
+
+
+@router.post("/logout", summary="Wyloguj właściciela (czyści ciasteczko podglądu)")
+def logout(response: Response):
+    clear_preview_cookie(response)
+    return {"ok": True}
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -138,7 +145,7 @@ def register_verify(payload: VerifyEmailIn, db: Session = Depends(get_db)):
 # ══════════════════════════════════════════════════════════════════════════════
 
 @router.post("/login", response_model=TokenOut, summary="Logowanie właściciela kawiarni")
-def login(payload: LoginIn, db: Session = Depends(get_db)):
+def login(payload: LoginIn, response: Response, db: Session = Depends(get_db)):
     cafe = db.query(Cafe).filter(func.lower(Cafe.email) == payload.email.lower()).first()
     if not cafe or not verify_password(payload.password, cafe.password_hash):
         raise HTTPException(
@@ -147,6 +154,7 @@ def login(payload: LoginIn, db: Session = Depends(get_db)):
             headers={"WWW-Authenticate": "Bearer"},
         )
     token = create_access_token(data={"sub": cafe.id, "email": cafe.email})
+    set_preview_cookie(response, cafe.id)
     return TokenOut(
         access_token=token, cafe_id=cafe.id, cafe_name=cafe.cafe_name, owner_name=cafe.owner_name,
     )

@@ -208,6 +208,10 @@ class CafeProfileIn(BaseModel):
         days = {h.day_of_week for h in v}
         if days != set(range(7)):
             raise ValueError("Plan tygodniowy musi zawierać dokładnie 7 dni (0-6), po jednym wpisie na dzień.")
+        if any((h.open_time is None) != (h.close_time is None) for h in v):
+            raise ValueError("Podaj godzinę otwarcia i zamknięcia dla każdego otwartego dnia.")
+        if not any(h.open_time and h.close_time for h in v):
+            raise ValueError("Kawiarnia musi być czynna co najmniej jeden dzień w tygodniu.")
         return v
 
     @field_validator("badges")

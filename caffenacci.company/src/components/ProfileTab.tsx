@@ -177,8 +177,9 @@ function validate(d: Draft): Errors {
   if (!isValidCity(n(d.city))) e.city = 'register.err.cityInvalid'
   if (d.contact_email.trim() && !isValidEmail(d.contact_email.trim())) e.contact_email = 'register.err.email'
   d.weekly_hours.forEach(h => {
-    if (h.open_time !== null && (!h.open_time || !h.close_time)) e[`hours.${h.day_of_week}`] = 'profile.err.time'
+    if ((h.open_time !== null || h.close_time !== null) && (!h.open_time || !h.close_time)) e[`hours.${h.day_of_week}`] = 'profile.err.time'
   })
+  if (!d.weekly_hours.some(h => h.open_time && h.close_time)) e['hours.weekly'] = 'profile.err.openDay'
   d.social_links.forEach(s => {
     if (s.url.trim() && !URL_RE.test(s.url.trim())) e[`social.${s._uid}`] = 'profile.err.url'
   })
@@ -459,7 +460,7 @@ export default function ProfileTab({ token }: { token: string }) {
 
   const updateHours = (day: number, patch: Partial<WeeklyHours>) => {
     setDraft(p => p && ({ ...p, weekly_hours: p.weekly_hours.map(h => h.day_of_week === day ? { ...h, ...patch } : h) }))
-    clearErrors(k => k === `hours.${day}`)
+    clearErrors(k => k === `hours.${day}` || k === 'hours.weekly')
   }
   const toggleDay = (day: number, open: boolean) =>
     updateHours(day, { open_time: open ? '08:00' : null, close_time: open ? '20:00' : null })
@@ -981,6 +982,7 @@ export default function ProfileTab({ token }: { token: string }) {
         <SectionCard {...card('hours')} wide icon={Clock} title={t('profile.hours.title')} tip={t('profile.tip.hours')} seo
           badge={<VisibilityPill visible always />}>
           <div className="pf-subtitle">{t('profile.hours.weekly')}</div>
+          {errors['hours.weekly'] && <span className="field__error" role="alert">{t(errors['hours.weekly'])}</span>}
           <div className="pf-hours">
             {draft.weekly_hours.map(h => {
               const isOpen = h.open_time !== null

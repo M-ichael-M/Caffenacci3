@@ -1,9 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException, status
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session, selectinload
 
+from app.core.auth import get_current_cafe
 from app.core.database import get_db
-from app.core.security import decode_access_token
 from app.core.employee_access import get_current_cafe_id
 from app.models.cafe import Cafe
 from app.models.menu import MenuSection, MenuItem
@@ -14,24 +13,6 @@ from app.core.config import settings
 from app.core.currency import cafe_currency, round_money
 
 router = APIRouter(prefix="/menu", tags=["menu"])
-bearer_scheme = HTTPBearer()
-
-
-def get_current_cafe(
-    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
-    db: Session = Depends(get_db),
-) -> Cafe:
-    payload = decode_access_token(credentials.credentials)
-    if not payload:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Nieprawidłowy lub wygasły token.",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    cafe = db.query(Cafe).filter(Cafe.id == payload.get("sub")).first()
-    if not cafe:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Kawiarnia nie znaleziona.")
-    return cafe
 
 
 @router.get("", response_model=MenuOut, summary="Pobierz menu kawiarni")

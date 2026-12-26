@@ -27,7 +27,7 @@ STRINGS = {
     "owner_note": "Wiadomość od kawiarni: {note}",
     "order_pending_subject": "Zamówienie przyjęte – {cafe}",
     "order_pending_heading": "Zamówienie czeka na realizację",
-    "order_pending_body": "Dziękujemy! Zamówienie zostało złożone i oczekuje na realizację przez kawiarnię. Płatność nastąpi na miejscu, przy odbiorze.",
+    "order_pending_body": "Dziękujemy! Zamówienie zostało złożone i oczekuje na realizację przez kawiarnię. Płatność nastąpi na miejscu, przy odbiorze. Pamiętaj, aby zabrać ze sobą swój kod lojalnościowy. Bez niego nie odbierzesz zamówienia.",
     "order_pending_note": "Zamówienie możesz anulować na swoim koncie najpóźniej 30 minut przed godziną odbioru.",
     "order_pending_badge": "Oczekuje na realizację",
     "order_pending_preheader": "Odbiór {when} · {total}",

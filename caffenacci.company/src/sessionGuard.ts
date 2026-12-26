@@ -6,6 +6,8 @@ export const SESSION_TOKEN_UPDATED_EVENT = 'caffenacci:session-token-updated'
 
 interface Adapter {
   refreshPath: string
+  logoutPath?: string
+  withCredentials?: boolean
   load: () => { token: string } | null
   setToken: (token: string) => void
   clear: () => void
@@ -40,6 +42,9 @@ export function installSessionGuard(adapter: Adapter) {
     if (Date.now() - lastExpired < 2000) return
     lastExpired = Date.now()
     adapter.clear()
+    if (adapter.logoutPath) {
+      void nativeFetch(`${API_URL}${adapter.logoutPath}`, { method: 'POST', credentials: 'include' }).catch(() => {})
+    }
     window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT))
   }
 
@@ -66,6 +71,9 @@ export function installSessionGuard(adapter: Adapter) {
       const data = await response.clone().json().catch(() => null) as { code?: string } | null
       if (data?.code === 'blocked' && adapter.load()?.token === currentToken) {
         adapter.clear()
+        if (adapter.logoutPath) {
+          void nativeFetch(`${API_URL}${adapter.logoutPath}`, { method: 'POST', credentials: 'include' }).catch(() => {})
+        }
         window.dispatchEvent(new Event(ACCOUNT_BLOCKED_EVENT))
         window.dispatchEvent(new CustomEvent(SESSION_EXPIRED_EVENT, { detail: { blocked: true } }))
       }
@@ -92,6 +100,7 @@ export function installSessionGuard(adapter: Adapter) {
         const response = await nativeFetch(`${API_URL}${adapter.refreshPath}`, {
           method: 'POST',
           headers: { Authorization: `Bearer ${stored.token}` },
+          credentials: adapter.withCredentials ? 'include' : undefined,
         })
         if (response.ok) {
           const data = await response.json() as { access_token?: unknown }
@@ -100,6 +109,9 @@ export function installSessionGuard(adapter: Adapter) {
           }
         } else if (response.status === 403 && (await response.json().catch(() => null))?.code === 'blocked') {
           adapter.clear()
+          if (adapter.logoutPath) {
+            void nativeFetch(`${API_URL}${adapter.logoutPath}`, { method: 'POST', credentials: 'include' }).catch(() => {})
+          }
           window.dispatchEvent(new Event(ACCOUNT_BLOCKED_EVENT))
           window.dispatchEvent(new CustomEvent(SESSION_EXPIRED_EVENT, { detail: { blocked: true } }))
         } else if (response.status === 401) {

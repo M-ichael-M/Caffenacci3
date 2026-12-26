@@ -177,6 +177,7 @@ export default function App() {
   }
 
   function handleLogout() {
+    void fetch(`${API_URL}/auth/logout`, { method: 'POST', credentials: 'include' }).catch(() => {})
     clearAuth()
     setAuth(null)
     setProfile(null)

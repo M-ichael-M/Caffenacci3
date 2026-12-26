@@ -4,13 +4,12 @@ from datetime import datetime
 
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import func, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
+from app.core.auth import get_current_cafe
 from app.core.database import get_db
-from app.core.security import decode_access_token
 from app.core.time import utcnow
 from app.core.employee_access import get_current_cafe_id
 from app.core.page_cache import invalidate_cafe
@@ -37,26 +36,6 @@ from app.schemas.loyalty import (
 SQL_INT_MAX = 2_147_483_647   # upper bound for Integer columns (points, points_delta)
 
 router = APIRouter(prefix="/loyalty", tags=["loyalty"])
-bearer_scheme = HTTPBearer()
-
-
-# ── Auth helper (właściciel) ─────────────────────────────────────────────
-
-def get_current_cafe(
-    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
-    db: Session = Depends(get_db),
-) -> Cafe:
-    payload = decode_access_token(credentials.credentials)
-    if not payload:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Nieprawidłowy lub wygasły token.",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    cafe = db.query(Cafe).filter(Cafe.id == payload.get("sub")).first()
-    if not cafe:
-        raise HTTPException(status_code=404, detail="Kawiarnia nie znaleziona.")
-    return cafe
 
 
 def _get_or_create_settings(cafe_id: str, db: Session, *, create: bool = True) -> LoyaltySettings:
@@ -174,6 +153,9 @@ def settings_impact(
     db:           Session = Depends(get_db),
 ):
     s = _get_or_create_settings(current_cafe.id, db, create=False)
+    if s.enabled and not payload.enabled:
+        other_mode = "stamps" if s.mode == "points" else "points"
+        return _mode_impact(db, current_cafe.id, s.mode, other_mode)
     return _mode_impact(db, current_cafe.id, s.mode, payload.mode)
 
 
@@ -186,8 +168,18 @@ def save_settings(
 ):
     s = _get_or_create_settings(current_cafe.id, db)
 
-    impact = _mode_impact(db, current_cafe.id, s.mode, payload.mode)
-    if impact.clients > 0:
+    disabling = s.enabled and not payload.enabled
+    if disabling:
+        if not payload.confirm_disable:
+            raise HTTPException(409, detail="Potwierdź wyłączenie programu i wyzerowanie sald.")
+        db.execute(
+            update(ClientLoyalty)
+            .where(ClientLoyalty.cafe_id == current_cafe.id)
+            .values(points=0, stamps=0, updated_at=utcnow())
+            .execution_options(synchronize_session=False)
+        )
+    impact = _mode_impact(db, current_cafe.id, s.mode, payload.mode) if not disabling else None
+    if impact and impact.clients > 0:
         if payload.migration is None:
             raise HTTPException(
                 409,

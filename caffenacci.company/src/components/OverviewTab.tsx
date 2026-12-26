@@ -4,7 +4,7 @@ import {
   Rocket, ShoppingCart, Star,
 } from 'lucide-react'
 import { API_URL, CUSTOMER_URL } from '../config'
-import { loadAuth } from '../authStorage'
+import { ensurePreviewSession } from '../utils/previewToken'
 import { useI18n } from '../i18n'
 import { thumbUrl } from '../utils/imageUrl'
 import { formatMoney } from '../utils/currency'
@@ -110,6 +110,7 @@ export default function OverviewTab({ token, cafeId, cafeName, ownerName, hasMen
   const [sub, setSub] = useState<Subscription | null>(null)
   const [reservationMode, setReservationMode] = useState<ReservationSettingsLite['mode'] | null>(null)
   const [todayReservations, setTodayReservations] = useState(0)
+  const [previewReady, setPreviewReady] = useState(false)
 
   const load = useCallback(async () => {
     const [p, s, a, r, b, reservationSettings, todayReservationList] = await Promise.all([
@@ -128,6 +129,11 @@ export default function OverviewTab({ token, cafeId, cafeName, ownerName, hasMen
     if (b) setSub(b)
     if (reservationSettings) setReservationMode(reservationSettings.mode)
     if (todayReservationList) setTodayReservations(todayReservationList.reservations.length)
+    if (s && !(s.is_published && s.slug)) {
+      setPreviewReady(await ensurePreviewSession(token))
+    } else {
+      setPreviewReady(false)
+    }
     setLoaded(true)
   }, [timeZone, token])
 
@@ -148,7 +154,9 @@ export default function OverviewTab({ token, cafeId, cafeName, ownerName, hasMen
   const live = !!pub?.is_published && !!pub.slug
   const siteUrl = live
     ? `${CUSTOMER_URL}/kawiarnia/${pub!.slug}`
-    : `${CUSTOMER_URL}/preview/${cafeId}?token=${encodeURIComponent(loadAuth()?.token ?? token)}`
+    : previewReady
+      ? `${CUSTOMER_URL}/preview/${cafeId}`
+      : null
 
   const fmtDate = (s: string | null) => s
     ? parseUtc(s).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone })
@@ -178,9 +186,11 @@ export default function OverviewTab({ token, cafeId, cafeName, ownerName, hasMen
           <div className="ov-hero__actions">
             {loaded ? (
               <>
-                <a href={siteUrl} target="_blank" rel="noreferrer" className="ov-btn ov-btn--gold">
-                  {live ? t('overview.visitSite') : t('overview.previewSite')} <ExternalLink size={15} />
-                </a>
+                {siteUrl && (
+                  <a href={siteUrl} target="_blank" rel="noreferrer" className="ov-btn ov-btn--gold">
+                    {live ? t('overview.visitSite') : t('overview.previewSite')} <ExternalLink size={15} />
+                  </a>
+                )}
                 {pub && (
                   <button type="button" className="ov-pill" onClick={() => onOpenTab('billing')}>
                     <span className={`ov-pill__dot${pub.is_published ? ' ov-pill__dot--on' : ''}`} aria-hidden="true" />
