@@ -1,4 +1,5 @@
 from fastapi import Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 from app.core.config import settings
 from app.core.database import SessionLocal
@@ -30,6 +31,6 @@ def _blocked(request: Request) -> bool:
         return db.get(Block, ("client" if role == "client" else "cafe", sub or "")) is not None
 
 async def block_guard(request: Request, call_next):
-    if _blocked(request):
+    if await run_in_threadpool(_blocked, request):
         return JSONResponse({"detail": "Konto zostało zablokowane przez administratora.", "code": "blocked"}, 403)
     return await call_next(request)
