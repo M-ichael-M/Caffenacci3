@@ -53,6 +53,7 @@ from app.routers import cafe_account as cafe_account_router
 from app.core.compression import SelectiveGZipMiddleware
 from app.core.jobs import run_expiration_job
 from app.core.reminders import run_reminder_job
+from app.core.subscription_reminders import run_subscription_reminder_job
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -64,6 +65,9 @@ async def lifespan(app: FastAPI):
             max_instances = 1, coalesce = True)
         scheduler.add_job(run_reminder_job, "interval", minutes=1, id="send-reminders",
                           max_instances=1, coalesce=True)
+        scheduler.add_job(run_subscription_reminder_job, "interval", hours=1,
+                          id="subscription-reminders", max_instances=1, coalesce=True,
+                          next_run_time=datetime.now(timezone.utc))
         scheduler.start()
     yield
     if scheduler:

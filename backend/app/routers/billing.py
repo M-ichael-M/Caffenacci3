@@ -168,8 +168,11 @@ def subscribe(
 ):
     existing = _get_effective_subscription(current_cafe.id, db, sync=True)
     now = utcnow()
-    if existing and now < existing.period_end:
+    if existing and now < existing.period_end and existing.kind != "promo":
         raise HTTPException(400, detail="Masz już aktywny dostęp — nie można aktywować kolejnej subskrypcji.")
+    # Niewykorzystane dni z kodu promo nie przepadają.
+    start_from = existing.period_end if existing and existing.period_end > now else now
+    period_end = start_from + timedelta(days=SUBSCRIPTION_PERIOD_DAYS)
 
     # Po pierwszej płatności waluta jest zamrożona; wcześniej obowiązuje wybór właściciela.
     currency = existing.billing_currency if _has_paid(existing) else _chosen_currency(current_cafe)
@@ -181,7 +184,7 @@ def subscribe(
         existing.billing_currency = currency
         existing.price_minor = price
         existing.period_start = now
-        existing.period_end = now + timedelta(days=SUBSCRIPTION_PERIOD_DAYS)
+        existing.period_end = period_end
         existing.cancel_at_period_end = False
         existing.cancelled_at = None
         existing.updated_at = now
@@ -195,7 +198,7 @@ def subscribe(
             billing_currency=currency,
             price_minor=price,
             period_start=now,
-            period_end=now + timedelta(days=SUBSCRIPTION_PERIOD_DAYS),
+            period_end=period_end,
         )
         db.add(sub)
         db.commit()

@@ -18,7 +18,7 @@ from jinja2 import Environment
 from sqlalchemy.orm import Session
 
 from app.core import seo_listenings as listings
-from app.core.access import is_site_live, live_cafe_ids
+from app.core.access import is_site_live, is_site_lapsed, live_cafe_ids
 from app.core.brand import organization_ld, org_id
 from app.core.config import settings
 from app.core.currency import currency_exponent
@@ -682,7 +682,8 @@ def _resolve_published(slug: str, db: Session) -> tuple[Cafe | None, bool]:
     cafe, is_current = resolve_slug(slug, db)
     if cafe is None or not cafe.slug:
         return None, False
-    return (cafe, is_current) if is_site_live(cafe.id, db) else (None, False)
+    visible = is_site_live(cafe.id, db) or is_site_lapsed(cafe.id, db)
+    return (cafe, is_current) if visible else (None, False)
 
 
 def _was_published(slug: str, db: Session) -> bool:
@@ -691,6 +692,21 @@ def _was_published(slug: str, db: Session) -> bool:
         return False
     site = db.query(CafeSite).filter(CafeSite.cafe_id == cafe.id).first()
     return bool(site and site.published_at and not site.is_published)
+
+
+def _unavailable_response() -> Response:
+    # Samodzielny HTML bez skryptów, żeby aplikacja React nie podmieniła treści.
+    html = (
+        '<!doctype html><html lang="pl"><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width, initial-scale=1">'
+        '<title>Strona chwilowo niedostępna | Caffenacci</title></head>'
+        '<body style="font-family:sans-serif;text-align:center;padding:48px 16px">'
+        '<h1>Strona chwilowo niedostępna</h1>'
+        '<p lang="en">This page is temporarily unavailable.</p>'
+        '<p><a href="/">Caffenacci</a></p></body></html>'
+    )
+    return Response(content=html, status_code=503, media_type="text/html; charset=utf-8",
+                    headers={"Retry-After": "86400", "Cache-Control": "no-store"})
 
 
 def _serve_cafe(slug: str, lang: str | None, request: Request, db: Session) -> Response:
@@ -702,6 +718,8 @@ def _serve_cafe(slug: str, lang: str | None, request: Request, db: Session) -> R
         return _not_found_response(410 if _was_published(slug, db) else 404)
     if not is_current:
         return _redirect(_cafe_path(cafe.slug, lang))
+    if not is_site_live(cafe.id, db):
+        return _unavailable_response()
 
     loaded = _load_index()
     if loaded is None:

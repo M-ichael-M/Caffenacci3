@@ -1,0 +1,111 @@
+from datetime import timedelta
+from types import SimpleNamespace
+
+import pytest
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+
+from app.core import access, page_cache, subscription_reminders
+from app.core.time import utcnow
+from app.models.billing import Subscription
+from app.models.cafe import Cafe
+from app.models.moderation import Block
+from app.models.site import CafeSite
+from app.routers import billing, seo
+
+
+@pytest.fixture
+def session_factory(monkeypatch):
+    engine = create_engine("sqlite://")
+    monkeypatch.setattr(page_cache, "engine", engine)
+    for model in (Cafe, Subscription, CafeSite, Block):
+        model.__table__.create(engine)
+    yield sessionmaker(bind=engine, autoflush=False)
+    engine.dispose()
+
+
+def add_cafe(db, end, kind="promo", cancelled=False):
+    cafe = Cafe(owner_name="Owner", email="owner@example.test", password_hash="x", slug="current",
+                phone="1", cafe_name="Cafe", country="Polska", city="Warszawa",
+                street="X", building_number="1")
+    db.add(cafe)
+    db.flush()
+    sub = Subscription(cafe_id=cafe.id, kind=kind, period_start=end - timedelta(days=30),
+                       period_end=end, cancel_at_period_end=cancelled)
+    db.add_all([sub, CafeSite(cafe_id=cafe.id, is_published=True)])
+    db.commit()
+    return cafe, sub
+
+
+def test_access_lapse_and_block(session_factory):
+    now = utcnow()
+    with session_factory() as db:
+        cafe, sub = add_cafe(db, now + timedelta(days=1))
+        assert access.is_site_live(cafe.id, db)
+        sub.period_end = now - timedelta(days=1)
+        db.commit()
+        assert not access.is_site_live(cafe.id, db)
+        assert access.is_site_lapsed(cafe.id, db)
+        db.add(Block(kind="publish", target_id=cafe.id, reason="test"))
+        db.commit()
+        assert not access.is_site_lapsed(cafe.id, db)
+        db.delete(db.get(Block, ("publish", cafe.id)))
+        sub.period_end = now - timedelta(days=31)
+        db.commit()
+        assert not access.is_site_lapsed(cafe.id, db)
+        sub.kind = "subscription"
+        db.commit()
+        assert access.is_site_live(cafe.id, db)
+        assert not access.is_site_lapsed(cafe.id, db)
+        sub.cancel_at_period_end = True
+        sub.period_end = now - timedelta(days=1)
+        db.commit()
+        assert access.is_site_lapsed(cafe.id, db)
+
+
+def test_subscribe_preserves_promo_days(session_factory):
+    with session_factory() as db:
+        cafe, sub = add_cafe(db, utcnow() + timedelta(days=10))
+        promo_end = sub.period_end
+        billing.subscribe(cafe, db)
+        assert sub.kind == "subscription"
+        assert sub.period_end == promo_end + timedelta(days=billing.SUBSCRIPTION_PERIOD_DAYS)
+        with pytest.raises(billing.HTTPException):
+            billing.subscribe(cafe, db)
+
+
+def test_reminders_are_sent_once_and_retried_on_failure(session_factory, monkeypatch):
+    with session_factory() as db:
+        cafe, sub = add_cafe(db, utcnow() + timedelta(days=5))
+        sub_id = sub.id
+    sent = []
+
+    def send(*args):
+        if not sent:
+            sent.append("failed")
+            raise RuntimeError("SMTP")
+        sent.append(args)
+
+    monkeypatch.setattr(subscription_reminders, "SessionLocal", session_factory)
+    monkeypatch.setattr(subscription_reminders, "get_email_provider", lambda: SimpleNamespace(send=send))
+    assert subscription_reminders.run_subscription_reminder_job() == 0
+    assert subscription_reminders.run_subscription_reminder_job() == 1
+    assert subscription_reminders.run_subscription_reminder_job() == 0
+    with session_factory() as db:
+        sub = db.get(Subscription, sub_id)
+        sub.period_end = utcnow() + timedelta(hours=12)
+        db.commit()
+    assert subscription_reminders.run_subscription_reminder_job() == 1
+    assert subscription_reminders.run_subscription_reminder_job() == 0
+
+
+def test_lapsed_response_and_redirect(session_factory, monkeypatch):
+    with session_factory() as db:
+        cafe, _ = add_cafe(db, utcnow() - timedelta(days=1))
+        monkeypatch.setattr(seo, "resolve_slug", lambda slug, session: (cafe, slug == "current"))
+        response = seo._serve_cafe("current", None, SimpleNamespace(), db)
+        assert response.status_code == 503
+        assert response.headers["retry-after"] == "86400"
+        assert response.headers["cache-control"] == "no-store"
+        assert b"<script" not in response.body
+        assert seo._serve_cafe("old", None, SimpleNamespace(), db).status_code == 301

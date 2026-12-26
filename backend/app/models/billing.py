@@ -42,5 +42,9 @@ class Subscription(Base):
     cancel_at_period_end = Column(Boolean, nullable=False, default=False)
     cancelled_at          = Column(DateTime, nullable=True)
 
+    # period_end, dla którego ostrzeżenie już wyszło (nowy okres = nowe maile)
+    reminder_7d_for = Column(DateTime, nullable=True)
+    reminder_1d_for = Column(DateTime, nullable=True)
+
     created_at = Column(DateTime, nullable=False, default=utcnow)
     updated_at = Column(DateTime, nullable=True, onupdate=utcnow)

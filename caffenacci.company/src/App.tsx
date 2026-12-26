@@ -135,7 +135,7 @@ export default function App() {
       const res = await fetch(`${API_URL}/me`, { headers: { Authorization: `Bearer ${token}` } })
       if (res.ok) {
         setProfile(await res.json())
-      } else {
+      } else if (res.status === 401 || res.status === 404) {
         handleLogout()
       }
     } catch {
