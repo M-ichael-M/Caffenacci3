@@ -24,24 +24,37 @@ SUBSCRIPTION_PERIOD_DAYS = 30
 CANCEL_CUTOFF = timedelta(days=1)  # trzeba anulować najpóźniej dzień przed odnowieniem
 
 
+def _is_promo(sub) -> bool:
+    # Starsze lub ręcznie utworzone okresy próbne mogą mieć kind=subscription
+    # bez ceny. Brak ceny oznacza, że nie rozpoczął się płatny okres.
+    return sub.kind == "promo" or (sub.kind == "subscription" and sub.price_minor is None)
+
+
 def _sync_subscription(sub: Subscription, db: Session) -> None:
     """Wylicza w locie, czy opłacony okres (albo kilka kolejnych okresów,
     jeśli aplikacja długo nie była otwierana) już minął i — dla płatnej
     subskrypcji bez zaplanowanego anulowania — symuluje automatyczne
     odnowienie co 30 dni. Zapisuje zmiany w bazie."""
     now = utcnow()
-    if now < sub.period_end:
+    if _is_promo(sub):
         return
-
-    if sub.kind == "promo":
-        # Kod promocyjny nigdy się nie odnawia — po prostu wygasa.
+    # Kod pozostaje zapisany do końca promo, aby panel mógł pokazać
+    # trwający dostęp promocyjny i datę rozpoczęcia płatnego okresu.
+    changed = False
+    if sub.kind == "subscription" and sub.promo_code and now >= sub.period_start:
+        sub.promo_code = None
+        changed = True
+    if now < sub.period_end:
+        if changed:
+            sub.updated_at = now
+            db.commit()
+            db.refresh(sub)
         return
 
     if sub.cancel_at_period_end:
         # Zaplanowane anulowanie — subskrypcja kończy się na dobre.
         return
 
-    changed = False
     while now >= sub.period_end:
         sub.period_start = sub.period_end
         sub.period_end = sub.period_start + timedelta(days=SUBSCRIPTION_PERIOD_DAYS)
@@ -76,7 +89,7 @@ def _get_effective_subscription(cafe_id: str, db: Session, *, sync: bool = False
     sub = db.query(Subscription).filter(Subscription.cafe_id == cafe_id).first()
     if sub and sync:
         _sync_subscription(sub, db)
-    elif sub and sub.kind == "subscription" and not sub.cancel_at_period_end:
+    elif sub and not _is_promo(sub) and sub.kind == "subscription" and not sub.cancel_at_period_end:
         # GET-owi potrzebny jest efektywny okres, ale odczyt nie powinien
         # modyfikować ORM ani zatwierdzać zmian w bazie.
         start, end = sub.period_start, sub.period_end
@@ -100,10 +113,11 @@ def _to_status_out(sub: Subscription | None, cafe: Cafe) -> SubscriptionStatusOu
         return SubscriptionStatusOut(status="none", **extra)
 
     now = utcnow()
+    kind = "promo" if _is_promo(sub) else sub.kind
 
     if now >= sub.period_end:
         return SubscriptionStatusOut(
-            kind=sub.kind,
+            kind=kind,
             status="expired",
             period_start=sub.period_start,
             period_end=sub.period_end,
@@ -113,22 +127,23 @@ def _to_status_out(sub: Subscription | None, cafe: Cafe) -> SubscriptionStatusOu
             **extra,
         )
 
-    is_cancelling = sub.kind == "subscription" and sub.cancel_at_period_end
+    scheduled = kind == "subscription" and now < sub.period_start
+    is_cancelling = kind == "subscription" and sub.cancel_at_period_end
     can_cancel = (
-        sub.kind == "subscription"
+        kind == "subscription"
         and not sub.cancel_at_period_end
         and now <= sub.period_end - CANCEL_CUTOFF
     )
 
     return SubscriptionStatusOut(
-        kind=sub.kind,
-        status="cancelling" if is_cancelling else "active",
+        kind=kind,
+        status="scheduled" if scheduled else "cancelling" if is_cancelling else "active",
         period_start=sub.period_start,
         period_end=sub.period_end,
         cancel_at_period_end=sub.cancel_at_period_end,
-        promo_code=sub.promo_code,
+        promo_code=sub.promo_code if kind == "promo" or scheduled else None,
         can_cancel=can_cancel,
-        next_billing_date=(sub.period_end if sub.kind == "subscription" and not sub.cancel_at_period_end else None),
+        next_billing_date=(sub.period_end if kind == "subscription" and not sub.cancel_at_period_end else None),
         **extra,
     )
 
@@ -168,7 +183,7 @@ def subscribe(
 ):
     existing = _get_effective_subscription(current_cafe.id, db, sync=True)
     now = utcnow()
-    if existing and now < existing.period_end and existing.kind != "promo":
+    if existing and now < existing.period_end and not _is_promo(existing):
         raise HTTPException(400, detail="Masz już aktywny dostęp — nie można aktywować kolejnej subskrypcji.")
     # Niewykorzystane dni z kodu promo nie przepadają.
     start_from = existing.period_end if existing and existing.period_end > now else now
@@ -179,11 +194,12 @@ def subscribe(
     price = BILLING_PRICES_MINOR[currency]
 
     if existing:
+        promo_code = existing.promo_code if _is_promo(existing) and start_from > now else None
         existing.kind = "subscription"
-        existing.promo_code = None
+        existing.promo_code = promo_code
         existing.billing_currency = currency
         existing.price_minor = price
-        existing.period_start = now
+        existing.period_start = start_from
         existing.period_end = period_end
         existing.cancel_at_period_end = False
         existing.cancelled_at = None
@@ -310,7 +326,7 @@ def cancel_subscription(
 ):
     sub = _get_effective_subscription(current_cafe.id, db, sync=True)
     now = utcnow()
-    if not sub or sub.kind != "subscription" or now >= sub.period_end:
+    if not sub or _is_promo(sub) or sub.kind != "subscription" or now >= sub.period_end:
         raise HTTPException(400, detail="Brak aktywnej subskrypcji do anulowania.")
     if sub.cancel_at_period_end:
         raise HTTPException(400, detail="Subskrypcja jest już zaplanowana do anulowania.")
@@ -336,7 +352,7 @@ def resume_subscription(
 ):
     sub = _get_effective_subscription(current_cafe.id, db, sync=True)
     now = utcnow()
-    if not sub or sub.kind != "subscription" or now >= sub.period_end or not sub.cancel_at_period_end:
+    if not sub or _is_promo(sub) or sub.kind != "subscription" or now >= sub.period_end or not sub.cancel_at_period_end:
         raise HTTPException(400, detail="Brak zaplanowanego anulowania do cofnięcia.")
 
     sub.cancel_at_period_end = False

@@ -6,7 +6,7 @@ from datetime import datetime
 
 class SubscriptionStatusOut(BaseModel):
     kind: Optional[str] = None            # None | "subscription" | "promo"
-    status: str                            # "none" | "active" | "cancelling" | "expired"
+    status: str                            # "none" | "active" | "scheduled" | "cancelling" | "expired"
     period_start: Optional[datetime] = None
     period_end: Optional[datetime] = None
     cancel_at_period_end: bool = False

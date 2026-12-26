@@ -80,6 +80,7 @@ def _add_cafe(
     db.add(Subscription(
         cafe_id=cid,
         kind="subscription",
+        price_minor=2000,
         period_start=now - timedelta(days=1),
         period_end=now + timedelta(days=30),
         cancel_at_period_end=False,

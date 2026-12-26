@@ -16,7 +16,7 @@ interface Props {
 
 const API = API_URL
 
-type SubStatus = 'none' | 'active' | 'cancelling' | 'expired'
+type SubStatus = 'none' | 'active' | 'cancelling' | 'expired' | 'scheduled'
 
 interface SubscriptionStatusOut {
   kind: string | null
@@ -49,6 +49,9 @@ function formatDate(s: string | null, locale: string) {
 
 function SubBadge({ status }: { status: SubStatus }) {
   const { t } = useI18n()
+  if (status === 'scheduled') {
+    return <span className="pf-badge pf-badge--warn"><Clock size={13} /> {t('billing.badge.scheduled')}</span>
+  }
   if (status === 'active') {
     return (
       <span className="pf-badge pf-badge--public" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
@@ -127,7 +130,7 @@ export default function BillingTab({ token, cafeId }: Props) {
     try {
       const data = await call('/billing/subscribe')
       setSub(data)
-      setMsg({ type: 'ok', text: t('billing.msg.subscribed') })
+      setMsg({ type: 'ok', text: t(data.status === 'scheduled' ? 'billing.msg.scheduled' : 'billing.msg.subscribed') })
       fetchAll()
     } catch (e) { setMsg({ type: 'err', text: errText(e) }) }
   }
@@ -137,7 +140,9 @@ export default function BillingTab({ token, cafeId }: Props) {
     try {
       const data = await call('/billing/cancel')
       setSub(data)
-      setMsg({ type: 'ok', text: t('billing.msg.cancelled') })
+      setMsg({ type: 'ok', text: data.status === 'scheduled'
+        ? t('billing.scheduledCancelled', { date: formatDate(data.period_end, locale) })
+        : t('billing.msg.cancelled') })
     } catch (e) { setMsg({ type: 'err', text: errText(e) }) }
   }
 
@@ -293,22 +298,22 @@ export default function BillingTab({ token, cafeId }: Props) {
             </>
           )}
 
-          {(status === 'active' || status === 'cancelling') && (
+          {(status === 'active' || status === 'cancelling' || status === 'scheduled') && (
             <>
               <div style={{ display: 'flex', gap: '2rem', flexWrap: 'wrap' }}>
                 <div>
-                  <div className="info-row__label">{sub?.kind === 'promo' ? t('billing.label.promoCode') : t('billing.label.kind')}</div>
-                  <div className="info-row__value">{sub?.kind === 'promo' ? sub?.promo_code : t('billing.kind.monthly')}</div>
+                  <div className="info-row__label">{sub?.kind === 'promo' && sub.promo_code ? t('billing.label.promoCode') : t('billing.label.kind')}</div>
+                  <div className="info-row__value">{sub?.kind === 'promo' ? sub.promo_code || t('billing.kind.trial') : t('billing.kind.monthly')}</div>
                 </div>
                 <div>
-                  <div className="info-row__label">{t('billing.label.activeSince')}</div>
+                  <div className="info-row__label">{t(status === 'scheduled' ? 'billing.label.starts' : 'billing.label.activeSince')}</div>
                   <div className="info-row__value">{formatDate(sub?.period_start ?? null, locale)}</div>
                 </div>
                 <div>
                   <div className="info-row__label">
                     {sub?.kind === 'promo'
                       ? t('billing.label.expires')
-                      : status === 'cancelling'
+                      : sub?.cancel_at_period_end
                         ? t('billing.label.activeUntil')
                         : t('billing.label.nextRenewal')}
                   </div>
@@ -316,16 +321,21 @@ export default function BillingTab({ token, cafeId }: Props) {
                 </div>
               </div>
 
-              {status === 'cancelling' && (
+              {status === 'scheduled' && !sub?.cancel_at_period_end && (
+                <p style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
+                  {t('billing.scheduledNotice', { date: formatDate(sub?.period_start ?? null, locale) })}
+                </p>
+              )}
+              {(status === 'cancelling' || (status === 'scheduled' && sub?.cancel_at_period_end)) && (
                 <div className="form-error" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                   <AlertTriangle size={16} />
-                  {t('billing.cancellingNotice', { date: periodEnd })}
+                  {t(status === 'scheduled' ? 'billing.scheduledCancelled' : 'billing.cancellingNotice', { date: periodEnd })}
                 </div>
               )}
 
               {sub?.kind === 'subscription' && (
                 <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
-                  {status === 'cancelling' ? (
+                  {sub?.cancel_at_period_end ? (
                     <button className="btn btn--outline-dark" style={{ width: 'auto' }} onClick={handleResume} disabled={busy}>
                       {t('billing.resume')}
                     </button>
@@ -343,9 +353,14 @@ export default function BillingTab({ token, cafeId }: Props) {
                 </div>
               )}
               {sub?.kind === 'promo' && (
-                <p style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
-                  {t('billing.promo.noRenew', { date: periodEnd })}
-                </p>
+                <>
+                  <p style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
+                    {t(sub.promo_code ? 'billing.promo.noRenew' : 'billing.trial.ends', { date: periodEnd })} {t('billing.promo.subscribeHint')}
+                  </p>
+                  <button className="btn btn--primary" style={{ width: 'auto' }} onClick={handleSubscribe} disabled={busy}>
+                    {t('billing.promo.subscribe')}
+                  </button>
+                </>
               )}
             </>
           )}

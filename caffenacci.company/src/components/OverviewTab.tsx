@@ -21,10 +21,11 @@ interface ProfileLite { logo_url: string | null }
 interface ReviewSummary { average_rating: number; count: number }
 interface ReservationSettingsLite { mode: 'simple' | 'advanced' }
 interface ReservationListLite { reservations: { id: string }[] }
-type SubStatus = 'none' | 'active' | 'cancelling' | 'expired'
+type SubStatus = 'none' | 'active' | 'cancelling' | 'expired' | 'scheduled'
 interface Subscription {
   kind: string | null
   status: SubStatus
+  period_start: string | null
   period_end: string | null
   promo_code: string | null
   billing_currency: string
@@ -92,7 +93,7 @@ function Card({ icon, title, action, children }: {
 }
 
 const SUB_BADGE: Record<SubStatus, string> = {
-  active: 'pf-badge--public', cancelling: 'pf-badge--warn', expired: 'pf-badge--private', none: 'pf-badge--private',
+  active: 'pf-badge--public', cancelling: 'pf-badge--warn', expired: 'pf-badge--private', none: 'pf-badge--private', scheduled: 'pf-badge--warn',
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -165,6 +166,7 @@ export default function OverviewTab({ token, cafeId, cafeName, ownerName, hasMen
   const subLine = (() => {
     if (!sub) return ''
     const date = fmtDate(sub.period_end)
+    if (sub.status === 'scheduled') return t('billing.scheduledNotice', { date: fmtDate(sub.period_start) })
     if (sub.status === 'active') return t(sub.kind === 'promo' ? 'overview.sub.promoEnds' : 'overview.sub.renews', { date })
     if (sub.status === 'cancelling') return t('overview.sub.cancelling', { date })
     if (sub.status === 'expired') return t('overview.sub.expired', { date })
@@ -306,7 +308,7 @@ export default function OverviewTab({ token, cafeId, cafeName, ownerName, hasMen
                   {sub.status !== 'none' && (
                     <div style={{ fontSize: '0.9375rem', fontWeight: 600, color: 'var(--text-dark)' }}>
                       {sub.kind === 'promo'
-                        ? <>{t('billing.label.promoCode')}: <span translate="no">{sub.promo_code}</span></>
+                        ? sub.promo_code ? <>{t('billing.label.promoCode')}: <span translate="no">{sub.promo_code}</span></> : t('billing.kind.trial')
                         : <>{t('billing.kind.monthly')} · {t('billing.price.perMonth', { price: formatMoney(sub.price_minor / 100, locale, sub.billing_currency) })}</>}
                     </div>
                   )}

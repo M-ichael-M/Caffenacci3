@@ -54,6 +54,7 @@ def test_access_lapse_and_block(session_factory):
         db.commit()
         assert not access.is_site_lapsed(cafe.id, db)
         sub.kind = "subscription"
+        sub.price_minor = 2000
         db.commit()
         assert access.is_site_live(cafe.id, db)
         assert not access.is_site_lapsed(cafe.id, db)
@@ -66,12 +67,92 @@ def test_access_lapse_and_block(session_factory):
 def test_subscribe_preserves_promo_days(session_factory):
     with session_factory() as db:
         cafe, sub = add_cafe(db, utcnow() + timedelta(days=10))
+        sub.promo_code = "CAFE30"
+        db.commit()
         promo_end = sub.period_end
-        billing.subscribe(cafe, db)
+        result = billing.subscribe(cafe, db)
         assert sub.kind == "subscription"
+        assert sub.period_start == promo_end
         assert sub.period_end == promo_end + timedelta(days=billing.SUBSCRIPTION_PERIOD_DAYS)
+        assert result.status == "scheduled"
+        assert result.promo_code == "CAFE30"
+        assert access.is_site_live(cafe.id, db)
+        assert billing.get_status(cafe, db).status == "scheduled"
         with pytest.raises(billing.HTTPException):
             billing.subscribe(cafe, db)
+
+
+def test_scheduled_subscription_starts_at_promo_end(session_factory, monkeypatch):
+    now = utcnow()
+    promo_end = now + timedelta(days=3)
+    monkeypatch.setattr(billing, "utcnow", lambda: now)
+    with session_factory() as db:
+        cafe, sub = add_cafe(db, promo_end)
+        sub.promo_code = "CAFE30"
+        db.commit()
+        billing.subscribe(cafe, db)
+        assert billing.get_status(cafe, db).status == "scheduled"
+        now = promo_end
+        result = billing.get_status(cafe, db)
+        assert result.status == "active"
+        assert result.promo_code is None
+        assert result.period_start == promo_end
+        billing._get_effective_subscription(cafe.id, db, sync=True)
+        assert sub.promo_code is None
+        now = promo_end + timedelta(days=billing.SUBSCRIPTION_PERIOD_DAYS)
+        result = billing.get_status(cafe, db)
+        assert result.status == "active"
+        assert result.period_start == now
+
+
+def test_scheduled_subscription_can_disable_and_restore_renewal(session_factory):
+    with session_factory() as db:
+        cafe, sub = add_cafe(db, utcnow() + timedelta(days=3))
+        billing.subscribe(cafe, db)
+        result = billing.cancel_subscription(cafe, db)
+        assert result.status == "scheduled"
+        assert result.cancel_at_period_end
+        assert result.next_billing_date is None
+        assert billing.resume_subscription(cafe, db).cancel_at_period_end is False
+
+
+def test_subscribe_after_promo_expiry_starts_immediately(session_factory, monkeypatch):
+    now = utcnow()
+    monkeypatch.setattr(billing, "utcnow", lambda: now)
+    with session_factory() as db:
+        cafe, sub = add_cafe(db, now - timedelta(days=1))
+        result = billing.subscribe(cafe, db)
+        assert result.status == "active"
+        assert sub.period_start == now
+        assert sub.period_end == now + timedelta(days=billing.SUBSCRIPTION_PERIOD_DAYS)
+
+
+def test_unpriced_trial_can_purchase_without_losing_trial_days(session_factory, monkeypatch):
+    now = utcnow()
+    monkeypatch.setattr(billing, "utcnow", lambda: now)
+    with session_factory() as db:
+        cafe, sub = add_cafe(db, now + timedelta(days=5), kind="subscription")
+        trial_end = sub.period_end
+        assert billing.get_status(cafe, db).kind == "promo"
+        assert billing.get_status(cafe, db).status == "active"
+        result = billing.subscribe(cafe, db)
+        assert result.status == "scheduled"
+        assert sub.period_start == trial_end
+        assert sub.price_minor is not None
+        with pytest.raises(billing.HTTPException):
+            billing.subscribe(cafe, db)
+
+
+def test_unpriced_trial_expires_without_renewal(session_factory, monkeypatch):
+    now = utcnow()
+    monkeypatch.setattr(billing, "utcnow", lambda: now)
+    with session_factory() as db:
+        cafe, sub = add_cafe(db, now - timedelta(days=1), kind="subscription")
+        assert not access.is_site_live(cafe.id, db)
+        assert access.is_site_lapsed(cafe.id, db)
+        assert billing.get_status(cafe, db).status == "expired"
+        billing._get_effective_subscription(cafe.id, db, sync=True)
+        assert sub.period_end < now
 
 
 def test_reminders_are_sent_once_and_retried_on_failure(session_factory, monkeypatch):

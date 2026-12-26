@@ -14,7 +14,7 @@ from app.models.moderation import Block
 LAPSED_GRACE = timedelta(days=30)
 
 # Dostęp, który skończy się sam (kod promo albo anulowana subskrypcja).
-ACCESS_ENDS = or_(Subscription.kind != "subscription",
+ACCESS_ENDS = or_(Subscription.kind != "subscription", Subscription.price_minor.is_(None),
                   Subscription.cancel_at_period_end.is_(True))
 
 
@@ -28,7 +28,8 @@ def live_cafe_ids():
     has_access = or_(
         # Płatna subskrypcja odnawia się automatycznie, chyba że anulowano ją
         # na koniec okresu. Wtedy dostęp trwa do period_end.
-        and_(Subscription.kind == "subscription", Subscription.cancel_at_period_end.is_(False)),
+        and_(Subscription.kind == "subscription", Subscription.price_minor.is_not(None),
+             Subscription.cancel_at_period_end.is_(False)),
         Subscription.period_end > now,
     )
     return (
