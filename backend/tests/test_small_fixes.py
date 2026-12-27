@@ -36,14 +36,16 @@ def test_bcrypt_uses_utf8_byte_limit():
         validate_password(password + "a")
 
 
-def test_logins_reject_oversized_password_without_server_error():
+def test_logins_reject_oversized_password_without_server_error(monkeypatch):
+    monkeypatch.setattr(auth, "check_limit", lambda *args: None)
+    monkeypatch.setattr(client_auth, "check_limit", lambda *args: None)
     db = MagicMock()
     db.query.return_value.filter.return_value.first.return_value = SimpleNamespace(
         password_hash=hash_password("Secret#123"),
     )
     body = {"email": "owner@example.com", "password": "ą" * 37}
     with pytest.raises(HTTPException) as owner_error:
-        auth.login(LoginIn(**body), Response(), db)
+        auth.login(LoginIn(**body), Response(), MagicMock(), db)
     with pytest.raises(HTTPException) as client_error:
         client_auth.login(ClientLoginIn(**body), MagicMock(), db)
     assert owner_error.value.status_code == client_error.value.status_code == 401

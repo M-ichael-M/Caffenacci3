@@ -48,7 +48,7 @@ cp .env.example .env
 ### 4. Uruchom serwer
 
 ```bash
-uvicorn main:app --reload
+uvicorn main:app --no-proxy-headers --reload
 ```
 
 API będzie dostępne pod adresem: **http://localhost:8000**
@@ -190,7 +190,7 @@ adresie i limit rozmiaru żądania w ustawieniach strefy.
    Jeśli raport nie zawiera błędów, uruchom tę samą komendę z `--apply`.
    Skrypt niczego nie usuwa ze źródła i odmawia kopiowania, gdy tabele celu
    nie są puste. Zrób kopię pliku SQLite przed uruchomieniem.
-5. Uruchom `uvicorn main:app --reload`; sprawdź `http://localhost:8000/health`
+5. Uruchom `uvicorn main:app --no-proxy-headers --reload`; sprawdź `http://localhost:8000/health`
    i wykonaj kontrolną rejestrację, logowanie, zapis menu, zamówienie,
    rezerwację, opinię, punkty lojalnościowe i publikację strony.
 
@@ -219,3 +219,5 @@ wykonuj tę samą migrację na kopii/stagingu, sprawdź czas blokad i kopię zap
 a potem uruchom `alembic upgrade head` podczas wdrożenia. Zmiany tabel muszą
 być wstecznie zgodne z poprzednią wersją aplikacji, jeśli wdrażanie jest
 stopniowe.
+Limity uwierzytelniania i konfiguracja proxy są opisane w
+[`docs/auth-rate-limits.md`](../docs/auth-rate-limits.md).

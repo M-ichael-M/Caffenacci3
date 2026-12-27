@@ -60,7 +60,7 @@ rem Vite .env files override inherited environment variables; .env.local wins.
 rem Zezwol na zapytania z domowych frontendow w trybie developerskim.
 set "CORS_ORIGINS=http://%LAN_IP%:5173,http://%LAN_IP%:5174"
 
-start "Caffenacci API - Wi-Fi" cmd /k "cd /d ""%BACKEND%"" && uvicorn main:app --reload --host 0.0.0.0 --port 8000"
+start "Caffenacci API - Wi-Fi" cmd /k "cd /d ""%BACKEND%"" && uvicorn main:app --no-proxy-headers --reload --host 0.0.0.0 --port 8000"
 start "Caffenacci Customer - Wi-Fi" cmd /k "cd /d ""%CUSTOMER%"" && npm run dev -- --host 0.0.0.0 --port 5174 --strictPort"
 start "Caffenacci Business - Wi-Fi" cmd /k "cd /d ""%COMPANY%"" && npm run dev -- --host 0.0.0.0 --port 5173 --strictPort"
 

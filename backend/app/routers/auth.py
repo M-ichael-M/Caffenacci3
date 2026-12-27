@@ -1,11 +1,12 @@
 import json
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request, Response, status
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core import email_challenges as ec
+from app.core.auth_rate import check_limit
 from app.core.database import get_db
 from app.core.emailer import (
     send_password_reset_email, send_verification_code_email, email_lang_for_country,
@@ -33,7 +34,8 @@ def _email_taken(email: str, db: Session) -> bool:
 
 @router.get("/email-available", response_model=EmailAvailabilityOut,
             summary="Sprawdź czy adres e-mail jest wolny")
-def check_email(email: str = Query(..., max_length=254), db: Session = Depends(get_db)):
+def check_email(request: Request, email: str = Query(..., max_length=254), db: Session = Depends(get_db)):
+    check_limit(db, request, "email_check", email)
     exists = db.query(Cafe.id).filter(func.lower(Cafe.email) == email.strip().lower()).first()
     return EmailAvailabilityOut(email=email, available=exists is None)
 
@@ -60,7 +62,8 @@ def logout(response: Response):
 
 @router.post("/register", response_model=PendingVerificationOut, status_code=status.HTTP_202_ACCEPTED,
              summary="Rejestracja kawiarni — krok 1: wyślij kod weryfikacyjny")
-def register(payload: RegisterIn, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
+def register(payload: RegisterIn, background_tasks: BackgroundTasks, request: Request, db: Session = Depends(get_db)):
+    check_limit(db, request, "register", payload.email, mail=True)
     if _email_taken(payload.email, db):
         raise HTTPException(status.HTTP_409_CONFLICT, detail="Konto z podanym adresem email już istnieje.")
 
@@ -87,7 +90,8 @@ def register(payload: RegisterIn, background_tasks: BackgroundTasks, db: Session
 
 @router.post("/register/resend", response_model=PendingVerificationOut,
              summary="Wyślij kod weryfikacyjny ponownie")
-def register_resend(payload: EmailIn, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
+def register_resend(payload: EmailIn, background_tasks: BackgroundTasks, request: Request, db: Session = Depends(get_db)):
+    check_limit(db, request, "resend", payload.email, mail=True)
     lang = email_lang_for_country(ec.pending_payload(db, ec.REGISTER_CAFE, payload.email).get("country"))
     code = ec.resend(db, ec.REGISTER_CAFE, payload.email)
     background_tasks.add_task(
@@ -101,7 +105,8 @@ def register_resend(payload: EmailIn, background_tasks: BackgroundTasks, db: Ses
 
 @router.post("/register/verify", response_model=RegisterOut, status_code=status.HTTP_201_CREATED,
              summary="Rejestracja kawiarni — krok 2: potwierdź kod i załóż konto")
-def register_verify(payload: VerifyEmailIn, db: Session = Depends(get_db)):
+def register_verify(payload: VerifyEmailIn, request: Request, db: Session = Depends(get_db)):
+    check_limit(db, request, "code_verify", payload.email)
     row = ec.check(db, ec.REGISTER_CAFE, payload.email, payload.code)
     data = ec.load_payload(row)
 
@@ -145,7 +150,8 @@ def register_verify(payload: VerifyEmailIn, db: Session = Depends(get_db)):
 # ══════════════════════════════════════════════════════════════════════════════
 
 @router.post("/login", response_model=TokenOut, summary="Logowanie właściciela kawiarni")
-def login(payload: LoginIn, response: Response, db: Session = Depends(get_db)):
+def login(payload: LoginIn, response: Response, request: Request, db: Session = Depends(get_db)):
+    check_limit(db, request, "owner_login", payload.email)
     cafe = db.query(Cafe).filter(func.lower(Cafe.email) == payload.email.lower()).first()
     if not cafe or not verify_password(payload.password, cafe.password_hash):
         raise HTTPException(
@@ -166,7 +172,8 @@ def login(payload: LoginIn, response: Response, db: Session = Depends(get_db)):
 
 @router.post("/password-reset/request", response_model=MessageOut,
              summary="Reset hasła — wyślij kod na email (odpowiedź zawsze taka sama)")
-def password_reset_request(payload: EmailIn, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
+def password_reset_request(payload: EmailIn, background_tasks: BackgroundTasks, request: Request, db: Session = Depends(get_db)):
+    check_limit(db, request, "reset", payload.email, mail=True)
     cafe = db.query(Cafe).filter(func.lower(Cafe.email) == payload.email.lower()).first()
     if cafe:
         try:
@@ -182,7 +189,8 @@ def password_reset_request(payload: EmailIn, background_tasks: BackgroundTasks, 
 
 @router.post("/password-reset/confirm", response_model=MessageOut,
              summary="Reset hasła — podaj kod i nowe hasło")
-def password_reset_confirm(payload: PasswordResetConfirmIn, db: Session = Depends(get_db)):
+def password_reset_confirm(payload: PasswordResetConfirmIn, request: Request, db: Session = Depends(get_db)):
+    check_limit(db, request, "code_verify", payload.email)
     row = ec.check(db, ec.RESET_CAFE, payload.email, payload.code)
     cafe = db.query(Cafe).filter(func.lower(Cafe.email) == payload.email).first()
     if not cafe:

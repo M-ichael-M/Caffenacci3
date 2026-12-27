@@ -36,6 +36,15 @@ class Settings(BaseSettings):
     PREVIEW_COOKIE_DOMAIN: str | None = None
     PREVIEW_COOKIE_SAMESITE: Literal["lax", "strict", "none"] = "lax"
     EMPLOYEE_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 30
+    # Immediate proxy peers allowed to supply CF-Connecting-IP.
+    TRUSTED_CF_PROXY_NETWORKS: str = "127.0.0.1/32,::1/128"
+
+    @model_validator(mode="after")
+    def validate_proxy_networks(self):
+        for network in self.TRUSTED_CF_PROXY_NETWORKS.split(","):
+            if network.strip():
+                ipaddress.ip_network(network.strip(), strict=False)
+        return self
 
     # Lista po przecinku: https://a.pl,https://b.pl
     # (puste = wartości z URL-i poniżej / dev)

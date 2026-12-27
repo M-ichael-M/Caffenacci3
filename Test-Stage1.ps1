@@ -68,7 +68,7 @@ Reset-Env
 $env:ENV = 'production'; $env:SECRET_KEY = $key
 foreach ($k in $goodUrls.Keys) { Set-Item "Env:$k" $goodUrls[$k] }
 $errLog = Join-Path $tmp 'uvicorn.err.log'; $outLog = Join-Path $tmp 'uvicorn.out.log'
-$proc = Start-Process python -ArgumentList '-m','uvicorn','main:app','--host','127.0.0.1','--port',$port `
+$proc = Start-Process python -ArgumentList '-m','uvicorn','main:app','--no-proxy-headers','--host','127.0.0.1','--port',$port `
     -WorkingDirectory $backend -PassThru -WindowStyle Hidden `
     -RedirectStandardError $errLog -RedirectStandardOutput $outLog
 Reset-Env

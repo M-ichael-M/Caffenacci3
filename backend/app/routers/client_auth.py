@@ -13,6 +13,7 @@ from app.core.country_languages import country_from_phone, country_from_request,
 from app.core.database import get_db
 from app.core.security import create_access_token, decode_access_token, hash_password, verify_password
 from app.core import email_challenges as ec
+from app.core.auth_rate import check_limit
 from app.core.emailer import (
     send_password_reset_email, send_verification_code_email, email_lang_for_phone,
 )
@@ -87,14 +88,16 @@ def refresh(request: Request, current_client: Client = Depends(get_current_clien
 
 @router.get("/nick-available", response_model=NickAvailabilityOut,
             summary="Sprawdź czy nick jest dostępny")
-def check_nick(nick: str, db: Session = Depends(get_db)):
+def check_nick(request: Request, nick: str = Query(..., max_length=100), db: Session = Depends(get_db)):
+    check_limit(db, request, "nick_check", nick)
     exists = db.query(Client).filter(func.lower(Client.nick) == nick.strip().lower()).first()
     return NickAvailabilityOut(nick=nick, available=exists is None)
 
 
 @router.get("/email-available", response_model=EmailAvailabilityOut,
             summary="Sprawdź czy adres e-mail jest wolny")
-def check_email(email: str = Query(..., max_length=254), db: Session = Depends(get_db)):
+def check_email(request: Request, email: str = Query(..., max_length=254), db: Session = Depends(get_db)):
+    check_limit(db, request, "email_check", email)
     exists = db.query(Client.id).filter(func.lower(Client.email) == email.strip().lower()).first()
     return EmailAvailabilityOut(email=email, available=exists is None)
 
@@ -116,7 +119,8 @@ def _nick_taken(nick: str, db: Session) -> bool:
 
 @router.post("/register", response_model=PendingVerificationOut, status_code=status.HTTP_202_ACCEPTED,
              summary="Rejestracja klienta — krok 1: wyślij kod weryfikacyjny")
-def register(payload: ClientRegisterIn, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
+def register(payload: ClientRegisterIn, background_tasks: BackgroundTasks, request: Request, db: Session = Depends(get_db)):
+    check_limit(db, request, "register", payload.email, mail=True)
     if _email_taken(payload.email, db):
         raise HTTPException(status.HTTP_409_CONFLICT, detail="Konto z podanym adresem email już istnieje.")
     if _nick_taken(payload.nick, db):
@@ -140,7 +144,8 @@ def register(payload: ClientRegisterIn, background_tasks: BackgroundTasks, db: S
 
 @router.post("/register/resend", response_model=PendingVerificationOut,
              summary="Wyślij kod weryfikacyjny ponownie")
-def register_resend(payload: EmailIn, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
+def register_resend(payload: EmailIn, background_tasks: BackgroundTasks, request: Request, db: Session = Depends(get_db)):
+    check_limit(db, request, "resend", payload.email, mail=True)
     lang = email_lang_for_phone(ec.pending_payload(db, ec.REGISTER_CLIENT, payload.email).get("phone"))
     code = ec.resend(db, ec.REGISTER_CLIENT, payload.email)
     background_tasks.add_task(
@@ -151,6 +156,7 @@ def register_resend(payload: EmailIn, background_tasks: BackgroundTasks, db: Ses
 @router.post("/register/verify", response_model=ClientRegisterOut, status_code=status.HTTP_201_CREATED,
              summary="Rejestracja klienta — krok 2: potwierdź kod i załóż konto")
 def register_verify(payload: VerifyEmailIn, request: Request, db: Session = Depends(get_db)):
+    check_limit(db, request, "code_verify", payload.email)
     row = ec.check(db, ec.REGISTER_CLIENT, payload.email, payload.code)
     data = ec.load_payload(row)
 
@@ -193,6 +199,7 @@ def register_verify(payload: VerifyEmailIn, request: Request, db: Session = Depe
     summary="Logowanie użytkownika",
 )
 def login(payload: ClientLoginIn, request: Request, db: Session = Depends(get_db)):
+    check_limit(db, request, "client_login", payload.email)
     client = db.query(Client).filter(func.lower(Client.email) == payload.email.lower()).first()
 
     if not client or not verify_password(payload.password, client.password_hash):
@@ -228,7 +235,8 @@ def get_profile(current_client: Client = Depends(get_current_client)):
 
 @router.post("/password-reset/request", response_model=MessageOut,
              summary="Reset hasła — wyślij kod na email (odpowiedź zawsze taka sama)")
-def password_reset_request(payload: EmailIn, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
+def password_reset_request(payload: EmailIn, background_tasks: BackgroundTasks, request: Request, db: Session = Depends(get_db)):
+    check_limit(db, request, "reset", payload.email, mail=True)
     client = db.query(Client).filter(func.lower(Client.email) == payload.email.lower()).first()
     if client:
         try:
@@ -244,7 +252,8 @@ def password_reset_request(payload: EmailIn, background_tasks: BackgroundTasks, 
 
 @router.post("/password-reset/confirm", response_model=MessageOut,
              summary="Reset hasła — podaj kod i nowe hasło")
-def password_reset_confirm(payload: PasswordResetConfirmIn, db: Session = Depends(get_db)):
+def password_reset_confirm(payload: PasswordResetConfirmIn, request: Request, db: Session = Depends(get_db)):
+    check_limit(db, request, "code_verify", payload.email)
     row = ec.check(db, ec.RESET_CLIENT, payload.email, payload.code)
     client = db.query(Client).filter(func.lower(Client.email) == payload.email).first()
     if not client:

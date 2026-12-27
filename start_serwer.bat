@@ -47,7 +47,7 @@ alembic upgrade head
 if errorlevel 1 goto migration_failed
 popd
 
-start "Caffenacci API" cmd /k "cd /d ""%BACKEND%"" && uvicorn main:app --reload --port 8000"
+start "Caffenacci API" cmd /k "cd /d ""%BACKEND%"" && uvicorn main:app --no-proxy-headers --reload --port 8000"
 start "Caffenacci Customer" cmd /k "cd /d ""%CUSTOMER%"" && npm run dev -- --host localhost --port 5174 --strictPort"
 start "Caffenacci Business" cmd /k "cd /d ""%COMPANY%"" && npm run dev -- --host localhost --port 5173 --strictPort"
 

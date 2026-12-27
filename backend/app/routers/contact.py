@@ -17,6 +17,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
 from app.core.config import settings
+from app.core.auth_rate import client_ip
 from app.core.database import SessionLocal, engine
 from app.models.contact_rate import ContactRateLimit
 
@@ -107,7 +108,7 @@ def send_contact(payload: ContactIn) -> None:
 def contact(payload: ContactIn, request: Request) -> Response:
     if payload.website:
         return Response(status_code=204)
-    ip = request.client.host if request.client else "unknown"
+    ip = client_ip(request)
     if not allow_global() or not allow_contact(ip):
         raise HTTPException(429, "Too many requests", headers={"Retry-After": str(WINDOW)})
     try:

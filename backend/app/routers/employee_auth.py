@@ -4,11 +4,12 @@ import random
 import string
 from datetime import datetime, timedelta
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from app.core.auth import get_current_cafe
+from app.core.auth_rate import check_limit
 from app.core.database import get_db
 from app.core.config import settings
 from app.core.cafe_time import cafe_tz_name
@@ -60,6 +61,7 @@ def ensure_staff_code(cafe: Cafe, db: Session) -> str:
 def invite_employee(
     employee_id: str,
     background_tasks: BackgroundTasks,
+    request: Request,
     current_cafe: Cafe = Depends(get_current_cafe),
     db: Session = Depends(get_db),
 ):
@@ -74,6 +76,7 @@ def invite_employee(
     if not employee.email:
         raise HTTPException(400, detail="Ten pracownik nie ma przypisanego adresu e-mail.")
 
+    check_limit(db, request, "account_email", employee.email, mail=True, actor=f"cafe:{current_cafe.id}")
     employee.invite_code = _generate_code(db, check_employee=True, check_cafe=False)
     employee.invite_code_expires_at = utcnow() + timedelta(minutes=INVITE_CODE_TTL_MINUTES)
     employee.invited_at = utcnow()
@@ -112,7 +115,10 @@ def revoke_employee_access(
 # ── Pracownik: logowanie i weryfikacja ──────────────────────────────────────
 
 @router.post("/login", response_model=EmployeeLoginOut, summary="Logowanie pracownika w aplikacji mobilnej")
-def employee_login(payload: EmployeeLoginIn, db: Session = Depends(get_db)):
+def employee_login(payload: EmployeeLoginIn, request: Request, db: Session = Depends(get_db)):
+    check_limit(db, request, "employee_login",
+                f"{payload.cafe_code.strip().upper()}:{payload.employee_code.strip().upper()}",
+                cafe_code=payload.cafe_code)
     cafe = db.query(Cafe).filter(Cafe.staff_code == payload.cafe_code.strip().upper()).first()
     if not cafe:
         raise HTTPException(401, detail="Nieprawidłowy kod kawiarni.")

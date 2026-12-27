@@ -5,12 +5,13 @@ import logging
 from datetime import timedelta
 from typing import Any
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.core import customer_mail as cm
 from app.core import email_challenges as ec
+from app.core.auth_rate import check_limit
 from app.core import seo_listenings as listings
 from app.core.database import get_db
 from app.core.emailer import email_lang_for_country, send_account_deletion_code_email, send_email_change_code_email
@@ -72,8 +73,9 @@ def _require_password(cafe: Cafe, password: str) -> None:
 
 
 @router.post("/password", response_model=MessageOut, summary="Zmień hasło właściciela")
-def change_password(payload: PasswordChangeIn, cafe: Cafe = Depends(get_current_cafe),
+def change_password(payload: PasswordChangeIn, request: Request, cafe: Cafe = Depends(get_current_cafe),
                     db: Session = Depends(get_db)):
+    check_limit(db, request, "account_password", f"cafe:{cafe.id}")
     _require_password(cafe, payload.current_password)
     if payload.current_password == payload.new_password:
         raise HTTPException(400, detail="Nowe hasło musi różnić się od obecnego.")
@@ -84,13 +86,15 @@ def change_password(payload: PasswordChangeIn, cafe: Cafe = Depends(get_current_
 
 @router.post("/email/request", response_model=PendingVerificationOut,
              status_code=status.HTTP_202_ACCEPTED, summary="Wyślij kod na nowy adres właściciela")
-def email_request(payload: EmailChangeRequestIn, background_tasks: BackgroundTasks,
+def email_request(payload: EmailChangeRequestIn, background_tasks: BackgroundTasks, request: Request,
                   cafe: Cafe = Depends(get_current_cafe), db: Session = Depends(get_db)):
+    check_limit(db, request, "account_password", f"cafe:{cafe.id}")
     _require_password(cafe, payload.password)
     if payload.email == cafe.email.lower():
         raise HTTPException(400, detail="To jest Twój obecny adres e-mail.")
     if _email_taken(payload.email, db):
         raise HTTPException(409, detail="Konto z podanym adresem email już istnieje.")
+    check_limit(db, request, "account_email", payload.email, mail=True, actor=f"cafe:{cafe.id}")
     code = ec.issue(db, ec.CHANGE_EMAIL_CAFE, payload.email, {"cafe_id": cafe.id})
     background_tasks.add_task(send_email_change_code_email, payload.email, code,
                               ec.CODE_TTL_MINUTES, email_lang_for_country(cafe.country))
@@ -322,10 +326,12 @@ def delete_info(cafe: Cafe = Depends(get_current_cafe), db: Session = Depends(ge
              status_code=status.HTTP_202_ACCEPTED,
              summary="Usunięcie konta — krok 1: hasło → kod weryfikacyjny na e-mail")
 def delete_request(
-    payload: CafeDeleteRequestIn, background_tasks: BackgroundTasks,
+    payload: CafeDeleteRequestIn, background_tasks: BackgroundTasks, request: Request,
     cafe: Cafe = Depends(get_current_cafe), db: Session = Depends(get_db),
 ):
+    check_limit(db, request, "account_password", f"cafe:{cafe.id}")
     _require_password(cafe, payload.password)
+    check_limit(db, request, "account_email", cafe.email, mail=True, actor=f"cafe:{cafe.id}")
     code = ec.issue(db, ec.DELETE_CAFE, cafe.email, {"cafe_id": cafe.id})
     background_tasks.add_task(
         send_account_deletion_code_email, cafe.email, code, ec.CODE_TTL_MINUTES,

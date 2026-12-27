@@ -4,11 +4,12 @@ import json
 from datetime import timedelta
 from typing import Any
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from app.core import email_challenges as ec
+from app.core.auth_rate import check_limit
 from app.core.database import get_db
 from app.core.emailer import email_lang_for_phone, send_email_change_code_email
 from app.core.page_cache import invalidate_cafe
@@ -63,8 +64,9 @@ def update_phone(payload: PhoneUpdateIn, client: Client = Depends(get_current_cl
 # ══════════════════════════════════════════════════════════════════════════════
 
 @router.post("/password", response_model=MessageOut, summary="Zmień hasło")
-def change_password(payload: PasswordChangeIn, client: Client = Depends(get_current_client),
+def change_password(payload: PasswordChangeIn, request: Request, client: Client = Depends(get_current_client),
                     db: Session = Depends(get_db)):
+    check_limit(db, request, "account_password", f"client:{client.id}")
     _require_password(client, payload.current_password)
     if payload.current_password == payload.new_password:
         raise HTTPException(400, detail="Nowe hasło musi różnić się od obecnego.")
@@ -79,14 +81,16 @@ def change_password(payload: PasswordChangeIn, client: Client = Depends(get_curr
 
 @router.post("/email/request", response_model=PendingVerificationOut,
              status_code=status.HTTP_202_ACCEPTED, summary="Zmiana e-maila — krok 1: wyślij kod")
-def email_request(payload: EmailChangeRequestIn, background_tasks: BackgroundTasks,
+def email_request(payload: EmailChangeRequestIn, background_tasks: BackgroundTasks, request: Request,
                   client: Client = Depends(get_current_client), db: Session = Depends(get_db)):
+    check_limit(db, request, "account_password", f"client:{client.id}")
     _require_password(client, payload.password)
     if payload.email == client.email.lower():
         raise HTTPException(400, detail="To jest Twój obecny adres e-mail.")
     if _email_taken(payload.email, db):
         raise HTTPException(status.HTTP_409_CONFLICT, detail="Konto z podanym adresem email już istnieje.")
 
+    check_limit(db, request, "account_email", payload.email, mail=True, actor=f"client:{client.id}")
     code = ec.issue(db, ec.CHANGE_EMAIL_CLIENT, payload.email, {"client_id": client.id})
     background_tasks.add_task(
         send_email_change_code_email, payload.email, code, ec.CODE_TTL_MINUTES,

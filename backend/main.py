@@ -96,6 +96,8 @@ app = FastAPI(
 from app.core.blocking import block_guard
 from app.routers import reports
 app.middleware("http")(block_guard)
+from app.routers import demo as demo_router
+app.include_router(demo_router.router)
 app.include_router(reports.router)
 from app.routers import contact as contact_router
 app.include_router(contact_router.router)

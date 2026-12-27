@@ -97,7 +97,7 @@ if not exist "%COMPANY%\dist\index.html" goto company_dist_missing
 echo [6/6] Uruchamianie aplikacji...
 rem Backend bez --reload. Jeden worker jest bezpiecznym domyslnym wyborem
 rem dla Windows i domowego serwera.
-start "Caffenacci API - Production" cmd /k "cd /d ""%BACKEND%"" && set ""CORS_ORIGINS=%CORS_ORIGINS%"" && python -m uvicorn main:app --host 0.0.0.0 --port 8000"
+start "Caffenacci API - Production" cmd /k "cd /d ""%BACKEND%"" && set ""CORS_ORIGINS=%CORS_ORIGINS%"" && python -m uvicorn main:app --no-proxy-headers --host 0.0.0.0 --port 8000"
 
 rem Vite preview serwuje zbudowane pliki z katalogu dist.
 start "Caffenacci Customer - Production" cmd /k "cd /d ""%CUSTOMER%"" && npm.cmd run preview -- --host 0.0.0.0 --port 5174 --strictPort"

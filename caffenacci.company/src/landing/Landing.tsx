@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import {
-  ArrowRight, BarChart3, CalendarDays, Check, Coffee, Gift, Languages,
-  Palette, ShoppingCart, Smartphone,
+  BarChart3, CalendarDays, Check, Coffee, Gift, Languages,
+  Palette, Plus, ShoppingCart, Smartphone,
 } from 'lucide-react'
 import logoCircle from '../assets/logo/logo_circle.png'
 import { COMPANY_URL, CUSTOMER_URL } from '../config'
@@ -9,6 +9,7 @@ import { useI18n } from '../i18n'
 import { COPY, PRICES, PROMO_CODE, TRIAL_UNTIL, type FeatureIcon, type LandingCopy, type LandingLang } from './landingCopy'
 import { buildJsonLd } from './seo'
 import ContactForm from './ContactForm'
+import DemoShowcase from './DemoShowcase'
 import './landing.css'
 
 const ICONS: Record<FeatureIcon, React.ComponentType<{ size?: number }>> = {
@@ -63,7 +64,6 @@ const money = (v: number, cur: string, locale: string) =>
 
 export default function Landing({ lang }: { lang: LandingLang }) {
   const { setLang } = useI18n()
-  const [openFaq, setOpenFaq] = useState<Set<string>>(() => new Set())
   const c = COPY[lang]
   const locale = lang === 'pl' ? 'pl-PL' : 'en-GB'
 
@@ -78,7 +78,8 @@ export default function Landing({ lang }: { lang: LandingLang }) {
   const order = lang === 'pl' ? (['PLN', 'EUR', 'USD'] as const) : (['EUR', 'USD', 'PLN'] as const)
   const mainPrice = money(PRICES[order[0]], order[0], locale)
   const otherPrices = order.slice(1).map(cur => money(PRICES[cur], cur, locale)).join(' / ')
-
+  const demoLabel = lang === 'pl' ? 'Zobacz przykładową stronę' : 'See a sample website'
+  const contact = lang === 'pl' ? 'Kontakt' : 'Contact'
   const jsonLd = buildJsonLd(lang, COMPANY_URL)
 
   return (
@@ -93,15 +94,16 @@ export default function Landing({ lang }: { lang: LandingLang }) {
             <span translate="no">Caffenacci Business</span>
           </a>
           <nav className="lp-nav" aria-label="Menu">
+            <a href="#demo">Demo</a>
             <a href="#features">{c.nav.features}</a>
             <a href="#pricing">{c.nav.pricing}</a>
             <a href="#faq">{c.nav.faq}</a>
-            <a href="#contact">{lang === 'pl' ? 'Kontakt' : 'Contact'}</a>
+            <a href="#contact">{contact}</a>
             <a href={CUSTOMER_URL}>{c.nav.customer}</a>
           </nav>
           <div className="lp-header__actions">
             <a href={lang === 'pl' ? '/en' : '/'} hrefLang={lang === 'pl' ? 'en' : 'pl'}
-               className="lp-lang" translate="no">{lang === 'pl' ? 'EN' : 'PL'}</a>
+              className="lp-lang" translate="no">{lang === 'pl' ? 'EN' : 'PL'}</a>
             <a href="/logowanie" className="lp-link">{c.nav.login}</a>
             <a href="/rejestracja" className="lp-btn lp-btn--primary lp-btn--sm">{c.nav.register}</a>
           </div>
@@ -111,28 +113,32 @@ export default function Landing({ lang }: { lang: LandingLang }) {
       <main>
         <section className="lp-hero" aria-labelledby="lp-h1">
           <div className="lp-wrap lp-hero__in">
-            <p className="lp-eyebrow">{c.hero.eyebrow}</p>
-            <h1 id="lp-h1" className="lp-h1">{c.hero.h1}</h1>
-            <p className="lp-lead">{c.hero.lead}</p>
-            <div className="lp-cta-row">
-              <a href="/rejestracja" className="lp-btn lp-btn--primary">{c.hero.cta} <ArrowRight size={18} /></a>
-              <a href="/logowanie" className="lp-btn lp-btn--ghost">{c.hero.ctaSecondary}</a>
+            <div>
+              <h1 id="lp-h1" className="lp-h1">{c.hero.h1}</h1>
+              <p className="lp-lead">{c.hero.lead}</p>
+              <div className="lp-cta-row">
+                <a href="/rejestracja" className="lp-btn lp-btn--primary">{c.hero.cta}</a>
+                <a href="#demo" className="lp-btn lp-btn--ghost">{demoLabel}</a>
+              </div>
             </div>
-            <ul className="lp-points">
-              {c.hero.points.map(p => <li key={p}><Check size={16} /> {p}</li>)}
-            </ul>
-            {trialOn && <p className="lp-trial" role="note">{trialText}</p>}
+            <aside className="lp-ticket">
+              <p className="lp-ticket__price"><strong>{mainPrice}</strong> {c.pricing.perMonth}</p>
+              <ul>
+                {c.hero.points.map(p => <li key={p}><Check size={16} /> {p}</li>)}
+              </ul>
+              {trialOn && <p className="lp-ticket__trial">{trialText}</p>}
+            </aside>
           </div>
         </section>
+
+        <DemoShowcase lang={lang} />
 
         <section className="lp-section" aria-labelledby="lp-benefits">
           <div className="lp-wrap">
             <h2 id="lp-benefits" className="lp-h2">{c.benefits.title}</h2>
-            <div className="lp-grid lp-grid--3">
+            <div className="lp-benefits">
               {c.benefits.items.map(i => (
-                <article key={i.title} className="lp-card">
-                  <h3>{i.title}</h3><p>{i.text}</p>
-                </article>
+                <article key={i.title}><h3>{i.title}</h3><p>{i.text}</p></article>
               ))}
             </div>
           </div>
@@ -142,61 +148,58 @@ export default function Landing({ lang }: { lang: LandingLang }) {
           <div className="lp-wrap">
             <h2 id="lp-features" className="lp-h2">{c.features.title}</h2>
             <p className="lp-sub">{c.features.intro}</p>
-            <div className="lp-grid lp-grid--4">
+            <ul className="lp-features">
               {c.features.items.map(f => {
                 const Icon = ICONS[f.icon]
                 return (
-                  <article key={f.title} className="lp-card lp-card--feature">
-                    <span className="lp-icon" aria-hidden="true"><Icon size={22} /></span>
-                    <h3>{f.title}</h3><p>{f.text}</p>
-                  </article>
+                  <li key={f.title}>
+                    <span aria-hidden="true"><Icon size={22} /></span>
+                    <div><h3>{f.title}</h3><p>{f.text}</p></div>
+                  </li>
                 )
               })}
-            </div>
-            <p className="lp-bonus">{c.features.bonus} <a href={CUSTOMER_URL}>{c.features.bonusLink} →</a></p>
-          </div>
-        </section>
-
-        <section className="lp-section" aria-labelledby="lp-seo">
-          <div className="lp-wrap lp-narrow">
-            <h2 id="lp-seo" className="lp-h2">{c.seo.title}</h2>
-            <p className="lp-sub">{c.seo.intro}</p>
-            <ul className="lp-checks">
-              {c.seo.items.map(i => <li key={i}><Check size={18} /> {i}</li>)}
             </ul>
-            <p className="lp-note">{c.seo.note}</p>
+            <p className="lp-bonus">{c.features.bonus} <a href={CUSTOMER_URL}>{c.features.bonusLink}</a></p>
           </div>
         </section>
 
-        <section className="lp-section lp-section--alt" aria-labelledby="lp-steps">
+        <section className="lp-section" aria-labelledby="lp-steps">
           <div className="lp-wrap">
             <h2 id="lp-steps" className="lp-h2">{c.steps.title}</h2>
-            <ol className="lp-grid lp-grid--3 lp-steps">
-              {c.steps.items.map((s, n) => (
-                <li key={s.title} className="lp-card">
-                  <span className="lp-step-n" aria-hidden="true">{n + 1}</span>
-                  <h3>{s.title}</h3><p>{s.text}</p>
-                </li>
-              ))}
+            <ol className="lp-steps">
+              {c.steps.items.map(s => <li key={s.title}><h3>{s.title}</h3><p>{s.text}</p></li>)}
             </ol>
           </div>
         </section>
 
+        <section className="lp-section lp-section--alt" aria-labelledby="lp-seo">
+          <div className="lp-wrap lp-split">
+            <div>
+              <h2 id="lp-seo" className="lp-h2">{c.seo.title}</h2>
+              <p className="lp-sub">{c.seo.intro}</p>
+              <p className="lp-note">{c.seo.note}</p>
+            </div>
+            <ul className="lp-checks">
+              {c.seo.items.map(i => <li key={i}><Check size={18} /> {i}</li>)}
+            </ul>
+          </div>
+        </section>
+
         <section id="pricing" className="lp-section" aria-labelledby="lp-pricing">
-          <div className="lp-wrap lp-narrow">
-            <h2 id="lp-pricing" className="lp-h2">{c.pricing.title}</h2>
-            <p className="lp-sub">{c.pricing.intro}</p>
+          <div className="lp-wrap lp-split">
+            <div>
+              <h2 id="lp-pricing" className="lp-h2">{c.pricing.title}</h2>
+              <p className="lp-sub">{c.pricing.intro}</p>
+              {c.pricing.notes.map(n => <p key={n} className="lp-fine">{n}</p>)}
+            </div>
             <div className="lp-price">
-              <div className="lp-price__amount">
-                <strong>{mainPrice}</strong> <span>{c.pricing.perMonth}</span>
-              </div>
+              <p className="lp-price__amount"><strong>{mainPrice}</strong> {c.pricing.perMonth}</p>
               <p className="lp-price__alt">{c.pricing.others} {otherPrices}</p>
-              {trialOn && <p className="lp-trial lp-trial--card">{trialText}</p>}
+              {trialOn && <p className="lp-price__trial">{trialText}</p>}
               <ul className="lp-checks">
                 {c.pricing.includes.map(i => <li key={i}><Check size={18} /> {i}</li>)}
               </ul>
               <a href="/rejestracja" className="lp-btn lp-btn--primary lp-btn--block">{c.pricing.cta}</a>
-              {c.pricing.notes.map(n => <p key={n} className="lp-fine">{n}</p>)}
             </div>
           </div>
         </section>
@@ -205,20 +208,10 @@ export default function Landing({ lang }: { lang: LandingLang }) {
           <div className="lp-wrap lp-narrow">
             <h2 id="lp-faq" className="lp-h2">{c.faq.title}</h2>
             {c.faq.items.map(i => (
-              <section key={i.q} className={`lp-faq${openFaq.has(i.q) ? ' is-open' : ''}`}>
-                <h3 className="lp-faq__question">
-                  <button type="button" aria-expanded={openFaq.has(i.q)}
-                    onClick={() => setOpenFaq(current => {
-                      const next = new Set(current)
-                      if (next.has(i.q)) next.delete(i.q)
-                      else next.add(i.q)
-                      return next
-                    })}>{i.q}</button>
-                </h3>
-                <div className="lp-faq__answer" aria-hidden={!openFaq.has(i.q)}>
-                  <div className="lp-faq__answer-inner"><p>{i.a}</p></div>
-                </div>
-              </section>
+              <details key={i.q} className="lp-faq">
+                <summary><h3>{i.q}</h3><Plus size={18} aria-hidden="true" /></summary>
+                <p>{i.a}</p>
+              </details>
             ))}
           </div>
         </section>
@@ -229,17 +222,17 @@ export default function Landing({ lang }: { lang: LandingLang }) {
           <div className="lp-wrap lp-narrow">
             <h2 id="lp-final" className="lp-h2">{c.final.title}</h2>
             <p className="lp-lead">{c.final.text}</p>
-            <a href="/rejestracja" className="lp-btn lp-btn--primary">{c.final.cta} <ArrowRight size={18} /></a>
+            <a href="/rejestracja" className="lp-btn lp-btn--primary">{c.final.cta}</a>
           </div>
         </section>
       </main>
 
       <footer className="lp-footer">
         <div className="lp-wrap lp-footer__in">
-          <span><strong translate="no">Caffenacci Business</strong> · {c.footer.tagline}</span>
+          <span><strong translate="no">Caffenacci Business</strong>: {c.footer.tagline}</span>
           <span className="lp-footer__links">
             <a href={CUSTOMER_URL}>{c.footer.customer}</a>
-            <a href="#contact">{lang === 'pl' ? 'Kontakt' : 'Contact'}</a>
+            <a href="#contact">{contact}</a>
             <a href="/logowanie">{c.nav.login}</a>
             <a href={lang === 'pl' ? '/en' : '/'} hrefLang={lang === 'pl' ? 'en' : 'pl'}>{lang === 'pl' ? 'English' : 'Polski'}</a>
           </span>
