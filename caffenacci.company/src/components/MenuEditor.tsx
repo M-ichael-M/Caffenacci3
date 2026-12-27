@@ -1,5 +1,5 @@
-import { useState, useCallback, useEffect } from 'react'
-import { Leaf, Flame, Ban, X, Plus } from 'lucide-react'
+import { useState, useCallback, useEffect, useRef } from 'react'
+import { Leaf, Flame, Ban, X, Plus, GripVertical, ListOrdered } from 'lucide-react'
 import { API_URL } from '../config'
 import { useI18n } from '../i18n'
 import { useCafeSettings } from './CafeSettingsContext'
@@ -45,6 +45,16 @@ function emptyItem(): MenuItemDraft {
 function emptySection(): MenuSectionDraft {
   return { id: uid(), name: '', items: [emptyItem()] }
 }
+
+function moveEntry<T>(entries: T[], from: number, to: number): T[] {
+  if (from < 0 || to < 0 || from >= entries.length || to >= entries.length || from === to) return entries
+  const next = [...entries]
+  const [entry] = next.splice(from, 1)
+  next.splice(to, 0, entry)
+  return next
+}
+
+type SortEntry = { kind: 'section'; id: string } | { kind: 'item'; id: string; sectionId: string }
 
 function serverToLocal(sections: ServerSection[]): MenuSectionDraft[] {
   return sections.map(s => ({
@@ -136,6 +146,10 @@ export default function MenuEditor({ token, onClose }: Props) {
   const [saveError, setSaveError] = useState<string | null>(null)
   const [saveSuccess, setSaveSuccess] = useState(false)
   const [hasExisting, setHasExisting] = useState(false)
+  const [sorting, setSorting] = useState(false)
+  const [dragging, setDragging] = useState<SortEntry | null>(null)
+  const dragRef = useRef<SortEntry | null>(null)
+  const sortBodyRef = useRef<HTMLDivElement>(null)
   const dlg = useDialog<HTMLDivElement>(requestClose, !fetchingMenu)
 
   // Load existing menu on mount
@@ -206,6 +220,63 @@ export default function MenuEditor({ token, onClose }: Props) {
     setSaveSuccess(false)
   }, [])
 
+  function moveSorted(entry: SortEntry, targetId: string) {
+    setSections(prev => {
+      if (entry.kind === 'section') {
+        return moveEntry(prev, prev.findIndex(s => s.id === entry.id), prev.findIndex(s => s.id === targetId))
+      }
+      return prev.map(s => s.id === entry.sectionId
+        ? { ...s, items: moveEntry(s.items, s.items.findIndex(i => i.id === entry.id), s.items.findIndex(i => i.id === targetId)) }
+        : s)
+    })
+    setSaveSuccess(false)
+  }
+
+  function moveByKeyboard(entry: SortEntry, direction: number) {
+    const entries = entry.kind === 'section' ? sections : sections.find(s => s.id === entry.sectionId)?.items ?? []
+    const target = entries[entries.findIndex(e => e.id === entry.id) + direction]
+    if (target) moveSorted(entry, target.id)
+  }
+
+  function handleSortMove(e: React.PointerEvent<HTMLDivElement>) {
+    const active = dragRef.current
+    if (!active || !e.currentTarget.hasPointerCapture(e.pointerId)) return
+    const hit = document.elementFromPoint(e.clientX, e.clientY)
+    const target = hit?.closest<HTMLElement>(active.kind === 'section' ? '[data-sort-section]' : '[data-sort-item]')
+    if (!target || !e.currentTarget.contains(target)) return
+    if (active.kind === 'item' && target.dataset.sortParent !== active.sectionId) return
+    const targetId = active.kind === 'section' ? target.dataset.sortSection : target.dataset.sortItem
+    if (!targetId || targetId === active.id) return
+    const entries = active.kind === 'section' ? sections : sections.find(s => s.id === active.sectionId)?.items ?? []
+    const from = entries.findIndex(item => item.id === active.id)
+    const to = entries.findIndex(item => item.id === targetId)
+    const rect = target.getBoundingClientRect()
+    if ((to > from && e.clientY >= rect.top + rect.height / 2) || (to < from && e.clientY <= rect.top + rect.height / 2)) {
+      moveSorted(active, targetId)
+    }
+  }
+
+  function sortHandle(entry: SortEntry, label: string) {
+    return (
+      <button
+        type="button" className="me-sort-handle" aria-label={label} title={label}
+        onPointerDown={e => {
+          if (e.button !== 0 || dragRef.current) return
+          e.preventDefault()
+          sortBodyRef.current?.setPointerCapture(e.pointerId)
+          dragRef.current = entry
+          setDragging(entry)
+        }}
+        onKeyDown={e => {
+          if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+            e.preventDefault()
+            moveByKeyboard(entry, e.key === 'ArrowUp' ? -1 : 1)
+          }
+        }}
+      ><GripVertical size={19} aria-hidden="true" /></button>
+    )
+  }
+
   // ── Save ─────────────────────────────────────────────────────────────
 
   const handleSave = async () => {
@@ -265,6 +336,7 @@ export default function MenuEditor({ token, onClose }: Props) {
       setHasExisting(true)
       setSavedSnapshot(JSON.stringify(sections))
       setSaveSuccess(true)
+      setSorting(false)
     } catch {
       setSaveError(t('common.genericError'))
     } finally {
@@ -300,7 +372,29 @@ export default function MenuEditor({ token, onClose }: Props) {
         </div>
 
         {/* Body */}
-        <div className="me-body">
+        <div className="me-body" ref={sortBodyRef} onPointerMove={handleSortMove}
+          onLostPointerCapture={() => { dragRef.current = null; setDragging(null) }}>
+          {sorting ? (
+            <div className="me-sort-list">
+              {sections.map((sec, si) => (
+                <div key={sec.id} data-sort-section={sec.id} className={`me-sort-section${dragging?.kind === 'section' && dragging.id === sec.id ? ' me-sort-active' : ''}`}>
+                  <div className="me-sort-section-header">
+                    {sortHandle({ kind: 'section', id: sec.id }, t('menuEditor.moveSection'))}
+                    <span className="me-section-number">{String(si + 1).padStart(2, '0')}</span>
+                    <strong>{sec.name || t('menuEditor.sectionPlaceholder')}</strong>
+                  </div>
+                  <div className="me-sort-items">
+                    {sec.items.map(item => (
+                      <div key={item.id} data-sort-item={item.id} data-sort-parent={sec.id} className={`me-sort-item${dragging?.kind === 'item' && dragging.id === item.id ? ' me-sort-active' : ''}`}>
+                        {sortHandle({ kind: 'item', id: item.id, sectionId: sec.id }, t('menuEditor.moveItem'))}
+                        <span>{item.name || t('menuEditor.itemNamePlaceholder')}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : <>
           {sections.map((sec, si) => (
             <div key={sec.id} className="me-section">
               {/* Section header */}
@@ -445,6 +539,7 @@ export default function MenuEditor({ token, onClose }: Props) {
             <Plus size={16} />
             {t('menuEditor.addSection')}
           </button>
+          </>}
         </div>
 
         {/* Footer */}
@@ -452,6 +547,9 @@ export default function MenuEditor({ token, onClose }: Props) {
           {saveError && <div className="form-error" role="alert">{saveError}</div>}
           {saveSuccess && <div className="form-success" role="status">{t('menuEditor.saved')}</div>}
           <div className="me-footer-actions">
+            <button type="button" className="btn btn--outline-dark me-sort-toggle" disabled={loading} onClick={() => { setSorting(v => !v); setSaveError(null); setSaveSuccess(false) }}>
+              <ListOrdered size={16} /> {sorting ? t('menuEditor.backToEdit') : t('menuEditor.reorder')}
+            </button>
             <button type="button" className="btn btn--outline-dark" onClick={requestClose}>
               {t('common.cancel')}
             </button>
