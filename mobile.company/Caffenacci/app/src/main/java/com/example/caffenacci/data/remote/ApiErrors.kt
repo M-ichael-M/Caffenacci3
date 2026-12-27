@@ -13,18 +13,15 @@ fun isBlockedError(e: Throwable): Boolean {
     }.getOrDefault(false)
 }
 
-/** Zwraca polski komunikat z pola "detail" odpowiedzi FastAPI (jeśli jest). */
+/** Po polsku pokazuje powód z backendu; po angielsku komunikat wg rodzaju błędu. */
 fun apiErrorMessage(e: Throwable, fallback: String): String {
+    val tr = com.example.caffenacci.AppLanguage::translate
+    if (e is java.io.IOException) return tr("Brak połączenia z serwerem.", "Cannot reach the server.")
+    if (e !is HttpException) return fallback
+    if (e.code() == 429) return tr("Zbyt wiele prób. Spróbuj później.", "Too many attempts. Try later.")
     if (com.example.caffenacci.AppLanguage.english) return fallback
-    if (e is HttpException) {
-        try {
-            val body = e.response()?.errorBody()?.string()
-            if (!body.isNullOrBlank()) {
-                val detail = Json.parseToJsonElement(body).jsonObject["detail"]
-                if (detail is JsonPrimitive && detail.isString) return detail.content
-            }
-        } catch (_: Exception) { /* ignore */ }
-        return fallback
-    }
-    return e.message ?: fallback
+    return runCatching {
+        val detail = Json.parseToJsonElement(e.response()?.errorBody()?.string() ?: "").jsonObject["detail"]
+        (detail as? JsonPrimitive)?.takeIf { it.isString }?.content
+    }.getOrNull() ?: fallback
 }

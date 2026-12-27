@@ -21,7 +21,7 @@ class MenuViewModel : ViewModel() {
                 val menu = api.getMenu(auth)
                 _uiState.update { it.copy(sections = menu.sections) }
             } catch (e: Exception) {
-                _uiState.update { it.copy(error = tr("Błąd wczytywania menu.", "Could not load menu.")) }
+                _uiState.update { it.copy(error = com.example.caffenacci.data.remote.apiErrorMessage(e, tr("Błąd wczytywania menu.", "Could not load menu."))) }
             } finally { _uiState.update { it.copy(loading = false) } }
         }
     }
@@ -29,6 +29,7 @@ class MenuViewModel : ViewModel() {
     fun toggleAvailability(api: ApiService, auth: String, itemId: String, isUnavailable: Boolean) {
         viewModelScope.launch {
             try {
+                _uiState.update { it.copy(error = null) }
                 api.setItemAvailability(auth, itemId, isUnavailable)
                 _uiState.update { state ->
                     state.copy(sections = state.sections.map { sec ->
@@ -38,7 +39,7 @@ class MenuViewModel : ViewModel() {
                     })
                 }
             } catch (e: Exception) {
-                _uiState.update { it.copy(error = tr("Błąd zapisu.", "Could not save.")) }
+                _uiState.update { it.copy(error = com.example.caffenacci.data.remote.apiErrorMessage(e, tr("Błąd zapisu.", "Could not save."))) }
             }
         }
     }

@@ -21,12 +21,13 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardCapitalization
 
 @Composable
-fun OrdersScreen(api: ApiService, auth: String, loyaltyEnabled: Boolean = false, modifier: Modifier = Modifier, viewModel: OrdersViewModel = viewModel()) {
+fun OrdersScreen(api: ApiService, auth: String, loyaltyEnabled: Boolean = false, refresh: String = "", modifier: Modifier = Modifier, viewModel: OrdersViewModel = viewModel()) {
     val state by viewModel.uiState.collectAsState()
     var tab by remember { mutableStateOf(0) }
     var completing by remember { mutableStateOf<OrderDto?>(null) }
+    var cancelling by remember { mutableStateOf<OrderDto?>(null) }
 
-    LaunchedEffect(Unit) { viewModel.load(api, auth) }
+    LaunchedEffect(refresh) { viewModel.load(api, auth) }
 
     Column(
         modifier
@@ -45,6 +46,7 @@ fun OrdersScreen(api: ApiService, auth: String, loyaltyEnabled: Boolean = false,
         }
         Spacer(Modifier.height(12.dp))
 
+        state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         val tabTitles = listOf(tr("Oczekujące (${state.pending.size})", "Pending (${state.pending.size})"), tr("Historia (${state.history.size})", "History (${state.history.size})"))
         TabRow(
             selectedTabIndex = tab,
@@ -71,13 +73,26 @@ fun OrdersScreen(api: ApiService, auth: String, loyaltyEnabled: Boolean = false,
                             showActions = tab == 0,
                             onDecide = { status ->
                                 if (status == "completed") completing = order
-                                else viewModel.decide(api, auth, order, status)
+                                else cancelling = order
                             },
                         )
                     }
                 }
             }
         }
+    }
+    cancelling?.let { order ->
+        AlertDialog(
+            onDismissRequest = { cancelling = null },
+            title = { Text(tr("Anulować zamówienie?", "Cancel order?")) },
+            text = { Text("${order.client_nick} · ${order.date} ${order.start_time}") },
+            confirmButton = {
+                Button(onClick = { cancelling = null; viewModel.decide(api, auth, order, "cancelled") }) {
+                    Text(tr("Anuluj zamówienie", "Cancel order"))
+                }
+            },
+            dismissButton = { TextButton(onClick = { cancelling = null }) { Text(tr("Wróć", "Back")) } },
+        )
     }
     completing?.let { order ->
         CompleteOrderDialog(

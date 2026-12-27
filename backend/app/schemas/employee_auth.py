@@ -26,6 +26,7 @@ class EmployeeVerifyOut(BaseModel):
     loyalty_enabled: bool
     orders_enabled: bool
     reservations_enabled: bool
+    loyalty_mode: str = "points"
     time_zone: str = "Europe/Warsaw"
     currency: str = "PLN"
 

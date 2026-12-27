@@ -22,6 +22,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.caffenacci.R
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.caffenacci.data.remote.ApiService
 import com.example.caffenacci.data.remote.dto.EmployeeVerifyResponseDto
 import com.example.caffenacci.ui.loyalty.LoyaltyScreen
@@ -54,6 +55,7 @@ fun MainScreen(info: EmployeeVerifyResponseDto, token: String, api: ApiService, 
     }
     var selected by remember { mutableStateOf(availableTabs.first()) }
     val auth = "Bearer $token"
+    val poll = rememberNotificationPoll(api, auth)
     var settingsOpen by remember { mutableStateOf(false) }
     if (settingsOpen) {
         com.example.caffenacci.LanguageSettingsDialog { settingsOpen = false }
@@ -120,7 +122,7 @@ fun MainScreen(info: EmployeeVerifyResponseDto, token: String, api: ApiService, 
                                 contentDescription = tab.label,
                             )
                         },
-                        label = { Text(tab.label) },
+                        label = { TabBadge(when (tab) { Tab.ORDERS -> poll?.pending_orders; Tab.RESERVATIONS -> poll?.pending_reservations; else -> null }) { Text(tab.label) } },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
                             indicatorColor = MaterialTheme.colorScheme.primaryContainer,
@@ -134,10 +136,10 @@ fun MainScreen(info: EmployeeVerifyResponseDto, token: String, api: ApiService, 
     ) { padding ->
         Modifier.padding(padding).let { mod ->
             when (selected) {
-                Tab.LOYALTY -> LoyaltyScreen(api, auth, currency = info.currency, modifier = mod)
-                Tab.ORDERS -> OrdersScreen(api, auth, loyaltyEnabled = info.loyalty_enabled, modifier = mod)
-                Tab.RESERVATIONS -> ReservationsScreen(api, auth, modifier = mod)
-                Tab.MENU -> MenuScreen(api, auth, currency = info.currency, modifier = mod)
+                Tab.LOYALTY -> LoyaltyScreen(api, auth, viewModel = viewModel(key = "l$token"), currency = info.currency, modifier = mod)
+                Tab.ORDERS -> OrdersScreen(api, auth, refresh = poll.ids("order"), viewModel = viewModel(key = "o$token"), loyaltyEnabled = info.loyalty_enabled && info.loyalty_mode == "points", modifier = mod)
+                Tab.RESERVATIONS -> ReservationsScreen(api, auth, refresh = poll.ids("reservation"), viewModel = viewModel(key = "r$token"), modifier = mod)
+                Tab.MENU -> MenuScreen(api, auth, viewModel = viewModel(key = "m$token"), currency = info.currency, modifier = mod)
             }
         }
     }

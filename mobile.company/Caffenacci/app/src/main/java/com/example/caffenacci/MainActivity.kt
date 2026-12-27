@@ -33,6 +33,16 @@ class MainActivity : ComponentActivity() {
                     is SessionState.Checking -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         CircularProgressIndicator()
                     }
+                    is SessionState.Offline -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        androidx.compose.foundation.layout.Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            androidx.compose.material3.Button(onClick = { appViewModel.retryVerify() }) {
+                                androidx.compose.material3.Text(tr("Brak połączenia. Spróbuj ponownie", "No connection. Retry"))
+                            }
+                            androidx.compose.material3.TextButton(onClick = { appViewModel.logout() }) {
+                                androidx.compose.material3.Text(tr("Wyloguj", "Sign out"))
+                            }
+                        }
+                    }
                     is SessionState.LoggedOut -> LoginScreen(
                         onLoggedIn = { url -> appViewModel.onLoggedIn(url) },
                         blocked = blocked,

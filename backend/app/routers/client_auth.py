@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-import random
+import secrets
 import string
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request, status
@@ -41,7 +41,7 @@ LOYALTY_CODE_ALPHABET = string.ascii_uppercase + string.digits
 
 def _generate_loyalty_code(db: Session) -> str:
     while True:
-        code = "".join(random.choices(LOYALTY_CODE_ALPHABET, k=8))
+        code = "".join(secrets.SystemRandom().choices(LOYALTY_CODE_ALPHABET, k=8))
         exists = db.query(Client).filter(Client.loyalty_code == code).first()
         if not exists:
             return code

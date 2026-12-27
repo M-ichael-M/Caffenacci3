@@ -27,6 +27,13 @@ fun QrScannerView(modifier: Modifier = Modifier, onCodeScanned: (String) -> Unit
     val lifecycleOwner = LocalLifecycleOwner.current
     var hasScanned by remember { mutableStateOf(false) }
 
+    DisposableEffect(Unit) {
+        onDispose {
+            val future = ProcessCameraProvider.getInstance(context)
+            future.addListener({ future.get().unbindAll() }, ContextCompat.getMainExecutor(context))
+        }
+    }
+
     AndroidView(
         modifier = modifier.fillMaxSize(),
         factory = { ctx ->

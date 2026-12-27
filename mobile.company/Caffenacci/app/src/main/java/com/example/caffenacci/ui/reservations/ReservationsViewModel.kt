@@ -31,7 +31,7 @@ class ReservationsViewModel : ViewModel() {
 
     fun load(api: ApiService, auth: String) {
         viewModelScope.launch {
-            _uiState.update { it.copy(loading = true, error = null) }
+            _uiState.update { it.copy(loading = it.settings == null, error = null) }
             try {
                 val settings = api.getReservationSettings(auth)
                 _uiState.update { it.copy(settings = settings) }
@@ -48,7 +48,8 @@ class ReservationsViewModel : ViewModel() {
             val day = api.getReservations(auth, date = date).reservations.sortedBy { it.start_time }
             _uiState.update { it.copy(dayReservations = day) }
         } else {
-            val all = api.getReservations(auth).reservations
+            val all = (api.getReservations(auth, status = "pending").reservations +
+                api.getReservations(auth, from = shiftDate(todayString(), -30)).reservations).distinctBy { it.id }
             val pending = all.filter { it.status == "pending" }
                 .sortedWith(compareBy({ it.date }, { it.start_time }))
             val history = all.filter { it.status != "pending" }

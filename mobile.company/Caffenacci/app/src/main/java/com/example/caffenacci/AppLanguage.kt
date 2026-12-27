@@ -9,7 +9,7 @@ object AppLanguage {
     var english by mutableStateOf(true)
         private set
     fun load(context: Context) {
-        english = context.getSharedPreferences("language", Context.MODE_PRIVATE).getBoolean("english", true)
+        english = context.getSharedPreferences("language", Context.MODE_PRIVATE).getBoolean("english", java.util.Locale.getDefault().language != "pl")
     }
     fun set(context: Context, useEnglish: Boolean) {
         english = useEnglish
@@ -28,6 +28,7 @@ fun LanguageSettingsDialog(onDismiss: () -> Unit) {
         title = { androidx.compose.material3.Text(tr("Ustawienia", "Settings")) },
         text = {
             androidx.compose.foundation.layout.Column {
+                com.example.caffenacci.ui.main.NotificationSettings()
                 androidx.compose.material3.Text(tr("Język", "Language"))
                 listOf(true to "English", false to "Polski").forEach { (english, label) ->
                     androidx.compose.foundation.layout.Row {

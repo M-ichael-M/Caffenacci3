@@ -30,7 +30,7 @@ class LoyaltyViewModel : ViewModel() {
                 val result = api.lookupLoyalty(auth, code)
                 _uiState.update { it.copy(lookup = result) }
             } catch (e: Exception) {
-                _uiState.update { it.copy(error = tr("Nie znaleziono użytkownika.", "Customer not found."), lookup = null) }
+                _uiState.update { it.copy(error = com.example.caffenacci.data.remote.apiErrorMessage(e, tr("Nie znaleziono użytkownika.", "Customer not found.")), lookup = null) }
             } finally { _uiState.update { it.copy(loading = false) } }
         }
     }
@@ -55,15 +55,24 @@ class LoyaltyViewModel : ViewModel() {
         api.resetStamps(auth, LoyaltyStampRequestDto(l.loyalty_code))
     }
 
+    private var busy = false
+
     private fun act(api: ApiService, auth: String, block: suspend () -> Unit) {
+        if (busy) return
+        busy = true
+        _uiState.update { it.copy(error = null, message = null) }
         viewModelScope.launch {
             try {
                 block()
-                _uiState.value.lookup?.let { search(api, auth, it.loyalty_code) }
                 _uiState.update { it.copy(message = tr("Zapisano.", "Saved.")) }
+                // błąd odświeżenia nie może wyglądać jak nieudany zapis
+                _uiState.value.lookup?.let { l ->
+                    runCatching { api.lookupLoyalty(auth, l.loyalty_code) }
+                        .onSuccess { fresh -> _uiState.update { it.copy(lookup = fresh) } }
+                }
             } catch (e: Exception) {
-                _uiState.update { it.copy(error = tr("Błąd operacji.", "Operation failed.")) }
-            }
+                _uiState.update { it.copy(error = com.example.caffenacci.data.remote.apiErrorMessage(e, tr("Błąd operacji.", "Operation failed."))) }
+            } finally { busy = false }
         }
     }
 }

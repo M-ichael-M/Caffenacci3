@@ -25,6 +25,7 @@ data class EmployeeVerifyResponseDto(
     val loyalty_enabled: Boolean,
     val orders_enabled: Boolean,
     val reservations_enabled: Boolean,
+    val loyalty_mode: String = "points",
     val time_zone: String = "Europe/Warsaw",
     val currency: String = "PLN",
 )

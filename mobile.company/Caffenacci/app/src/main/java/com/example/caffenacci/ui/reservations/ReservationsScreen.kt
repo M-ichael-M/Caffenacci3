@@ -35,14 +35,14 @@ import com.example.caffenacci.data.remote.dto.ReservationDto
 import com.example.caffenacci.data.remote.dto.ReservationSettingsDto
 
 @Composable
-fun ReservationsScreen(api: ApiService, auth: String, modifier: Modifier = Modifier, viewModel: ReservationsViewModel = viewModel()) {
+fun ReservationsScreen(api: ApiService, auth: String, refresh: String = "", modifier: Modifier = Modifier, viewModel: ReservationsViewModel = viewModel()) {
     val state by viewModel.uiState.collectAsState()
     var tab by remember { mutableStateOf(0) }
     var deciding by remember { mutableStateOf<Pair<ReservationDto, String>?>(null) }
     var deleting by remember { mutableStateOf<ReservationDto?>(null) }
     var adding by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) { viewModel.load(api, auth) }
+    LaunchedEffect(refresh) { viewModel.load(api, auth) }
 
     val settings = state.settings
 
@@ -56,7 +56,10 @@ fun ReservationsScreen(api: ApiService, auth: String, modifier: Modifier = Modif
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text(tr("Rezerwacje", "Reservations"), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+            Text(tr("Rezerwacje", "Reservations"), modifier = Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+            if (settings?.enabled == true && settings.mode == "simple") {
+                TextButton(onClick = { adding = true }) { Text(tr("+ Dodaj", "+ Add")) }
+            }
             FilledTonalIconButton(onClick = { viewModel.load(api, auth) }) {
                 Icon(Icons.Filled.Refresh, contentDescription = tr("Odśwież", "Refresh"))
             }
@@ -185,7 +188,8 @@ private fun SimpleContent(
                 EmptyHint(tr("Brak historii rezerwacji. Tu pojawią się zaakceptowane i odrzucone rezerwacje.", "Confirmed and rejected reservations will appear here."))
             } else {
                 Text(
-                    "${state.history.count { it.status == "confirmed" }} zaakceptowanych · ${state.history.count { it.status == "cancelled" }} odrzuconych",
+                    tr("Zaakceptowane: ", "Confirmed: ") + state.history.count { it.status == "confirmed" } +
+                        tr(" · Odrzucone: ", " · Rejected: ") + state.history.count { it.status == "cancelled" },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -261,6 +265,9 @@ private fun HistoryCard(r: ReservationDto, onDelete: () -> Unit) {
                     Text(tr("Wiadomość do klienta: „$it”", "Message to customer: “$it”"), style = MaterialTheme.typography.bodySmall, fontStyle = FontStyle.Italic, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Text(formatCreatedAt(r.created_at), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (confirmed) IconButton(onClick = onDelete) {
+                Icon(Icons.Filled.Delete, contentDescription = tr("Anuluj rezerwację", "Cancel reservation"))
             }
 
         }
@@ -443,6 +450,8 @@ private fun AddReservationDialog(
     onDismiss: () -> Unit,
     onSubmit: (ReservationCreateDto, done: (String?) -> Unit) -> Unit,
 ) {
+    var day by remember { mutableStateOf(date) }
+    val needsTable = settings.mode == "advanced"
     var tableId by remember { mutableStateOf(settings.tables.firstOrNull()?.id ?: "") }
     var menuOpen by remember { mutableStateOf(false) }
     var time by remember { mutableStateOf("12:00") }
@@ -454,15 +463,17 @@ private fun AddReservationDialog(
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
-    val table = settings.tables.find { it.id == tableId }
+    val table = settings.tables.find { it.id == tableId }.takeIf { needsTable }
     val field = Modifier.fillMaxWidth()
 
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
-        title = { Text("Nowa rezerwacja (${formatDateShort(date)})") },
+        title = { Text(tr("Nowa rezerwacja", "New reservation") + if (needsTable) " (${formatDateShort(date)})" else "") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Box {
+                if (!needsTable) OutlinedTextField(value = day, onValueChange = { day = it.take(10) },
+                    label = { Text(tr("Data (RRRR-MM-DD)", "Date (YYYY-MM-DD)")) }, singleLine = true, modifier = field)
+                if (needsTable) Box {
                     OutlinedButton(onClick = { menuOpen = true }, shape = RoundedCornerShape(16.dp), modifier = field) {
                         Text(table?.let { tableLabelFor(it) } ?: tr("Wybierz stolik", "Select a table"))
                     }
@@ -503,17 +514,17 @@ private fun AddReservationDialog(
                     val g = guests.toIntOrNull()
                     error = when {
                         name.isBlank() -> tr("Podaj imię i nazwisko gościa.", "Enter the guest's full name.")
-                        table == null -> tr("Wybierz stolik.", "Select a table.")
+                        needsTable && table == null -> tr("Wybierz stolik.", "Select a table.")
                         !Regex("^\\d{2}:\\d{2}$").matches(time) -> tr("Podaj godzinę w formacie HH:MM.", "Enter time in HH:MM format.")
                         g == null || g < 1 -> tr("Podaj liczbę gości.", "Enter the number of guests.")
-                        g > table.seats -> "Stolik ma tylko ${table.seats} miejsc."
+                        table != null && g > table.seats -> tr("Stolik ma tylko ${table.seats} miejsc.", "This table has only ${table.seats} seats.")
                         else -> null
                     }
-                    if (error == null && table != null && g != null) {
+                    if (error == null && g != null) {
                         busy = true
                         onSubmit(
                             ReservationCreateDto(
-                                table_id = table.id, date = date, start_time = time, guests = g,
+                                table_id = table?.id, date = if (needsTable) date else day, start_time = time, guests = g,
                                 guest_name = name.trim(),
                                 guest_phone = phone.trim().ifBlank { null },
                                 guest_email = email.trim().ifBlank { null },

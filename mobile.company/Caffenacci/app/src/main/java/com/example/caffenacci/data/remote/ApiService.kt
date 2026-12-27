@@ -13,6 +13,9 @@ interface ApiService {
     @GET("employee-auth/verify")
     suspend fun employeeVerify(@Header("Authorization") auth: String): EmployeeVerifyResponseDto
 
+    @GET("notifications/poll")
+    suspend fun poll(@Header("Authorization") auth: String): NotificationPollDto
+
     // Menu
     @GET("menu")
     suspend fun getMenu(@Header("Authorization") auth: String): MenuOutDto
@@ -26,7 +29,7 @@ interface ApiService {
 
     // Orders
     @GET("orders")
-    suspend fun getOrders(@Header("Authorization") auth: String, @Query("status") status: String? = null): OrderListDto
+    suspend fun getOrders(@Header("Authorization") auth: String, @Query("status") status: String? = null, @Query("date_from") from: String? = null): OrderListDto
 
     @PATCH("orders/{orderId}/status")
     suspend fun updateOrderStatus(
@@ -44,6 +47,7 @@ interface ApiService {
         @Header("Authorization") auth: String,
         @Query("date") date: String? = null,
         @Query("status") status: String? = null,
+        @Query("date_from") from: String? = null,
     ): ReservationListDto
 
     @PATCH("reservations/{id}/status")

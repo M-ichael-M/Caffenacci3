@@ -282,6 +282,8 @@ def save_profile(
     db.flush()
     for i, e in enumerate(payload.employees):
         prior = existing_by_id.get(getattr(e, "id", None))
+        if prior and (prior.email or "").lower() != (e.email or "").lower():
+            prior = None  # nowy e-mail = nowa osoba: stary dostęp wygasa
         db.add(ProfileEmployee(
             id=prior.id if prior else None,
             profile_id=profile.id,

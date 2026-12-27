@@ -15,6 +15,7 @@ import kotlinx.coroutines.launch
 sealed interface SessionState {
     data object Checking : SessionState
     data object LoggedOut : SessionState
+    data object Offline : SessionState
     data class LoggedIn(val info: EmployeeVerifyResponseDto, val token: String, val api: ApiService) : SessionState
 }
 
@@ -59,9 +60,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             _state.value = SessionState.LoggedIn(info, token, api)
         } catch (e: Exception) {
             if (com.example.caffenacci.data.remote.isBlockedError(e)) _blocked.value = true
-            // token invalid / access revoked / network — send back to login
-            repository.logout()
-            _state.value = SessionState.LoggedOut
+            if (e is retrofit2.HttpException && e.code() in listOf(401, 403)) {
+                repository.logout()
+                _state.value = SessionState.LoggedOut
+            } else _state.value = SessionState.Offline
         }
     }
 

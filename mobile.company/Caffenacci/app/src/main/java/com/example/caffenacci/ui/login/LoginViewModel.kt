@@ -48,9 +48,10 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
                 if (!url.startsWith("http://") && !url.startsWith("https://")) url = "http://$url"
                 val api = RetrofitProvider.create(url)
                 repository.login(api, s.cafeCode, s.employeeCode)
+                _uiState.update { it.copy(cafeCode = "", employeeCode = "") }
                 onSuccess(url)
             } catch (e: Exception) {
-                _uiState.update { it.copy(error = tr("Nie udało się zalogować.", "Sign-in failed.")) }
+                _uiState.update { it.copy(error = com.example.caffenacci.data.remote.apiErrorMessage(e, tr("Nie udało się zalogować.", "Sign-in failed."))) }
             } finally {
                 _uiState.update { it.copy(loading = false) }
             }

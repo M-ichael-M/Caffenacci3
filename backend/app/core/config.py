@@ -35,7 +35,7 @@ class Settings(BaseSettings):
     PREVIEW_COOKIE_NAME: str = "caffenacci_preview"
     PREVIEW_COOKIE_DOMAIN: str | None = None
     PREVIEW_COOKIE_SAMESITE: Literal["lax", "strict", "none"] = "lax"
-    EMPLOYEE_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 30
+    EMPLOYEE_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 3650
     # Immediate proxy peers allowed to supply CF-Connecting-IP.
     TRUSTED_CF_PROXY_NETWORKS: str = "127.0.0.1/32,::1/128"
 

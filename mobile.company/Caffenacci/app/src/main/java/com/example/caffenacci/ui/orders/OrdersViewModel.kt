@@ -23,9 +23,10 @@ class OrdersViewModel : ViewModel() {
 
     fun load(api: ApiService, auth: String) {
         viewModelScope.launch {
-            _uiState.update { it.copy(loading = true, error = null) }
+            _uiState.update { it.copy(loading = it.pending.isEmpty() && it.history.isEmpty(), error = null) }
             try {
-                val all = api.getOrders(auth).orders
+                val from = com.example.caffenacci.ui.reservations.shiftDate(com.example.caffenacci.ui.reservations.todayString(), -7)
+                val all = (api.getOrders(auth, status = "pending").orders + api.getOrders(auth, from = from).orders).distinctBy { it.id }
                 _uiState.update {
                     it.copy(
                         pending = all.filter { o -> o.status == "pending" }

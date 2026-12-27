@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-import random
+import secrets
 import string
 from datetime import datetime, timedelta
 
@@ -35,7 +35,7 @@ CODE_ALPHABET = string.ascii_uppercase + string.digits
 
 def _generate_code(db: Session, *, check_employee: bool, check_cafe: bool) -> str:
     while True:
-        code = "".join(random.choices(CODE_ALPHABET, k=8))
+        code = "".join(secrets.SystemRandom().choices(CODE_ALPHABET, k=8))
         exists = False
         if check_employee:
             exists = exists or db.query(ProfileEmployee).filter(ProfileEmployee.invite_code == code).first()
@@ -135,16 +135,14 @@ def employee_login(payload: EmployeeLoginIn, request: Request, db: Session = Dep
     if not employee:
         raise HTTPException(401, detail="Nieprawidłowy kod pracownika.")
 
-    if not employee.access_enabled:
-        if not employee.invite_code_expires_at or utcnow() > employee.invite_code_expires_at:
-            raise HTTPException(
-                401,
-                detail="Kod zaproszenia wygasł. Poproś właściciela kawiarni o nowe zaproszenie.",
-            )
-        employee.access_enabled = True
-        employee.access_granted_at = utcnow()
-        db.commit()
-        db.refresh(employee)
+    if not employee.invite_code_expires_at or utcnow() > employee.invite_code_expires_at:
+        raise HTTPException(401, detail="Kod zaproszenia wygasł. Poproś właściciela kawiarni o nowe zaproszenie.")
+    employee.access_enabled = True
+    employee.access_granted_at = utcnow()
+    employee.invite_code = None  # kod działa tylko raz
+    employee.invite_code_expires_at = None
+    db.commit()
+    db.refresh(employee)
 
     token = create_access_token(
         data={"sub": employee.id, "role": "employee"},
@@ -194,6 +192,7 @@ def employee_verify(
         loyalty_enabled=bool(loyalty_settings and loyalty_settings.enabled),
         orders_enabled=bool(order_settings and order_settings.enabled),
         reservations_enabled=bool(res_settings and res_settings.enabled),
+        loyalty_mode=loyalty_settings.mode if loyalty_settings else "points",
         time_zone=cafe_tz_name(cafe.id, db),
         currency=cafe_currency(cafe.id, db),
     )

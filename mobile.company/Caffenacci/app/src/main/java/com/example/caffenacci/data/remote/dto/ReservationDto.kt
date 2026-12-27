@@ -33,7 +33,7 @@ data class ReservationSettingsDto(
 
 @Serializable
 data class ReservationCreateDto(
-    val table_id: String, val date: String, val start_time: String, val guests: Int,
+    val table_id: String? = null, val date: String, val start_time: String, val guests: Int,
     val guest_name: String, val guest_phone: String? = null, val guest_email: String? = null,
     val comment: String? = null, val client_id: String? = null,
 )

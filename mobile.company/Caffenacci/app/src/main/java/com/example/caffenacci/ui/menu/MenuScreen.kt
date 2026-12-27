@@ -38,6 +38,7 @@ fun MenuScreen(api: ApiService, auth: String, currency: String = "PLN", modifier
         }
         Spacer(Modifier.height(12.dp))
 
+        state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         if (state.loading) {
             Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         } else {

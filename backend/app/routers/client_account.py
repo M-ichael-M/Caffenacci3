@@ -179,7 +179,7 @@ def export_data(client: Client = Depends(get_current_client), db: Session = Depe
              "comment": r.comment, "created_at": _iso(r.created_at)} for r in reviews
         ],
         "orders": [
-            {"cafe": cafe(o.cafe_id), "nick": o.client_nick, "pickup_date": o.date,
+            {"cafe": cafe(o.cafe_id), "nick": o.client_nick, "comment": o.comment, "pickup_date": o.date,
              "pickup_time": o.start_time, "status": _v(o.status), "cancelled_by": o.cancelled_by,
              "total_value": o.total_value, "currency": o.currency, "created_at": _iso(o.created_at),
              "items": [{"name": i.name, "unit_price": i.price, "quantity": i.quantity} for i in o.items]}
@@ -236,7 +236,7 @@ def purge_client(db: Session, client: Client):
         {Order.status: OrderStatus.cancelled, Order.cancelled_by: "client", Order.updated_at: now},
         synchronize_session=False)
     db.query(Order).filter(Order.client_id == cid).update(
-        {Order.client_id: None, Order.client_nick: DELETED_NAME}, synchronize_session=False)
+        {Order.client_id: None, Order.client_nick: DELETED_NAME, Order.comment: None}, synchronize_session=False)
 
     # 3) Rezerwacje: przyszłe anulujemy, wszystkie anonimizujemy.
     db.query(Reservation).filter(

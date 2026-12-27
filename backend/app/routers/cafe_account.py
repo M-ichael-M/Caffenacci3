@@ -7,6 +7,7 @@ from typing import Any
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response, status
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from app.core import customer_mail as cm
@@ -254,7 +255,7 @@ def export_data(cafe: Cafe = Depends(get_current_cafe), db: Session = Depends(ge
             "enabled": bool(order_settings and order_settings.enabled),
             "notify_email": bool(order_settings and order_settings.notify_email),
             "list": [
-                {"client_nick": o.client_nick, "pickup_date": o.date, "pickup_time": o.start_time,
+                {"client_nick": o.client_nick, "comment": o.comment, "pickup_date": o.date, "pickup_time": o.start_time,
                  "status": _v(o.status), "cancelled_by": o.cancelled_by, "total_value": o.total_value,
                  "currency": o.currency, "created_at": _iso(o.created_at),
                  "items": [{"name": i.name, "unit_price": i.price, "quantity": i.quantity}
