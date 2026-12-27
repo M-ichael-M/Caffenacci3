@@ -176,7 +176,7 @@ function Chip({ on, onClick, children, title }: {
 
 // ═════════════════════════════════════════════════════════════════════════
 
-export interface HomeInitial { query?: string; country?: string; badges?: string[] }
+export interface HomeInitial { query?: string; city?: string; country?: string; badges?: string[] }
 
 export default function HomePage({ token = null, initial }: { token?: string | null; initial?: HomeInitial }) {
   const { t, fmt, language } = useI18n()
@@ -260,6 +260,7 @@ export default function HomePage({ token = null, initial }: { token?: string | n
     try {
       const p = new URLSearchParams()
       if (query.trim()) p.set('q', query.trim())
+      if (initial?.city) p.set('city', initial.city)
       if (country) p.set('country', country)
       if (filters.nearby && coords) {
         p.set('lat', coords.lat.toFixed(3))
@@ -304,7 +305,7 @@ export default function HomePage({ token = null, initial }: { token?: string | n
     } finally {
       if (seq === seqRef.current) { setLoading(false); setSearched(true) }
     }
-  }, [query, country, filters, coords, token])
+  }, [query, initial?.city, country, filters, coords, token])
 
   useEffect(() => {
     if (!ready || view === 'map') return
@@ -549,7 +550,7 @@ export default function HomePage({ token = null, initial }: { token?: string | n
       {view === 'map' ? (
         <section className="home-results">
           {ready && <Suspense fallback={<div className="loading-state"><div className="loading-spinner" /></div>}>
-            <CafesMap query={query} country={country} />
+            <CafesMap query={query} country={country} city={initial?.city} />
           </Suspense>}
         </section>
       ) : <section className="home-results">

@@ -1,3 +1,4 @@
+import { apiErrorText } from '../../i18n/apiError'
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { CalendarDays, Users, X, RefreshCw, ArrowRight } from 'lucide-react'
 import { API_URL } from '../../config'
@@ -264,7 +265,7 @@ export default function MyReservationsTab({ token }: Props) {
         headers: { Authorization: `Bearer ${token}` },
       })
       const data = await res.json()
-      if (!res.ok) throw new Error(typeof data.detail === 'string' ? data.detail : t('resv.err_cancel'))
+      if (!res.ok) throw new Error(apiErrorText(data?.detail, t, 'resv.err_cancel'))
       setUpcoming(prev => prev.filter(x => x.id !== r.id))
       history.invalidate()
     } catch (err: unknown) {

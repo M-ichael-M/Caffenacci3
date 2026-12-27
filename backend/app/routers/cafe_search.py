@@ -176,6 +176,13 @@ def _haversine_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
     return 2 * 6371.0088 * math.asin(min(1.0, math.sqrt(a)))
 
 
+def _city_filter(city: str, db: Session):
+    # Miasto jest filtrem dokładnym, niezależnym od dopasowania tekstowego q.
+    if db.get_bind().dialect.name == "postgresql":
+        return norm(Cafe.city) == norm(literal(city))
+    return func.lower(Cafe.city) == city.lower()
+
+
 def _logo_url(cafe_id: str, profile: CafeProfile | None) -> str | None:
     return logo_url(cafe_id, profile.logo_path) if profile else None
 
@@ -222,6 +229,7 @@ MAX_MAP_POINTS = 3000
 def map_cafes(
     q: str | None = Query(None, max_length=200),
     country: str | None = Query(None, max_length=100),
+    city: str | None = Query(None, max_length=100),
     db: Session = Depends(get_db),
 ):
     query = (
@@ -247,6 +255,8 @@ def map_cafes(
             query = query.filter(or_(*[field.ilike(like) for field in fields]))
     if country and country.strip():
         query = query.filter(func.lower(Cafe.country) == country.strip().lower())
+    if city and city.strip():
+        query = query.filter(_city_filter(city.strip(), db))
 
     rows = query.order_by(Cafe.cafe_name).limit(MAX_MAP_POINTS).all()
     if not rows:
@@ -494,6 +504,7 @@ def _hydrate_page(
 def search_cafes(
     q: str | None = Query(None, max_length=200),
     country: str | None = Query(None, max_length=100),
+    city: str | None = Query(None, max_length=100),
     lat: float | None = Query(None, ge=-90, le=90),
     lng: float | None = Query(None, ge=-180, le=180),
     radius_km: float = Query(25, ge=1, le=MAX_RADIUS_KM),
@@ -571,6 +582,8 @@ def search_cafes(
     # ── Kraj ──
     if country and country.strip():
         query = query.filter(func.lower(Cafe.country) == country.strip().lower())
+    if city and city.strip():
+        query = query.filter(_city_filter(city.strip(), db))
 
     # ── Opinie (denormalizowane) ──
     if min_rating is not None:

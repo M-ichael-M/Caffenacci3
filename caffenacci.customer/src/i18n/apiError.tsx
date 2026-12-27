@@ -24,11 +24,65 @@ const API_ERRORS: Record<string, string> = {
   'Obecne hasło jest nieprawidłowe.': 'api.wrong_password',
   'Nowe hasło musi różnić się od obecnego.': 'api.same_password',
   'To jest Twój obecny adres e-mail.': 'api.same_email',
+  'Podaj liczbę gości od 1 do 50.': 'api.guests_range',
+  'Kawiarnia nie istnieje.': 'api.cafe_missing',
+  'Ta strona nie jest obecnie publicznie dostępna.': 'api.page_unavailable',
+  'Nieprawidłowa data lub godzina rezerwacji.': 'api.res_datetime',
+  'Nie można rezerwować w przeszłości.': 'api.res_past',
+  'Rezerwacje można składać maksymalnie 30 dni do przodu.': 'api.res_date_limit',
+  'Nie można rezerwować na bieżącą ani wcześniejszą godzinę — wybierz późniejszy termin.': 'api.res_future',
+  'W tym dniu kawiarnia jest zamknięta.': 'api.res_closed',
+  'Stolik jest już zajęty w tym terminie.': 'api.table_busy',
+  'Masz już rezerwację w tej kawiarni na ten dzień.': 'api.res_duplicate',
+  'Brak wolnego stolika tego typu w tym terminie.': 'api.table_unavailable',
+  'Ta kawiarnia nie przyjmuje rezerwacji online.': 'api.res_disabled',
+  'Ta kawiarnia nie obsługuje rezerwacji w trybie zaawansowanym.': 'api.res_mode',
+  'Wybrany stolik nie istnieje.': 'api.table_missing',
+  'Rezerwacja nie istnieje.': 'api.res_missing',
+  'Ta rezerwacja jest już anulowana.': 'api.res_cancelled',
+  'Rezerwacja ma już zmieniony status.': 'api.res_status',
+  'Nie można zamawiać na przeszłą datę.': 'api.order_past',
+  'Zamówienia można składać maksymalnie 3 dni do przodu.': 'api.order_date_limit',
+  'Kawiarnia jest zamknięta w wybranym dniu.': 'api.order_closed',
+  'Kawiarnia jest czynna zbyt krótko w tym dniu, aby przyjąć zamówienie.': 'api.order_short_hours',
+  'Na dzisiaj nie można już złożyć zamówienia — wybierz inną datę.': 'api.order_today',
+  'Każda pozycja zamówienia musi pochodzić z menu.': 'api.order_menu',
+  'Pozycja nie istnieje w menu tej kawiarni.': 'api.order_item_missing',
+  'Ta pozycja jest obecnie niedostępna.': 'api.order_item_unavailable',
+  'Ta kawiarnia nie przyjmuje zamówień online.': 'api.order_disabled',
+  'Zamówienie może zawierać maksymalnie 20 sztuk.': 'menu.order_limit',
+  'Masz już 3 aktywne zamówienia w tej kawiarni.': 'api.order_active_limit',
+  'Zamówienie nie istnieje.': 'api.order_missing',
+  'Zamówienie ma już zmieniony status.': 'api.order_status',
+  'Dodałeś już opinię o tej kawiarni.': 'api.review_duplicate',
+  'Opinia nie istnieje.': 'api.review_missing',
+  'Nie możesz edytować tej opinii.': 'api.review_edit',
+  'Nie możesz usunąć tej opinii.': 'api.review_delete',
 }
 
 /** Tłumaczy `detail` z API (string albo tablica 422) na język bieżącego słownika. */
 export function apiErrorText(detail: unknown, t: TFunction, fallbackKey: string): string {
   const msgs = detailMessages(detail)
   if (msgs.length === 0) return t(fallbackKey)
-  return msgs.map(m => (API_ERRORS[m] ? t(API_ERRORS[m]) : m)).join(' ')
+  return msgs.map(m => {
+    if (API_ERRORS[m]) return t(API_ERRORS[m])
+    const patterns: [RegExp, string][] = [
+      [/^Godzina poza zakresem pracy \((.+)\)\.$/, 'api.res_hours'],
+      [/^Za mało wolnych miejsc przy stole \((\d+) total\)\.$/, 'api.table_capacity'],
+      [/^Stolik ma tylko (\d+) miejsc\.$/, 'api.table_seats'],
+      [/^Rezerwację można anulować najpóźniej (\d+) minut przed jej terminem\.$/, 'api.res_cancel_deadline'],
+      [/^Zamówienie można anulować najpóźniej (\d+) minut przed godziną odbioru\.$/, 'api.order_cancel_deadline'],
+      [/^Na dzisiaj najwcześniejsza możliwa godzina odbioru to (\d{2}:\d{2})\.$/, 'api.order_earliest'],
+    ]
+    for (const [pattern, key] of patterns) {
+      const match = m.match(pattern)
+      if (match) return t(key, { value: match[1] })
+    }
+    if (/^Zamówienia na ten dzień przyjmujemy .+\.$/.test(m)) {
+      const ranges = m.match(/\d{2}:\d{2} do \d{2}:\d{2}/g)
+      if (ranges) return t('api.order_hours', { value: ranges.map(r => r.replace(' do ', '–')).join(', ') })
+    }
+    if (/^Zamówienie ma już status '.+' i nie może być anulowane\.$/.test(m)) return t('api.order_status')
+    return m
+  }).join(' ')
 }

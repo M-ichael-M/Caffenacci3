@@ -5,6 +5,8 @@ from enum import Enum
 from datetime import datetime
 
 MAX_ORDER_DAYS_AHEAD = 3
+MAX_ORDER_UNITS = 20
+MAX_ACTIVE_ORDERS_PER_CAFE = 3
 
 
 # ── Enums ──────────────────────────────────────────────────────────────────

@@ -9,6 +9,10 @@ export function detailMessages(detail: unknown): string[] {
   const out: string[] = []
   for (const raw of detail as Item[]) {
     if (!raw || typeof raw !== 'object') continue
+    if (raw.loc?.includes('guests') && ['missing', 'int_parsing', 'int_type', 'greater_than_equal', 'less_than_equal'].includes(raw.type ?? '')) {
+      out.push('Podaj liczbę gości od 1 do 50.')
+      continue
+    }
     if (raw.loc?.includes('email')) { out.push(EMAIL_MSG); continue }
     // komunikaty z naszych walidatorów (ValueError) — wbudowane błędy pydantic pomijamy
     if (raw.type === 'value_error' && typeof raw.msg === 'string') {

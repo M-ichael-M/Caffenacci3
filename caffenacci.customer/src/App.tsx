@@ -54,7 +54,7 @@ export default function App() {
   const listing = window.__LISTING__
   const urlQuery = new URLSearchParams(window.location.search).get('q')?.trim() ?? ''
   const homeInitial = listing
-    ? { query: listing.city, country: listing.country, badges: listing.badge ? [listing.badge] : [] }
+    ? { city: listing.city, country: listing.country, badges: listing.badge ? [listing.badge] : [] }
     : urlQuery
       ? { query: urlQuery }
       : undefined
@@ -93,8 +93,8 @@ export default function App() {
     }
     fetch(`${API_URL}/client-auth/me`, { headers: { Authorization: `Bearer ${stored.token}` } })
       .then(res => {
-        if (res.ok) setAuth(stored)
-        else clearClientAuth()
+        if ([401, 403, 404].includes(res.status)) clearClientAuth()
+        else setAuth(stored)
       })
       .catch(() => { setAuth(stored) })
       .finally(() => setCheckingSession(false))
@@ -218,7 +218,10 @@ export default function App() {
       />
 
       {showAccount ? (
-        <Suspense fallback={<Spinner />}><AccountDashboard auth={auth as ClientAuthState} onAccountDeleted={handleLogout} /></Suspense>
+        <Suspense fallback={<Spinner />}>
+          <AccountDashboard auth={auth as ClientAuthState} onAccountDeleted={handleLogout} />
+          <SeoHandoff />
+        </Suspense>
       ) : (
         <>
           <Suspense fallback={<PageSpinner />}>

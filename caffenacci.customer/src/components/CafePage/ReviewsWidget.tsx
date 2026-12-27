@@ -1,3 +1,4 @@
+import { apiErrorText } from '../../i18n/apiError'
 import { useState, useEffect, useCallback } from 'react'
 import { BadgeCheck, Star, Pencil } from 'lucide-react'
 import { API_URL } from '../../config'
@@ -244,7 +245,7 @@ export default function ReviewsWidget({ cafeId, average, count, reviews, require
       })
       if (!res.ok) {
         const e = await res.json()
-        throw new Error(e.detail || t('reviews.err_add'))
+        throw new Error(apiErrorText(e?.detail, t, 'reviews.err_add'))
       }
       const created: ReviewItem = await res.json()
       setList(prev => [created, ...prev])
@@ -274,7 +275,7 @@ export default function ReviewsWidget({ cafeId, average, count, reviews, require
       })
       if (!res.ok) {
         const e = await res.json()
-        throw new Error(e.detail || t('reviews.err_edit'))
+        throw new Error(apiErrorText(e?.detail, t, 'reviews.err_edit'))
       }
       const updated: ReviewItem = await res.json()
       const oldRating = myReview.rating
@@ -301,7 +302,7 @@ export default function ReviewsWidget({ cafeId, average, count, reviews, require
       })
       if (!res.ok && res.status !== 204) {
         const e = await res.json()
-        throw new Error(e.detail || t('reviews.err_delete'))
+        throw new Error(apiErrorText(e?.detail, t, 'reviews.err_delete'))
       }
       if (list.some(r => r.id === myReview.id)) setServerOffset(o => Math.max(0, o - 1))
       setList(prev => prev.filter(r => r.id !== myReview.id))

@@ -1,3 +1,4 @@
+import { apiErrorText } from '../../i18n/apiError'
 import { useState } from 'react'
 import { CalendarIcon } from './icons'
 import { API_URL } from '../../config'
@@ -37,7 +38,7 @@ export default function SimpleReservationForm({ cafeId, requireLogin, authToken,
       })
       if (!res.ok) {
         const e = await res.json()
-        throw new Error(e.detail || t('res.err'))
+        throw new Error(apiErrorText(e?.detail, t, 'res.err'))
       }
       setSuccess(true)
       setTimeout(() => { setSuccess(false); setOpen(false) }, 3500)

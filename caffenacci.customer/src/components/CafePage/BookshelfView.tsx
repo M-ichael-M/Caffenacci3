@@ -37,8 +37,6 @@ function Shelf({ cafeName, children }: Omit<Props, 'enabled'>) {
   const intro = nodes.filter(n => !n.props.id)
 
   const [active, setActive] = useState<string | null>(null)
-  // Otwarte już książki zostają zamontowane, więc koszyk i formularze nie znikają.
-  const [visited, setVisited] = useState<string[]>([])
   const flyRef = useRef<HTMLDivElement>(null)
   const flipRef = useRef<HTMLDivElement>(null)
   const rightRef = useRef<HTMLDivElement>(null)
@@ -81,7 +79,7 @@ function Shelf({ cafeName, children }: Omit<Props, 'enabled'>) {
     spineRef.current = spine
     const motion = !reduced()
     if (motion) setStage('fly')
-    flushSync(() => { setVisited(v => (v.includes(id) ? v : [...v, id])); setActive(id) })
+    flushSync(() => setActive(id))
     scrollRef.current!.scrollTop = 0
     if (motion) {
       const a = fly(false); await a.finished
@@ -148,7 +146,7 @@ function Shelf({ cafeName, children }: Omit<Props, 'enabled'>) {
           </div>
           <div className="bk-page bk-page--right" ref={rightRef}>
             <div className="bk-page__scroll" ref={scrollRef}>
-              {books.filter(b => visited.includes(b.id)).map(b => (
+              {books.map(b => (
                 <div key={b.id} hidden={b.id !== active}>{b.node}</div>
               ))}
             </div>

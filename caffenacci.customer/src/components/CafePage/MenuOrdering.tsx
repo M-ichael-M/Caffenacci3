@@ -20,6 +20,7 @@ interface MenuItem {
 }
 interface MenuSection { id: string; name: string; items: MenuItem[] }
 interface CartLine { item: MenuItem; qty: number }
+const MAX_ORDER_UNITS = 20
 
 interface Props {
   cafeId: string
@@ -65,6 +66,7 @@ export default function MenuOrdering({
     prefetchCheckout()
     requireLogin(() => {
       setCart(prev => {
+        if (Object.values(prev).reduce((sum, line) => sum + line.qty, 0) >= MAX_ORDER_UNITS) return prev
         const existing = prev[item.id]
         return { ...prev, [item.id]: { item, qty: (existing?.qty ?? 0) + 1 } }
       })
@@ -115,7 +117,7 @@ export default function MenuOrdering({
                       <div className="cp-qty-stepper">
                         <button type="button" onClick={() => decFromCart(item.id)}>−</button>
                         <span>{inCart}</span>
-                        <button type="button" onClick={() => addToCart(item)}>+</button>
+                        <button type="button" disabled={totalQty >= MAX_ORDER_UNITS} onClick={() => addToCart(item)}>+</button>
                       </div>
                     ) : (
                       <button
@@ -123,7 +125,7 @@ export default function MenuOrdering({
                         className="cp-add-btn"
                         data-track="menu_add"
                         onClick={() => addToCart(item)}
-                        disabled={previewMode}
+                        disabled={previewMode || totalQty >= MAX_ORDER_UNITS}
                         title={previewMode ? t('preview.unavailable') : undefined}
                       >
                         {t('menu.add')}
@@ -146,6 +148,7 @@ export default function MenuOrdering({
       {ordersEnabled && totalQty > 0 && (
         <div className="cp-cart-bar">
           <span>{t('menu.cart_summary', { count: totalQty, total: money(totalPrice) })}</span>
+          {totalQty >= MAX_ORDER_UNITS && <span role="status">{t('menu.order_limit')}</span>}
           <button type="button" className="btn btn--primary" data-track="checkout_open" style={{ width: 'auto', marginTop: 0 }}
             onMouseEnter={prefetchCheckout}
             onClick={() => requireLogin(() => setCheckoutOpen(true))}>

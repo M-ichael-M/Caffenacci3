@@ -279,3 +279,23 @@ def test_distance_sort_open_days_and_pagination_validation(search_client):
     assert client.get("/cafes/search", params={"limit": 0}).status_code == 422
     assert client.get("/cafes/search", params={"limit": 101}).status_code == 422
     assert client.get("/cafes/search", params={"offset": -1}).status_code == 422
+
+
+def test_city_filter_is_exact_for_search_and_map(search_client):
+    client, Session = search_client
+    with Session() as db:
+        _add_cafe(db, "Local", city="Kraków", lat=50.06, lng=19.94, location_visible=True)
+        other = _add_cafe(db, "Other", city="Warszawa", lat=52.23, lng=21.01, location_visible=True)
+        other.street = "Krakowska"
+        _add_cafe(db, "Suburb", city="Kraków Nowy", lat=50.1, lng=19.9, location_visible=True)
+        _add_cafe(db, "Abroad", city="Kraków", country="Inny kraj", lat=50.0, lng=19.9, location_visible=True)
+        db.commit()
+
+    for endpoint, key in (("/cafes/search", "results"), ("/cafes/map", "cafes")):
+        unfiltered = client.get(endpoint, params={"q": "Krak"}).json()[key]
+        assert "Other" in {row["cafe_name"] for row in unfiltered}
+        filtered = client.get(endpoint, params={"city": " kraków ", "country": "Polska"}).json()[key]
+        assert [row["cafe_name"] for row in filtered] == ["Local"]
+        combined = client.get(endpoint, params={"city": "Kraków", "country": "Polska", "q": "Other"}).json()[key]
+        assert combined == []
+        assert client.get(endpoint, params={"city": "x" * 101}).status_code == 422

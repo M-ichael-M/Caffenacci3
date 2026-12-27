@@ -1,3 +1,4 @@
+import { apiErrorText } from '../../i18n/apiError'
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { CalendarIcon } from './icons'
 import { API_URL } from '../../config'
@@ -257,11 +258,11 @@ export default function AdvancedReservationForm({ cafeId, requireLogin, authToke
         }
 
         const e = await res.json()
-        lastErrorMessage = e.detail || t('res.err')
+        lastErrorMessage = apiErrorText(e?.detail, t, 'res.err')
 
         // Ktoś zdążył zająć akurat ten stolik w międzyczasie — spróbuj
         // kolejnego wolnego egzemplarza z tej samej grupy zanim się poddamy.
-        const isConflict = res.status === 400 && /zajęt/i.test(lastErrorMessage)
+        const isConflict = res.status === 400 && typeof e?.detail === 'string' && /zajęt/i.test(e.detail)
         if (!isConflict) break
       } catch {
         lastErrorMessage = t('res.err')

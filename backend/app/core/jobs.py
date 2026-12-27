@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta, timezone
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -10,7 +10,7 @@ from app.core import analytics as analytics_svc
 from app.core import customer_mail as cm
 from app.core import email_challenges
 from app.core.slugs import purge_expired_slugs
-from app.core.cafe_time import cafe_datetime, cafe_now, cafe_today, cafe_tz_names, zone
+from app.core.cafe_time import cafe_datetime, cafe_now, cafe_tz_names, zone
 from app.core.database import SessionLocal, engine
 from app.core.time import utcnow
 from app.models.cafe import Cafe
@@ -20,11 +20,14 @@ from app.models.reservation import Reservation, ReservationStatus
 
 log = logging.getLogger(__name__)
 _LOCK_ID = 742193610
+ORDER_EXPIRATION_DELAY = timedelta(hours=3)
 
 
 def expire_stale_entries(db: Session) -> tuple[int, int]:
+    now = utcnow()
+    now_utc = now.replace(tzinfo=timezone.utc)
     # UTC+14 is the maximum, so candidates are dated no later than tomorrow UTC.
-    horizon = (datetime.now(timezone.utc).date() + timedelta(days=1)).isoformat()
+    horizon = (now_utc.date() + timedelta(days=1)).isoformat()
 
     orders = db.query(Order).filter(
         Order.status == OrderStatus.pending,
@@ -37,19 +40,18 @@ def expire_stale_entries(db: Session) -> tuple[int, int]:
     ).all()
 
     tzs = cafe_tz_names({x.cafe_id for x in [*orders, *reservations]}, db)
-    today = {cid: cafe_today(zone(name)).isoformat() for cid, name in tzs.items()}
 
     cafes = {c.id: c for c in db.query(Cafe).filter(Cafe.id.in_(list(tzs))).all()} if tzs else {}
     client_ids = {o.client_id for o in orders if o.client_id}
     emails = (dict(db.query(Client.id, Client.email).filter(Client.id.in_(client_ids)).all())
               if client_ids else {})
 
-    now = utcnow()
     n_orders = n_res = 0
     mails: list[cm.Mail] = []
 
     for order in orders:
-        if order.date < today[order.cafe_id]:
+        pickup = cafe_datetime(order.date, order.start_time, zone(tzs[order.cafe_id]))
+        if pickup.astimezone(timezone.utc) + ORDER_EXPIRATION_DELAY <= now_utc:
             changed = db.query(Order).filter(
                 Order.id == order.id, Order.status == OrderStatus.pending,
             ).update({Order.status: OrderStatus.cancelled, Order.cancelled_by: "system",

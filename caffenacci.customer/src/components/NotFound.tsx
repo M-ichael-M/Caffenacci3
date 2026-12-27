@@ -3,6 +3,7 @@ import { ArrowLeft, Coffee } from 'lucide-react'
 import logoCircle from '../assets/logo/logo_circle.png'
 import { useI18n } from '../i18n/I18nProvider'
 import { LanguageToggle } from '../i18n/siteLanguage'
+import SeoHandoff from './SeoHandoff'
 import './NotFound.css'
 
 export default function NotFound() {
@@ -22,6 +23,7 @@ export default function NotFound() {
 
   return (
     <div className="nf-page">
+      <SeoHandoff />
       <div className="nf-rings" aria-hidden="true" />
 
       <header className="nf-header">

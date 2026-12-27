@@ -12,7 +12,7 @@ interface MapCafe {
   is_open_now: boolean | null; open_time: string | null; close_time: string | null; closed_today: boolean
 }
 interface PinProps { slug: string; name: string; status: string; open: number }
-interface Props { query: string; country: string }
+interface Props { query: string; country: string; city?: string }
 
 const MAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty'
 const SOURCE = 'cafes'
@@ -57,7 +57,7 @@ function cafeList(items: PinProps[], t: TFunction): HTMLElement {
   return wrap
 }
 
-export default function CafesMap({ query, country }: Props) {
+export default function CafesMap({ query, country, city }: Props) {
   const { t, language } = useI18n()
   const tRef = useRef(t)
   tRef.current = t
@@ -132,6 +132,7 @@ export default function CafesMap({ query, country }: Props) {
       try {
         const p = new URLSearchParams()
         if (query.trim()) p.set('q', query.trim())
+        if (city) p.set('city', city)
         if (country) p.set('country', country)
         const qs = p.toString()
         const res = await fetch(`${API_URL}/cafes/map${qs ? `?${qs}` : ''}`, { signal: ctrl.signal })
@@ -142,7 +143,7 @@ export default function CafesMap({ query, country }: Props) {
       finally { if (!ctrl.signal.aborted) setLoading(false) }
     }, 350)
     return () => { clearTimeout(timer); ctrl.abort() }
-  }, [query, country])
+  }, [query, country, city])
 
   // Dane (teksty statusów zależą od języka)
   useEffect(() => {

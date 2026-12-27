@@ -1,3 +1,4 @@
+import { apiErrorText } from '../../i18n/apiError'
 import { useState, useEffect, useCallback } from 'react'
 import { ShoppingCart, ClipboardList, RefreshCw } from 'lucide-react'
 import { API_URL } from '../../config'
@@ -178,7 +179,7 @@ export default function MyOrdersTab({ token }: Props) {
         headers: { Authorization: `Bearer ${token}` },
       })
       const data = await res.json()
-      if (!res.ok) throw new Error(typeof data.detail === 'string' ? data.detail : t('ord.err_cancel'))
+      if (!res.ok) throw new Error(apiErrorText(data?.detail, t, 'ord.err_cancel'))
       setCurrent(prev => prev.filter(x => x.id !== o.id))
       history.invalidate()   // anulowane trafia do historii — pobierze się przy wejściu w zakładkę
     } catch (err: unknown) {

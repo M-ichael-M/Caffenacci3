@@ -1,0 +1,10 @@
+{
+  "ref": "caffenacci_public_images_assets",
+  "description": "Cache public images and assets",
+  "enabled": true,
+  "action": "set_cache_settings",
+  "expression": "(http.request.method in {\"GET\" \"HEAD\"} and (starts_with(http.request.uri.path, \"/profile/logo/\") or starts_with(http.request.uri.path, \"/profile/gallery/\") or starts_with(http.request.uri.path, \"/profile/og/\") or starts_with(http.request.uri.path, \"/news/image/\") or starts_with(http.request.uri.path, \"/assets/\")))",
+  "action_parameters": {
+    "cache": true
+  }
+}

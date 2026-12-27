@@ -34,7 +34,7 @@ from app.schemas.order import (
     OrderSettingsIn, OrderSettingsOut,
     ClientOrderIn,
     OrderStatusUpdate, OrderOut, OrderListOut,
-    MAX_ORDER_DAYS_AHEAD,
+    MAX_ORDER_DAYS_AHEAD, MAX_ORDER_UNITS, MAX_ACTIVE_ORDERS_PER_CAFE,
     ClientOrderOut, ClientOrderListOut,
 )
 from app.core.pagination import DATE_PATTERN, LIST_LIMIT, check_date_range, fetch_page
@@ -229,6 +229,22 @@ def create_order_as_client(
     tz = cafe_tz(cafe_id, db)
     _validate_order_date(payload.date, tz)
     _validate_order_time(cafe_id, payload.date, payload.start_time, db, tz)
+
+    if sum(item.quantity for item in payload.items) > MAX_ORDER_UNITS:
+        raise HTTPException(400, detail="Zamówienie może zawierać maksymalnie 20 sztuk.")
+
+    # A write lock on the client serializes concurrent creations for this account.
+    # UPDATE also acquires a write lock on SQLite, where FOR UPDATE is ignored.
+    db.query(Client).filter(Client.id == current_client.id).update(
+        {Client.id: Client.id}, synchronize_session=False,
+    )
+    active = db.query(Order).filter(
+        Order.cafe_id == cafe_id, Order.client_id == current_client.id,
+        Order.status == OrderStatus.pending,
+    ).count()
+    if active >= MAX_ACTIVE_ORDERS_PER_CAFE:
+        db.rollback()
+        raise HTTPException(409, detail="Masz już 3 aktywne zamówienia w tej kawiarni.")
 
     currency = cafe_currency(cafe_id, db)
     order = Order(

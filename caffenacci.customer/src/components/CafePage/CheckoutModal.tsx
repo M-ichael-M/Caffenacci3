@@ -1,3 +1,4 @@
+import { apiErrorText } from '../../i18n/apiError'
 import { useState, useMemo, useEffect } from 'react'
 import { CreditCardIcon } from './icons'
 import { API_URL } from '../../config'
@@ -94,7 +95,7 @@ export default function CheckoutModal({
       })
       if (!res.ok) {
         const e = await res.json()
-        throw new Error(e.detail || t('checkout.err'))
+        throw new Error(apiErrorText(e?.detail, t, 'checkout.err'))
       }
       onSuccess()
     } catch (err: unknown) {

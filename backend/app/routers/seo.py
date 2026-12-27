@@ -366,12 +366,9 @@ def _localize(site: PublicSiteOut, entries: dict[str, str]) -> PublicSiteOut:
 
 
 def _title(site: PublicSiteOut, u: dict) -> str:
-    kw = dict(name=site.cafe_name, city=site.city)
-    full = u["title_cafe"].format(**kw)
-    if len(full) <= TITLE_MAX:
-        return full
-    short = u["title_cafe_short"].format(**kw)
-    return short if len(short) <= TITLE_MAX else _clip(short, TITLE_MAX)
+    if not site.city:
+        return f"{site.cafe_name} | Caffenacci"
+    return u["title_cafe"].format(name=site.cafe_name, city=site.city)
 
 
 def _meta_description(site: PublicSiteOut, u: dict, lang: str) -> str:
@@ -387,6 +384,11 @@ def _meta_description(site: PublicSiteOut, u: dict, lang: str) -> str:
         name=site.cafe_name, city=site.city, street=site.street, no=site.building_number)
     budget = max(DESC_MAX - len(tail) - 1, 70) if tail else DESC_MAX
     return _clip(f"{_clip(lead, budget)} {tail}".strip(), DESC_MAX)
+
+
+def _schema_hours(opens: str, closes: str) -> tuple[str, str]:
+    # Midnight to midnight denotes a 24-hour opening in the source data.
+    return opens, "23:59" if opens == closes == "00:00" else closes
 
 
 def _json_ld(site: PublicSiteOut, url: str, base_url: str, lang_code: str,
@@ -405,7 +407,7 @@ def _json_ld(site: PublicSiteOut, url: str, base_url: str, lang_code: str,
             "@type": "PostalAddress",
             "streetAddress": f"{site.street} {site.building_number}",
             "addressLocality": site.city,
-            "addressCountry": site.country,
+            "addressCountry": "PL" if site.country.strip().casefold() in {"polska", "poland", "pl"} else site.country,
         },
         "currenciesAccepted": cur,
         "acceptsReservations": f"{url}#cp-reservations" if site.reservations_enabled else False,
@@ -437,8 +439,8 @@ def _json_ld(site: PublicSiteOut, url: str, base_url: str, lang_code: str,
             specs.append({
                 "@type": "OpeningHoursSpecification",
                 "dayOfWeek": f"https://schema.org/{DAYS_SCHEMA[h.day_of_week]}",
-                "opens": h.open_time,
-                "closes": h.close_time,
+                "opens": _schema_hours(h.open_time, h.close_time)[0],
+                "closes": _schema_hours(h.open_time, h.close_time)[1],
             })
     if specs:
         data["openingHoursSpecification"] = specs
@@ -451,7 +453,8 @@ def _json_ld(site: PublicSiteOut, url: str, base_url: str, lang_code: str,
         ok = (not e.is_closed) and e.open_time and e.close_time
         special.append({
             "@type": "OpeningHoursSpecification", "validFrom": e.date, "validThrough": e.date,
-            "opens": e.open_time if ok else "00:00", "closes": e.close_time if ok else "00:00",
+            "opens": e.open_time if ok else "00:00",
+            "closes": _schema_hours(e.open_time, e.close_time)[1] if ok else "00:00",
         })
     if special:
         data["specialOpeningHoursSpecification"] = special
@@ -844,7 +847,7 @@ def _build_home(index_html: str, db: Session, lang: str) -> str:
         alternates=_home_alternates(), og_locale=_OG_LOCALES[lang],
         og_alternates=[_OG_LOCALES["en" if lang == "pl" else "pl"]],
         image=_abs(DEFAULT_OG_IMAGE), image_type="image/jpeg", image_w=1200, image_h=630,
-        image_alt="Caffenacci – kawiarnie w Twojej okolicy", image_large=True,
+        image_alt=u["home_image_alt"], image_large=True,
         jsonld_list=[_safe_json(x) for x in ld],
     )
     body = _LIST_TPL.render(crumbs=None, h1=u["home_h1"], intro=u["home_intro"], sections=sections)
@@ -955,7 +958,7 @@ def _build_city(index_html: str, db: Session, lang: str, city_slug: str, badge_k
         alternates=_listing_alternates(city_slug, badge_key), og_locale=_OG_LOCALES[lang],
         og_alternates=[_OG_LOCALES["en" if lang == "pl" else "pl"]],
         image=_abs(DEFAULT_OG_IMAGE), image_type="image/jpeg", image_w=1200, image_h=630,
-        image_alt=f"Caffenacci – kawiarnie w {city}", image_large=True,
+        image_alt=u["city_image_alt"].format(city=city), image_large=True,
         jsonld_list=[_safe_json(x) for x in ld],
     )
     body = _LIST_TPL.render(crumbs=crumbs, h1=h1, intro=intro, sections=sections)

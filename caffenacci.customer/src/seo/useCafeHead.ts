@@ -7,24 +7,14 @@ export interface CafeSeoData {
   logo_url: string | null
 }
 
-const TITLE_MAX = 70
-
 function buildCafeTitle(name: string, city: string | undefined, lang: string): string {
   const isPl = lang === 'pl'
   if (!city) {
     return `${name} | Caffenacci`
   }
-  const full = isPl
-    ? `${name} – kawiarnia w ${city} | Menu, godziny, opinie`
+  return isPl
+    ? `${name} – kawiarnia, ${city} | Menu, godziny, opinie`
     : `${name} – café in ${city} | Menu, hours, reviews`
-  if (full.length <= TITLE_MAX) return full
-
-  const short = isPl
-    ? `${name} – kawiarnia w ${city} | Caffenacci`
-    : `${name} – café in ${city} | Caffenacci`
-  if (short.length <= TITLE_MAX) return short
-
-  return `${name} – ${city}`
 }
 
 // JSON-LD, canonical, OG itd. generuje backend (routers/seo.py). Tu zostaje tylko to,
