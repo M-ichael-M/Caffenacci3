@@ -8,10 +8,9 @@ import LanguageSwitcher from './LanguageSwitcher'
 import { useI18n } from '../i18n'
 import { useNotifications } from './NotificationsProvider'
 import { useDialog } from '../hooks/useDialogs'
+import type { TabId } from '../panelNavigation'
 
-export type TabId =
-  | 'overview' | 'analytics' | 'menu' | 'orders' | 'reservations'
-  | 'loyalty'  | 'reviews' | 'news' | 'profile' | 'website' | 'billing' | 'account'
+export type { TabId } from '../panelNavigation'
 
 type TabIcon = React.ComponentType<{ size?: number; strokeWidth?: number }>
 
@@ -59,6 +58,7 @@ function NavList({ activeTab, onSelectTab }: { activeTab: TabId; onSelectTab: (t
         <button
           key={tab.id}
           type="button"
+          aria-current={activeTab === tab.id ? 'page' : undefined}
           className={`sidebar__link${activeTab === tab.id ? ' sidebar__link--active' : ''}`}
           onClick={() => onSelectTab(tab.id)}
         >

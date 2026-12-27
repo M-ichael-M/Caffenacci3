@@ -12,6 +12,7 @@ import { CafeSettingsProvider } from './components/CafeSettingsContext'
 import { UnsavedChangesProvider } from './hooks/useUnsavedChanges'
 import { loadAuth, saveAuth, clearAuth, type AuthState } from './authStorage'
 import { SESSION_EXPIRED_EVENT } from './sessionGuard'
+import { tabFromLocation } from './panelNavigation'
 
 const LoginForm    = lazy(() => import('./components/LoginForm'))
 const RegisterForm = lazy(() => import('./components/RegisterForm'))
@@ -44,6 +45,7 @@ function viewFromLocation(): View {
     return h === '#rejestracja' ? 'register'
       : h === '#logowanie' ? 'login'
       : h === '#reset-hasla' ? 'reset'
+      : tabFromLocation() ? 'login'
       : 'landing'
   }
   return 'notFound'
@@ -160,7 +162,9 @@ export default function App() {
     saveAuth(state)
     setSessionExpired(false)
     setAuth(state)
-    history.replaceState(null, '', landingLang() === 'en' ? '/en' : '/')
+    const requestedTab = tabFromLocation()
+    const destination = landingLang() === 'en' ? '/en' : '/'
+    history.replaceState(null, '', requestedTab ? `${destination}?tab=${requestedTab}` : destination)
     setView('dashboard')
     fetchProfile(data.access_token)
   }

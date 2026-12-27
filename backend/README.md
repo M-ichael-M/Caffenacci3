@@ -147,6 +147,29 @@ const profile = await fetch("http://localhost:8000/me", {
 
 ## Produkcja
 
+### Nginx — kompresja i upload
+
+`nginx-api.conf` zawiera ustawienia do włączenia w istniejącym bloku `location`
+przekazującym żądania do API. Skopiuj plik na serwer i dodaj w tym bloku
+`include /etc/nginx/snippets/caffenacci-nginx-api.conf;` (dostosuj ścieżkę do
+miejsca instalacji). Limit 12 MiB obejmuje całe żądanie, w tym narzut multipart.
+Limity plików w aplikacji pozostają bez zmian, w tym 10 MiB na zdjęcie.
+
+`caffenacci.company/nginx.conf` jest fragmentem konfiguracji bloku `server`
+strony firmy. Ustawia gzip i roczny cache dla wersjonowanych plików Vite w
+`/assets/`. Jeśli klient jest serwowany przez osobny vhost, dodaj analogiczny
+blok `/assets/` również tam, o ile katalog zawiera wyłącznie wersjonowane pliki.
+
+Po instalacji sprawdź konfigurację przez `nginx -t`, a następnie przeładuj
+nginx. Sprawdź nagłówki publicznych adresów poleceniami `curl -I -H
+"Accept-Encoding: gzip" https://HOST/` oraz `curl -I
+https://HOST/assets/PLIK_Z_HASH_TEXTU.js` (podstaw istniejący plik). Dla API
+sprawdź też upload zdjęcia większego niż 1 MiB i mniejszego niż 10 MiB.
+Jeśli ruch przechodzi przez Cloudflare, zweryfikuj nagłówki na publicznym
+adresie i limit rozmiaru żądania w ustawieniach strefy.
+
+### Konfiguracja aplikacji
+
 - Ustaw `DATABASE_URL` na PostgreSQL, np. `postgresql+psycopg://user:pass@host/dbname`
 - Wygeneruj silny `SECRET_KEY`: `openssl rand -hex 32`
 - Schemat bazy zmieniaj wyłącznie migracjami Alembic. `create_all` działa tylko

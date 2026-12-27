@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, lazy, Suspense } from 'react'
+import { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react'
 import { useNavigationGuard } from '../hooks/useUnsavedChanges'
 import Sidebar, { type TabId } from './Sidebar'
 import { ClipboardList, Coffee, Pencil, Leaf, Flame, Ban } from 'lucide-react'
@@ -8,6 +8,7 @@ import { useCafeSettings, useMoney } from './CafeSettingsContext'
 import { NotificationsProvider } from './NotificationsProvider'
 import OverviewTab from './OverviewTab'
 import AccountDetails, { type MeProfile } from './AccountDetails'
+import { panelIndex, tabFromLocation, tabUrl } from '../panelNavigation'
 
 // Zakładki ładowane na żądanie — maplibre-gl (ProfileTab → LocationPicker)
 // nie trafia do głównego bundla.
@@ -76,11 +77,82 @@ export default function Dashboard({ auth, profile, loadingProfile, onLogout }: P
   const ownerName = p?.owner_name ?? auth.owner_name
   const cafeId    = p?.id         ?? auth.cafe_id
 
-  const [activeTab, setActiveTab]           = useState<TabId>('overview')
+  const [activeTab, setActiveTab] = useState<TabId>(() => tabFromLocation() ?? 'overview')
+  const indexRef = useRef(panelIndex() ?? 0)
+  const tabRef = useRef(activeTab)
+  const restoreRef = useRef<{ index: number; target: number; approved: boolean; restored: boolean } | null>(null)
+  const approvedIndexRef = useRef<number | null>(null)
   const guard = useNavigationGuard()
   const selectTab = useCallback((tab: TabId) => {
-    if (tab !== activeTab) guard(() => setActiveTab(tab))
-  }, [guard, activeTab])
+    if (tab === tabRef.current) return
+    guard(() => {
+      const index = indexRef.current + 1
+      window.history.pushState({ caffenacciPanelIndex: index }, '', tabUrl(tab))
+      indexRef.current = index
+      tabRef.current = tab
+      setActiveTab(tab)
+    })
+  }, [guard])
+
+  useEffect(() => {
+    window.history.replaceState(
+      { ...window.history.state, caffenacciPanelIndex: indexRef.current },
+      '',
+      tabUrl(tabRef.current),
+    )
+    const onPopState = () => {
+      const index = panelIndex()
+      const tab = tabFromLocation()
+      if (index === null || !tab) return
+
+      const restore = restoreRef.current
+      if (restore) {
+        if (index === restore.index) {
+          restore.restored = true
+          restoreRef.current = null
+          if (restore.approved) {
+            approvedIndexRef.current = restore.target
+            window.history.go(restore.target - index)
+          }
+        }
+        return
+      }
+
+      const commit = () => {
+        indexRef.current = index
+        tabRef.current = tab
+        setActiveTab(tab)
+      }
+      if (approvedIndexRef.current === index) {
+        approvedIndexRef.current = null
+        commit()
+        return
+      }
+      if (index === indexRef.current) return
+      let accepted = false
+      let waiting = false
+      const transaction = { index: indexRef.current, target: index, approved: false, restored: false }
+      guard(() => {
+        accepted = true
+        if (waiting) {
+          transaction.approved = true
+          if (transaction.restored) {
+            approvedIndexRef.current = transaction.target
+            window.history.go(transaction.target - transaction.index)
+          }
+        } else {
+          commit()
+        }
+      })
+      if (!accepted) {
+        waiting = true
+        restoreRef.current = transaction
+        window.history.go(indexRef.current - index)
+      }
+    }
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [guard])
   const [showMenuEditor, setShowMenuEditor] = useState(false)
   const [menuSections, setMenuSections]     = useState<ServerSection[]>([])
   const [loadingMenu, setLoadingMenu]       = useState(true)

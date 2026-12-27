@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import datetime
 
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
@@ -129,8 +129,10 @@ def _migrate_balances(
     """Zeruje stary system u wszystkich klientów kawiarni; przy 'convert' przelicza
     saldo na nowy system. Bez commitu — robi go wołający (jedna transakcja z ustawieniami)."""
     now = utcnow()
+    currency = cafe_currency(cafe_id, db)
     rows = db.query(ClientLoyalty).filter(ClientLoyalty.cafe_id == cafe_id).all()
     for cl in rows:
+        old_points, old_stamps = cl.points, cl.stamps
         old = cl.points if old_mode == "points" else cl.stamps
         cl.points = 0
         cl.stamps = 0
@@ -140,6 +142,38 @@ def _migrate_balances(
             else:
                 cl.points = min(old * rate, SQL_INT_MAX)
         cl.updated_at = now
+        if cl.points != old_points or cl.stamps != old_stamps:
+            db.add(LoyaltyTransaction(
+                cafe_id=cafe_id, client_id=cl.client_id, kind="mode_change",
+                description=f"{old_mode} -> {new_mode} ({how})",
+                points_delta=cl.points - old_points, stamps_delta=cl.stamps - old_stamps,
+                currency=currency,
+            ))
+
+
+@router.get("/history", summary="Historia operacji lojalnościowych właściciela")
+def loyalty_history(
+    current_cafe: Cafe = Depends(get_current_cafe),
+    db: Session = Depends(get_db),
+    offset: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=100),
+):
+    query = db.query(LoyaltyTransaction).filter(LoyaltyTransaction.cafe_id == current_cafe.id)
+    total = query.count()
+    rows = (db.query(LoyaltyTransaction, Client.nick)
+            .outerjoin(Client, Client.id == LoyaltyTransaction.client_id)
+            .filter(LoyaltyTransaction.cafe_id == current_cafe.id)
+            .order_by(LoyaltyTransaction.created_at.desc(), LoyaltyTransaction.id.desc())
+            .offset(offset).limit(limit).all())
+    return {
+        "total": total,
+        "items": [{
+            "id": tx.id, "client_nick": nick, "kind": tx.kind,
+            "description": tx.description, "points_delta": tx.points_delta,
+            "stamps_delta": tx.stamps_delta, "currency": tx.currency,
+            "created_at": tx.created_at.isoformat() + "Z",
+        } for tx, nick in rows],
+    }
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -182,6 +216,15 @@ def save_settings(
     if disabling:
         if not payload.confirm_disable:
             raise HTTPException(409, detail="Potwierdź wyłączenie programu i wyzerowanie sald.")
+        balances = (db.query(ClientLoyalty)
+                    .filter(ClientLoyalty.cafe_id == current_cafe.id)
+                    .filter((ClientLoyalty.points != 0) | (ClientLoyalty.stamps != 0)).all())
+        currency = cafe_currency(current_cafe.id, db)
+        for balance in balances:
+            db.add(LoyaltyTransaction(
+                cafe_id=current_cafe.id, client_id=balance.client_id, kind="program_disabled",
+                points_delta=-balance.points, stamps_delta=-balance.stamps, currency=currency,
+            ))
         db.execute(
             update(ClientLoyalty)
             .where(ClientLoyalty.cafe_id == current_cafe.id)
@@ -416,7 +459,7 @@ def reset_stamps(
 
     if not _apply(
         db, cl,
-        guard=ClientLoyalty.stamps >= settings.stamps_max,
+        guard=(ClientLoyalty.stamps >= settings.stamps_max) & (ClientLoyalty.stamps == cl.stamps),
         stamps=0,
     ):
         db.rollback()
@@ -424,7 +467,7 @@ def reset_stamps(
 
     db.add(LoyaltyTransaction(
         cafe_id=cafe_id, client_id=client.id, kind="reset_stamps",
-        currency=currency,
+        stamps_delta=-cl.stamps, currency=currency,
     ))
     db.commit()
     db.refresh(cl)

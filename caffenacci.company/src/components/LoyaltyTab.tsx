@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
-import { Gift, Receipt, Coins, Bookmark, X } from 'lucide-react'
+import { Gift, Receipt, Coins, Bookmark, X, History } from 'lucide-react'
+import LoyaltyHistoryModal from './LoyaltyHistoryModal'
 import { API_URL } from '../config'
 import { useI18n } from '../i18n'
 import { useCafeSettings, useMoney } from './CafeSettingsContext'
@@ -182,6 +183,7 @@ function Toggle({ checked, onChange, disabled = false }: {
 
 export default function LoyaltyTab({ token }: Props) {
   const { t, tApi } = useI18n()
+  const [historyOpen, setHistoryOpen] = useState(false)
   const { currency } = useCafeSettings()
   const money = useMoney()
   const step = currencyExponent(currency) === 0 ? 1 : 0.01
@@ -419,6 +421,7 @@ export default function LoyaltyTab({ token }: Props) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+      {historyOpen && <LoyaltyHistoryModal token={token} onClose={() => setHistoryOpen(false)} />}
       {disableImpact && <DisableLoyaltyModal impact={disableImpact} saving={saving}
         error={saveMsg?.type === 'err' ? saveMsg.text : null}
         onConfirm={() => { void persist(undefined, true) }} onClose={() => setDisableImpact(null)} />}
@@ -426,13 +429,18 @@ export default function LoyaltyTab({ token }: Props) {
         error={saveMsg?.type === 'err' ? saveMsg.text : null}
         onConfirm={m => { void persist(m) }} onClose={() => setImpact(null)} />}
 
-      <div>
+      <div className="loyalty-heading">
+        <div>
         <div className="page-header__eyebrow" style={{ marginBottom: '0.25rem' }}>
           {t('common.management')}
         </div>
         <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: '1.625rem', fontWeight: 600, color: 'var(--text-dark)', letterSpacing: '-0.01em' }}>
           {t('loyalty.title')}
         </h2>
+        </div>
+        <button type="button" className="btn btn--outline-dark" onClick={() => setHistoryOpen(true)}>
+          <History size={16} /> {t('loyalty.history.button')}
+        </button>
       </div>
 
       {saveMsg && <div className={saveMsg.type === 'ok' ? 'form-success' : 'form-error'}>{saveMsg.text}</div>}
