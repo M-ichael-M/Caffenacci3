@@ -1,0 +1,25 @@
+.lp-product { padding: 5rem 0; color: rgba(240,228,204,.75);
+  background: radial-gradient(70% 60% at 70% 45%, rgba(217,160,94,.2), transparent 70%), var(--sidebar-bg); }
+.lp .lp-product h2, .lp .lp-product h3 { color: var(--parchment); }
+.lp-product__lead { max-width: 60ch; }
+
+.lp-product__stage { position: relative; margin-top: 3rem; padding: 0 9% 3rem 0; }
+.lp-product__panel { display: block; border-radius: 12px; overflow: hidden; background: #2a1d12;
+  border: 1px solid rgba(240,228,204,.18); box-shadow: 0 30px 80px -20px rgba(0,0,0,.7); }
+.lp-product__bar { display: flex; gap: 6px; padding: 10px 14px; }
+.lp-product__bar i { width: 9px; height: 9px; border-radius: 50%; background: rgba(240,228,204,.3); }
+.lp-product img { display: block; width: 100%; height: auto; }
+.lp-product__phone { position: absolute; right: 0; bottom: 0; width: clamp(130px, 17%, 200px);
+  padding: 8px; border-radius: 32px; background: #070504; border: 1px solid rgba(217,160,94,.5);
+  box-shadow: -18px 24px 60px -10px rgba(0,0,0,.75); }
+.lp-product__phone img { border-radius: 24px; }
+
+.lp-product__captions { display: grid; grid-template-columns: 1fr 1fr auto; gap: 2rem; align-items: end; margin-top: 2.5rem; }
+.lp-product__captions h3 { font: 600 1.25rem 'Playfair Display', serif; margin-bottom: .35rem; }
+
+@media (max-width: 760px) {
+  .lp-product { padding: 3rem 0; }
+  .lp-product__stage { padding: 0; margin-top: 2rem; }
+  .lp-product__phone { position: relative; width: 45%; max-width: 200px; margin: -2rem 0 0 auto; }
+  .lp-product__captions { grid-template-columns: 1fr; gap: 1.25rem; }
+}

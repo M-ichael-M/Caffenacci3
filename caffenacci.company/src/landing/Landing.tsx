@@ -10,6 +10,7 @@ import { COPY, PRICES, PROMO_CODE, TRIAL_UNTIL, type FeatureIcon, type LandingCo
 import { buildJsonLd } from './seo'
 import ContactForm from './ContactForm'
 import DemoShowcase from './DemoShowcase'
+import ProductShowcase from './ProductShowcase'
 import './landing.css'
 
 const ICONS: Record<FeatureIcon, React.ComponentType<{ size?: number }>> = {
@@ -132,6 +133,7 @@ export default function Landing({ lang }: { lang: LandingLang }) {
         </section>
 
         <DemoShowcase lang={lang} />
+        <ProductShowcase lang={lang} />
 
         <section className="lp-section" aria-labelledby="lp-benefits">
           <div className="lp-wrap">
