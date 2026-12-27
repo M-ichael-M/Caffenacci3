@@ -322,6 +322,7 @@ export default function Dashboard({ auth, profile, loadingProfile, onLogout }: P
                 <div className="dashboard-content">
                   <AccountTab
                     token={auth.token}
+                    email={p?.email}
                     onDeleted={onLogout}
                     details={
                       <AccountDetails

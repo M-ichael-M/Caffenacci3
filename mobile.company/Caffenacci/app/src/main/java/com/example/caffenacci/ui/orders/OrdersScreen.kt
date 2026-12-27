@@ -177,6 +177,11 @@ private fun OrderCard(order: OrderDto, showActions: Boolean, onDecide: (String) 
                 Text("${it.quantity}× ${it.name}", style = MaterialTheme.typography.bodyMedium)
             }
 
+            if (!order.comment.isNullOrBlank()) {
+                Spacer(Modifier.height(6.dp))
+                Text("${tr("Komentarz", "Comment")}: ${order.comment}", style = MaterialTheme.typography.bodyMedium)
+            }
+
             if (showActions) {
                 Spacer(Modifier.height(12.dp))
                 Row {

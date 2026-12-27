@@ -26,6 +26,7 @@ interface OrderOut {
   id: string
   cafe_id: string
   client_nick: string
+  comment?: string | null
   date: string
   start_time: string
   items: OrderItemOut[]
@@ -108,6 +109,14 @@ function OrderItemsList({ items, currency }: { items: OrderItemOut[]; currency: 
   )
 }
 
+function OrderComment({ comment }: { comment?: string | null }) {
+  const { t } = useI18n()
+  if (!comment) return null
+  return <div style={{ fontSize: '0.8125rem', color: 'var(--text-body)', marginTop: '0.5rem', overflowWrap: 'anywhere' }}>
+    <span>{t('res.modal.comment')}: </span><span translate="no" style={{ fontStyle: 'italic' }}>{comment}</span>
+  </div>
+}
+
 // ── Pending order card ─────────────────────────────────────────────────
 
 function PendingOrderCard({ o, onDecide, saving }: {
@@ -161,6 +170,7 @@ function PendingOrderCard({ o, onDecide, saving }: {
           </div>
 
           <OrderItemsList items={o.items} currency={o.currency} />
+          <OrderComment comment={o.comment} />
 
           <div style={{ fontSize: '0.6875rem', color: 'var(--text-muted)', marginTop: '0.5rem' }}>
             {t('orders.placedAt', { time: formatCreatedAt(o.created_at, locale, timeZone) })}
@@ -251,6 +261,7 @@ function HistoryOrderCard({ o }: { o: OrderOut }) {
           )}
         </div>
         <OrderItemsList items={o.items} currency={o.currency} />
+        <OrderComment comment={o.comment} />
       </div>
     </div>
   )

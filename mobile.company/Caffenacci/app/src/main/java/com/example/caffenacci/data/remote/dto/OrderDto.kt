@@ -8,7 +8,7 @@ data class OrderItemDto(val id: String, val menu_item_id: String? = null, val na
 @Serializable
 data class OrderDto(
     val id: String, val cafe_id: String, val client_nick: String,
-    val date: String, val start_time: String,
+    val date: String, val start_time: String, val comment: String? = null,
     val items: List<OrderItemDto>, val total_value: Double,
     val currency: String = "PLN", val points_awarded: Int? = null,
     val status: String, val cancelled_by: String? = null, val created_at: String? = null,

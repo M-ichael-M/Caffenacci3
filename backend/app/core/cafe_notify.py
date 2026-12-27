@@ -76,10 +76,13 @@ def new_order_mail(order, cafe, db) -> Mail | None:
     when = _when(order.date, order.start_time, lang)
     exp = currency_exponent(order.currency)
     items = [(i.quantity, i.name, f"{i.price * i.quantity:.{exp}f} {order.currency}") for i in order.items]
+    details = [(x["client"], order.client_nick), (x["pickup"], when)]
+    if order.comment:
+        details.append((x["comment"], order.comment))
     return _mail(
         cafe, lang, x["o_subject"].format(who=order.client_nick), x["o_heading"],
         x["o_body"].format(who=order.client_nick, when=when), x["o_badge"], "pending",
-        [(x["client"], order.client_nick), (x["pickup"], when)], x["o_note"],
+        details, x["o_note"],
         items, f"{order.total_value:.{exp}f} {order.currency}",
     )
 

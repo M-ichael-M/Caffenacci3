@@ -56,6 +56,7 @@ class ClientOrderIn(BaseModel):
     date:       str = Field(..., pattern=r"^\d{4}-\d{2}-\d{2}$")
     start_time: str = Field(..., pattern=r"^\d{2}:\d{2}$")
     items:      List[OrderItemIn] = Field(..., min_length=1, max_length=100)
+    comment: Optional[str] = Field(None, max_length=1000)
 
 
 # ── Zmiana statusu (właściciel) ───────────────────────────────────────────
@@ -76,6 +77,7 @@ class OrderOut(BaseModel):
     id:           str
     cafe_id:      str
     client_nick:  str
+    comment: Optional[str] = None
     date:         str
     start_time:   str
     items:        List[OrderItemOut]

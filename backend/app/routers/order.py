@@ -232,6 +232,7 @@ def create_order_as_client(
         cafe_id     = cafe_id,
         client_nick = current_client.nick,
         client_id   = current_client.id,
+        comment     = (payload.comment or "").strip() or None,
         date        = payload.date,
         start_time  = payload.start_time,
         currency    = currency,

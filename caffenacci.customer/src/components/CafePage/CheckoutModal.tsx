@@ -36,6 +36,7 @@ export default function CheckoutModal({
   const tz = fmt.timeZone
   const [date, setDate] = useState(() => todayInTz(tz))
   const [time, setTime] = useState('12:00')
+  const [comment, setComment] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -85,6 +86,7 @@ export default function CheckoutModal({
         body: JSON.stringify({
           date,
           start_time: time,
+          comment: comment.trim() || null,
           items: lines.map(l => ({
             menu_item_id: l.item.id, name: l.item.name, price: l.item.price, quantity: l.qty,
           })),
@@ -158,6 +160,12 @@ export default function CheckoutModal({
               {t('time.cafe_local', { offset: offsetLabel(tz) })}
             </p>
           )}
+
+          <div className="field" style={{ marginTop: '1rem' }}>
+            <label className="me-label" htmlFor="order-comment">{t('res.comment')}</label>
+            <input id="order-comment" type="text" className="me-input" value={comment}
+              maxLength={1000} onChange={e => setComment(e.target.value)} />
+          </div>
 
           <p style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', marginTop: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
             <CreditCardIcon size={15} className="cp-inline-icon" /> {t('checkout.pay_on_site')}

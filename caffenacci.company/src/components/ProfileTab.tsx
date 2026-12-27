@@ -458,6 +458,19 @@ export default function ProfileTab({ token }: { token: string }) {
     clearErrors(k => k === key)
   }
 
+  const setPublicText = (
+    key: 'contact_email' | 'contact_phone' | 'description',
+    visibleKey: 'contact_email_visible' | 'contact_phone_visible' | 'description_visible',
+    value: string,
+  ) => {
+    setDraft(p => p && ({
+      ...p,
+      [key]: value,
+      [visibleKey]: !value.trim() ? false : !p[key].trim() ? true : p[visibleKey],
+    }))
+    clearErrors(k => k === key)
+  }
+
   const updateHours = (day: number, patch: Partial<WeeklyHours>) => {
     setDraft(p => p && ({ ...p, weekly_hours: p.weekly_hours.map(h => h.day_of_week === day ? { ...h, ...patch } : h) }))
     clearErrors(k => k === `hours.${day}` || k === 'hours.weekly')
@@ -673,6 +686,9 @@ export default function ProfileTab({ token }: { token: string }) {
         const data: CafeProfileData = await res.json()
         setGalleryImages(data.gallery_images)
         syncGalleryVisible(data.gallery_visible)
+        if (galleryImages.length === 0) {
+          setDraft(d => d && ({ ...d, gallery_visible: true }))
+        }
         setProfile(data)
       }
       if (toUpload.length) toast.success(t('profile.gallery.added'))
@@ -880,20 +896,14 @@ export default function ProfileTab({ token }: { token: string }) {
               disabled={!draft.contact_email.trim()} onChange={v => set('contact_email_visible', v)} />}>
             <input id="pf-contact-email" type="email" className={inputCls('contact_email')} {...invalid('contact_email')}
               value={draft.contact_email} placeholder={t('profile.contact.emailPlaceholder')} autoComplete="off"
-              onChange={e => {
-                set('contact_email', e.target.value)
-                if (!e.target.value.trim()) set('contact_email_visible', false)
-              }} />
+              onChange={e => setPublicText('contact_email', 'contact_email_visible', e.target.value)} />
           </Field>
           <Field id="pf-contact-phone" label={t('profile.contact.phone')} error={err('contact_phone')}
             right={<VisibilityToggle checked={draft.contact_phone_visible} label={t('profile.contact.phone')}
               disabled={!draft.contact_phone.trim()} onChange={v => set('contact_phone_visible', v)} />}>
             <input id="pf-contact-phone" type="tel" className={inputCls('contact_phone')} {...invalid('contact_phone')}
               value={draft.contact_phone} placeholder="+48 123 456 789" autoComplete="off"
-              onChange={e => {
-                set('contact_phone', e.target.value)
-                if (!e.target.value.trim()) set('contact_phone_visible', false)
-              }} />
+              onChange={e => setPublicText('contact_phone', 'contact_phone_visible', e.target.value)} />
           </Field>
         </SectionCard>
 
@@ -906,10 +916,7 @@ export default function ProfileTab({ token }: { token: string }) {
             <textarea id="pf-desc" className={inputCls('description')} {...invalid('description')}
               style={{ resize: 'vertical', minHeight: 110, lineHeight: 1.5 }}
               value={draft.description} maxLength={2000} placeholder={t('profile.desc.placeholder')}
-              onChange={e => {
-                set('description', e.target.value)
-                if (!e.target.value.trim()) set('description_visible', false)
-              }} />
+              onChange={e => setPublicText('description', 'description_visible', e.target.value)} />
             <span className="pf-counter">{draft.description.length}/2000</span>
           </Field>
         </SectionCard>

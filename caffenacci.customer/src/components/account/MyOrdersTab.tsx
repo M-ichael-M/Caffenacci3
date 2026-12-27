@@ -22,6 +22,7 @@ interface ClientOrder {
   cafe_id: string
   cafe_name: string
   client_nick: string
+  comment?: string | null
   date: string
   start_time: string
   time_zone?: string
@@ -88,6 +89,9 @@ function OrderCard({ o, onCancel, cancelling }: { o: ClientOrder; onCancel: () =
           </div>
 
           <OrderItemsList items={o.items} fmt={fmt} currency={o.currency} />
+          {o.comment && <div className="entity-card__sub" style={{ marginTop: '0.375rem', overflowWrap: 'anywhere' }}>
+            {t('res.comment')}: {o.comment}
+          </div>}
 
           {o.status === 'cancelled' && o.cancelled_by && (
             <div className="entity-card__sub" style={{ marginTop: '0.375rem', fontStyle: 'italic' }}>

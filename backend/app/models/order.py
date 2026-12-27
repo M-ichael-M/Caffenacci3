@@ -52,6 +52,8 @@ class Order(Base):
     client_nick = Column(String(60), nullable=False)
     client_id   = Column(ID, nullable=True)
 
+    comment = Column(String(1000), nullable=True)
+
     # Na kiedy zamówienie (max 3 dni do przodu — egzekwowane w routerze)
     date       = Column(String(10), nullable=False, index=True)  # YYYY-MM-DD
     start_time = Column(String(5),  nullable=False)              # HH:MM

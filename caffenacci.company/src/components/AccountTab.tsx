@@ -6,6 +6,7 @@ import { useCountdown } from '../hooks/useCountdown'
 import { useDialog } from '../hooks/useDialogs'
 import { useCafeSettings } from './CafeSettingsContext'
 import { parseUtc } from '../utils/cafeTime'
+import OwnerCredentials from './OwnerCredentials'
 
 interface DeleteInfo {
   has_active_access: boolean
@@ -15,6 +16,7 @@ interface DeleteInfo {
 
 interface Props {
   token: string
+  email?: string
   details?: ReactNode
   /** Wołane po skutecznym usunięciu konta (czyści sesję i przechodzi do logowania). */
   onDeleted: () => void
@@ -196,7 +198,7 @@ function DeleteAccountModal({ token, info, onClose, onDeleted }: {
 // MAIN COMPONENT
 // ═════════════════════════════════════════════════════════════════════════════
 
-export default function AccountTab({ token, onDeleted, details }: Props) {
+export default function AccountTab({ token, email, onDeleted, details }: Props) {
   const { t, tApi, locale } = useI18n()
   const { timeZone } = useCafeSettings()
   const [info, setInfo] = useState<DeleteInfo | null>(null)
@@ -257,6 +259,7 @@ export default function AccountTab({ token, onDeleted, details }: Props) {
       </div>
 
       {details}
+      <OwnerCredentials token={token} email={email} />
 
       {/* ── Eksport danych ─────────────────────────────────────────────── */}
       <div className="info-card">

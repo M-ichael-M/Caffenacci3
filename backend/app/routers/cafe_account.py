@@ -13,12 +13,12 @@ from app.core import customer_mail as cm
 from app.core import email_challenges as ec
 from app.core import seo_listenings as listings
 from app.core.database import get_db
-from app.core.emailer import email_lang_for_country, send_account_deletion_code_email
+from app.core.emailer import email_lang_for_country, send_account_deletion_code_email, send_email_change_code_email
 from app.core.images import delete_image_files
 from app.core.page_cache import invalidate_cafe
 from app.core.cache_purge import cafe_page_urls, purge_urls
 from app.core.config import settings
-from app.core.security import verify_password
+from app.core.security import hash_password, verify_password
 from app.core.storage import get_storage
 from app.core.time import utcnow
 from app.models.analytics import AnalyticsDaily, AnalyticsVisitorDay
@@ -50,7 +50,9 @@ from app.core.auth import get_current_cafe
 from app.schemas.cafe_account import (
     CafeDeleteConfirmIn, CafeDeleteInfoOut, CafeDeleteRequestIn,
 )
-from app.schemas.email_verification import PendingVerificationOut
+from app.schemas.email_verification import MessageOut, PendingVerificationOut, VerifyEmailIn
+from app.schemas.client_account import EmailChangeRequestIn, PasswordChangeIn
+from app.routers.auth import _email_taken
 
 router = APIRouter(prefix="/cafe-account", tags=["cafe-account"])
 log = logging.getLogger("caffenacci.cafe_account")
@@ -67,6 +69,52 @@ def _require_password(cafe: Cafe, password: str) -> None:
         ok = False
     if not ok:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, detail=WRONG_PASSWORD)
+
+
+@router.post("/password", response_model=MessageOut, summary="Zmień hasło właściciela")
+def change_password(payload: PasswordChangeIn, cafe: Cafe = Depends(get_current_cafe),
+                    db: Session = Depends(get_db)):
+    _require_password(cafe, payload.current_password)
+    if payload.current_password == payload.new_password:
+        raise HTTPException(400, detail="Nowe hasło musi różnić się od obecnego.")
+    cafe.password_hash = hash_password(payload.new_password)
+    db.commit()
+    return MessageOut(message="Hasło zostało zmienione.")
+
+
+@router.post("/email/request", response_model=PendingVerificationOut,
+             status_code=status.HTTP_202_ACCEPTED, summary="Wyślij kod na nowy adres właściciela")
+def email_request(payload: EmailChangeRequestIn, background_tasks: BackgroundTasks,
+                  cafe: Cafe = Depends(get_current_cafe), db: Session = Depends(get_db)):
+    _require_password(cafe, payload.password)
+    if payload.email == cafe.email.lower():
+        raise HTTPException(400, detail="To jest Twój obecny adres e-mail.")
+    if _email_taken(payload.email, db):
+        raise HTTPException(409, detail="Konto z podanym adresem email już istnieje.")
+    code = ec.issue(db, ec.CHANGE_EMAIL_CAFE, payload.email, {"cafe_id": cafe.id})
+    background_tasks.add_task(send_email_change_code_email, payload.email, code,
+                              ec.CODE_TTL_MINUTES, email_lang_for_country(cafe.country))
+    return ec.pending_response(payload.email)
+
+
+@router.post("/email/confirm", response_model=MessageOut, summary="Potwierdź nowy adres właściciela")
+def email_confirm(payload: VerifyEmailIn, cafe: Cafe = Depends(get_current_cafe),
+                  db: Session = Depends(get_db)):
+    row = ec.check(db, ec.CHANGE_EMAIL_CAFE, payload.email, payload.code)
+    if ec.load_payload(row).get("cafe_id") != cafe.id:
+        raise HTTPException(400, detail=ec.INVALID_CODE)
+    if _email_taken(payload.email, db):
+        db.delete(row)
+        db.commit()
+        raise HTTPException(409, detail="Konto z podanym adresem email już istnieje.")
+    cafe.email = payload.email
+    db.delete(row)
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, detail="Konto z podanym adresem email już istnieje.")
+    return MessageOut(message="Adres e-mail został zmieniony.")
 
 
 def _v(x: Any) -> Any:
