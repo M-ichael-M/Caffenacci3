@@ -19,6 +19,10 @@ class MenuItemBase(BaseModel):
 
 
 class MenuItemIn(MenuItemBase):
+    id: Optional[str] = None
+    # Omit availability when the editor has not changed it.
+    is_unavailable: Optional[bool] = None
+
     @field_validator("allergens")
     @classmethod
     def validate_allergens(cls, v: List[str]) -> List[str]:
@@ -37,6 +41,7 @@ class MenuItemOut(MenuItemBase):
 # ── Sections ───────────────────────────────────────────────────────────
 
 class MenuSectionIn(BaseModel):
+    id: Optional[str] = None
     name: str = Field(..., min_length=1, max_length=150)
     position: int = Field(0, ge=0)
     items: List[MenuItemIn] = []

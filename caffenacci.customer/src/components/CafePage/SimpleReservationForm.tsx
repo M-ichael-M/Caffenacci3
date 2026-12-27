@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { CalendarIcon } from './icons'
 import { API_URL } from '../../config'
 import { useI18n } from '../../i18n/I18nProvider'
-import { todayInTz, differsFromBrowser, offsetLabel } from '../../utils/cafeTime'
+import { addDays, todayInTz, differsFromBrowser, offsetLabel } from '../../utils/cafeTime'
 
 interface Props {
   cafeId: string
@@ -67,7 +67,7 @@ export default function SimpleReservationForm({ cafeId, requireLogin, authToken,
           <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
             <div className="field" style={{ flex: '1 1 140px' }}>
               <label className="me-label">{t('res.date')}</label>
-              <input type="date" className="me-input" value={date} min={todayInTz(fmt.timeZone)} onChange={e => setDate(e.target.value)} />
+              <input type="date" className="me-input" value={date} min={todayInTz(fmt.timeZone)} max={addDays(todayInTz(fmt.timeZone), 30)} onChange={e => setDate(e.target.value)} />
             </div>
             <div className="field" style={{ flex: '1 1 100px' }}>
               <label className="me-label">{t('res.time')}</label>

@@ -486,6 +486,7 @@ export const pl = {
   'res.modal.err.name': 'Podaj imię i nazwisko gościa.',
   'res.modal.err.table': 'Wybierz stolik.',
   'res.modal.err.save': 'Błąd zapisu rezerwacji.',
+  'res.modal.err.maxDate': 'Rezerwacje można składać maksymalnie 30 dni do przodu.',
   'res.modal.save': 'Zapisz rezerwację',
 
   // Rezerwacje — tryb prosty

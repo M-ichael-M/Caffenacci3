@@ -78,48 +78,68 @@ def save_menu(
     db: Session = Depends(get_db),
 ):
     currency = cafe_currency(current_cafe.id, db)
-    # Usuń stare sekcje (kaskadowo usunie też pozycje)
-    db.query(MenuSection).filter(MenuSection.cafe_id == current_cafe.id).delete()
+    existing_sections = (
+        db.query(MenuSection)
+        .options(selectinload(MenuSection.items))
+        .filter(MenuSection.cafe_id == current_cafe.id)
+        .all()
+    )
+    sections_by_id = {section.id: section for section in existing_sections}
+    items_by_id = {item.id: item for section in existing_sections for item in section.items}
 
-    new_sections = []
+    # Validate all references before changing any rows.
+    section_ids = [section.id for section in payload.sections if section.id is not None]
+    item_ids = [item.id for section in payload.sections for item in section.items if item.id is not None]
+    if len(section_ids) != len(set(section_ids)) or len(item_ids) != len(set(item_ids)):
+        raise HTTPException(422, detail="Duplicate menu IDs.")
+    if any(id_ not in sections_by_id for id_ in section_ids) or any(id_ not in items_by_id for id_ in item_ids):
+        raise HTTPException(404, detail="Menu section or item does not exist.")
+
     for sec_data in payload.sections:
-        section = MenuSection(
-            cafe_id=current_cafe.id,
-            name=sec_data.name,
-            position=sec_data.position,
-        )
-        db.add(section)
-        db.flush()  # żeby dostać section.id przed dodaniem items
-
+        section = sections_by_id.get(sec_data.id)
+        if section is None:
+            section = MenuSection(cafe_id=current_cafe.id)
+            db.add(section)
+        section.name = sec_data.name
+        section.position = sec_data.position
         for item_data in sec_data.items:
-            item = MenuItem(
-                section_id=section.id,
-                name=item_data.name,
-                description=item_data.description,
-                price=round_money(item_data.price, currency),
-                position=item_data.position,
-                is_vege=item_data.is_vege,
-                is_hot=item_data.is_hot,
-                is_unavailable=item_data.is_unavailable,
-                allergens=item_data.allergens,
-            )
-            db.add(item)
+            item = items_by_id.get(item_data.id)
+            if item is None:
+                item = MenuItem()
+                db.add(item)
+                item.is_unavailable = item_data.is_unavailable if item_data.is_unavailable is not None else False
+            elif item_data.is_unavailable is not None:
+                item.is_unavailable = item_data.is_unavailable
+            item.section = section
+            item.name = item_data.name
+            item.description = item_data.description
+            item.price = round_money(item_data.price, currency)
+            item.position = item_data.position
+            item.is_vege = item_data.is_vege
+            item.is_hot = item_data.is_hot
+            item.allergens = item_data.allergens
 
-        new_sections.append(section)
-
+    # Move retained items before deleting sections with cascading relationships.
+    db.flush()
+    retained_item_ids = set(item_ids)
+    retained_section_ids = set(section_ids)
+    for id_, item in items_by_id.items():
+        if id_ not in retained_item_ids:
+            db.delete(item)
+    db.flush()
+    for id_, section in sections_by_id.items():
+        if id_ not in retained_section_ids:
+            db.delete(section)
     db.commit()
     invalidate_cafe(current_cafe.id)
     purge_urls(cafe_page_urls(current_cafe.slug, settings.PUBLIC_SITE_URL))
 
-    for s in new_sections:
-        db.refresh(s)
-
-    # reload with items
     sections = (
         db.query(MenuSection)
         .options(selectinload(MenuSection.items))
         .filter(MenuSection.cafe_id == current_cafe.id)
         .order_by(MenuSection.position)
+        .populate_existing()
         .all()
     )
     return MenuOut(cafe_id=current_cafe.id, sections=sections)

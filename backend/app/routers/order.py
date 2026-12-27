@@ -7,6 +7,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status, 
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.auth import get_current_cafe
+from app.core.access import is_site_live
 from app.core.database import get_db
 from app.core.cafe_time import cafe_tz, cafe_now, cafe_today, cafe_datetime, cafe_tz_names
 from app.core.opening_hours import to_minutes, from_minutes, effective_hours_fn, sessions_for
@@ -218,6 +219,8 @@ def create_order_as_client(
     cafe = db.query(Cafe).filter(Cafe.id == cafe_id).first()
     if not cafe:
         raise HTTPException(404, detail="Kawiarnia nie istnieje.")
+    if not is_site_live(cafe_id, db):
+        raise HTTPException(404, detail="Ta strona nie jest obecnie publicznie dostępna.")
 
     settings = db.query(OrderSettings).filter(OrderSettings.cafe_id == cafe_id).first()
     if not settings or not settings.enabled:

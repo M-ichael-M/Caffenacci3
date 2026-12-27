@@ -3,7 +3,7 @@ import { CalendarIcon } from './icons'
 import { API_URL } from '../../config'
 import { useI18n } from '../../i18n/I18nProvider'
 import { exceptionSentence } from '../../i18n/hours'
-import { todayInTz, nowInTz, fromMinutes, toMinutes, hoursOn, sessionsFor, offsetLabel, differsFromBrowser } from '../../utils/cafeTime'
+import { addDays, todayInTz, nowInTz, fromMinutes, toMinutes, hoursOn, sessionsFor, offsetLabel, differsFromBrowser } from '../../utils/cafeTime'
 
 // ── Typy ─────────────────────────────────────────────────────────────────
 
@@ -294,7 +294,7 @@ export default function AdvancedReservationForm({ cafeId, requireLogin, authToke
       <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
         <div className="field" style={{ flex: '1 1 150px' }}>
           <label className="me-label">{t('res.date')}</label>
-          <input type="date" className="me-input" value={date} min={today} onChange={e => setDate(e.target.value)} />
+          <input type="date" className="me-input" value={date} min={today} max={addDays(today, 30)} onChange={e => setDate(e.target.value)} />
         </div>
 
         <div className="field" style={{ flex: '1 1 90px' }}>

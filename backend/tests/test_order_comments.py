@@ -1,4 +1,5 @@
 from types import SimpleNamespace
+from datetime import timedelta
 
 import pytest
 from fastapi import BackgroundTasks
@@ -7,7 +8,12 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
 from app.core.database import Base
+from app.core import page_cache
 from app.models.cafe import Cafe
+from app.models.billing import Subscription
+from app.models.site import CafeSite
+from app.core.time import utcnow
+from app.models.moderation import Block
 from app.models.client import Client
 from app.models.menu import MenuItem, MenuSection
 from app.models.order import Order, OrderItem, OrderSettings
@@ -27,9 +33,11 @@ def test_order_comment_is_optional_and_limited():
 @pytest.mark.parametrize(("comment", "expected"), [("  Bez cukru  ", "Bez cukru"), ("   ", None), (None, None)])
 def test_order_comment_persists(monkeypatch, comment, expected):
     engine = create_engine("sqlite://")
+    monkeypatch.setattr(page_cache, "engine", engine)
     Base.metadata.create_all(engine, tables=[
         Cafe.__table__, Client.__table__, MenuSection.__table__, MenuItem.__table__,
         OrderSettings.__table__, Order.__table__, OrderItem.__table__,
+        Subscription.__table__, CafeSite.__table__, Block.__table__,
     ])
     monkeypatch.setattr(routes, "cafe_tz", lambda *args: None)
     monkeypatch.setattr(routes, "cafe_currency", lambda *args: "PLN")
@@ -45,6 +53,9 @@ def test_order_comment_persists(monkeypatch, comment, expected):
                         password_hash="hash", loyalty_code="ABCDEFGH")
         db.add_all([cafe, client])
         db.flush()
+        db.add_all([CafeSite(cafe_id=cafe.id, is_published=True),
+                    Subscription(cafe_id=cafe.id, kind="promo", period_start=utcnow(),
+                                 period_end=utcnow() + timedelta(days=1))])
         section = MenuSection(cafe_id=cafe.id, name="Coffee")
         db.add_all([section, OrderSettings(cafe_id=cafe.id, enabled=True)])
         db.flush()

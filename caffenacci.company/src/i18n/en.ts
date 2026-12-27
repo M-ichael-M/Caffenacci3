@@ -459,6 +459,7 @@ export const en: Record<Exclude<keyof typeof pl, PolishOnlyPlural>, string> = {
   'res.modal.err.name': 'Enter the guest’s full name.',
   'res.modal.err.table': 'Select a table.',
   'res.modal.err.save': 'Failed to save the reservation.',
+  'res.modal.err.maxDate': 'Reservations can be made up to 30 days in advance.',
   'res.modal.save': 'Save reservation',
 
   'resSimple.tab.pending': 'Pending',

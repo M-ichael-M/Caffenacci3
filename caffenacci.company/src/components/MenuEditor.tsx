@@ -12,6 +12,8 @@ import { ALLERGEN_KEYS, toggleAllergen } from '../allergens'
 
 interface MenuItemDraft {
   id: string          // local draft id
+  serverId?: string
+  originalUnavailable?: boolean
   name: string
   description: string
   price: string       // string for input control, parsed on save
@@ -23,6 +25,7 @@ interface MenuItemDraft {
 
 interface MenuSectionDraft {
   id: string
+  serverId?: string
   name: string
   items: MenuItemDraft[]
 }
@@ -58,10 +61,13 @@ type SortEntry = { kind: 'section'; id: string } | { kind: 'item'; id: string; s
 
 function serverToLocal(sections: ServerSection[]): MenuSectionDraft[] {
   return sections.map(s => ({
-    id: uid(),
+    id: s.id,
+    serverId: s.id,
     name: s.name,
     items: s.items.map(it => ({
-      id: uid(),
+      id: it.id,
+      serverId: it.id,
+      originalUnavailable: it.is_unavailable,
       name: it.name,
       description: it.description ?? '',
       price: String(it.price),
@@ -306,9 +312,11 @@ export default function MenuEditor({ token, onClose }: Props) {
     try {
       const body = {
         sections: sections.map((s, si) => ({
+          id: s.serverId,
           name: s.name.trim(),
           position: si,
           items: s.items.map((it, ii) => ({
+            id: it.serverId,
             name: it.name.trim(),
             description: it.description.trim() || null,
             price: parseFloat(it.price),
@@ -316,7 +324,8 @@ export default function MenuEditor({ token, onClose }: Props) {
             position: ii,
             is_vege: it.is_vege,
             is_hot: it.is_hot,
-            is_unavailable: it.is_unavailable,
+            ...(!it.serverId || it.is_unavailable !== it.originalUnavailable
+              ? { is_unavailable: it.is_unavailable } : {}),
           })),
         })),
       }
@@ -333,8 +342,11 @@ export default function MenuEditor({ token, onClose }: Props) {
         setSaveError(tApi(err?.detail, 'menuEditor.err.save'))
         return
       }
+      const saved: { sections: ServerSection[] } = await res.json()
+      const loaded = serverToLocal(saved.sections)
+      setSections(loaded)
       setHasExisting(true)
-      setSavedSnapshot(JSON.stringify(sections))
+      setSavedSnapshot(JSON.stringify(loaded))
       setSaveSuccess(true)
       setSorting(false)
     } catch {
@@ -372,7 +384,7 @@ export default function MenuEditor({ token, onClose }: Props) {
         </div>
 
         {/* Body */}
-        <div className="me-body" ref={sortBodyRef} onPointerMove={handleSortMove}
+        <div className="me-body" ref={sortBodyRef} inert={loading} onPointerMove={handleSortMove}
           onLostPointerCapture={() => { dragRef.current = null; setDragging(null) }}>
           {sorting ? (
             <div className="me-sort-list">

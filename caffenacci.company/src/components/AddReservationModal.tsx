@@ -3,6 +3,8 @@ import { X } from 'lucide-react'
 import { API_URL } from '../config'
 import { useI18n } from '../i18n'
 import { useDialog } from '../hooks/useDialogs'
+import { useCafeSettings } from './CafeSettingsContext'
+import { addDays, todayInTz } from '../utils/cafeTime'
 
 export interface ModalTable {
   id: string
@@ -38,6 +40,8 @@ export default function AddReservationModal({
   token, mode, tables = [], date: initialDate, dateEditable = false, minDate, onClose, onAdded,
 }: Props) {
   const { t, tApi } = useI18n()
+  const { timeZone } = useCafeSettings()
+  const maxDate = addDays(todayInTz(timeZone), 30)
   const dlg = useDialog(onClose)
   const groups = useMemo(() => groupTables(tables), [tables])
   const [tableId, setTableId]     = useState(groups[0]?.id ?? '')
@@ -59,6 +63,7 @@ export default function AddReservationModal({
     if (!name.trim()) { setError(t('res.modal.err.name')); return }
     if (advanced && !tableId) { setError(t('res.modal.err.table')); return }
     if (!date) { setError(t('res.modal.err.save')); return }
+    if (date > maxDate) { setError(t('res.modal.err.maxDate')); return }
 
     setSaving(true)
     try {
@@ -117,7 +122,7 @@ export default function AddReservationModal({
           <div style={{ display: 'flex', gap: '1rem' }}>
             <div className="field" style={{ flex: 1 }}>
               <label className="me-label">{t('res.modal.date')}</label>
-              <input type="date" className="me-input" value={date} min={minDate}
+              <input type="date" className="me-input" value={date} min={minDate} max={maxDate}
                 disabled={!dateEditable} onChange={e => setDate(e.target.value)} />
             </div>
             <div className="field" style={{ flex: 1 }}>

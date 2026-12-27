@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.core import customer_mail as cm
 from app.core import cafe_notify as cn
 from app.core.auth import get_current_cafe
+from app.core.access import is_site_live
 from app.core.database import get_db
 from app.core.page_cache import invalidate_cafe
 from app.core.cache_purge import purge_urls, cafe_page_urls
@@ -43,6 +44,8 @@ from app.schemas.reservation import (
 )
 
 router = APIRouter(prefix="/reservations", tags=["reservations"])
+
+MAX_RESERVATION_DAYS_AHEAD = 30
 
 
 def _fmt_end(m: int) -> str:
@@ -115,10 +118,16 @@ def _reservation_to_out(r: Reservation) -> ReservationOut:
 
 def _validate_not_in_past(date_str: str, start_time: str, tz) -> None:
     now = cafe_now(tz)
-    y, mo, d = map(int, date_str.split("-"))
-    if date_cls(y, mo, d) < now.date():
+    try:
+        reservation_date = date_cls.fromisoformat(date_str)
+        reservation_dt = cafe_datetime(date_str, start_time, tz)
+    except ValueError:
+        raise HTTPException(400, detail="Nieprawidłowa data lub godzina rezerwacji.")
+    if reservation_date < now.date():
         raise HTTPException(400, detail="Nie można rezerwować w przeszłości.")
-    if cafe_datetime(date_str, start_time, tz) <= now:
+    if reservation_date > now.date() + timedelta(days=MAX_RESERVATION_DAYS_AHEAD):
+        raise HTTPException(400, detail="Rezerwacje można składać maksymalnie 30 dni do przodu.")
+    if reservation_dt <= now:
         raise HTTPException(
             400, detail="Nie można rezerwować na bieżącą ani wcześniejszą godzinę — wybierz późniejszy termin.")
 
@@ -553,6 +562,8 @@ def create_reservation_as_client(
     cafe = db.query(Cafe).filter(Cafe.id == cafe_id).first()
     if not cafe:
         raise HTTPException(404, detail="Kawiarnia nie istnieje.")
+    if not is_site_live(cafe_id, db):
+        raise HTTPException(404, detail="Ta strona nie jest obecnie publicznie dostępna.")
 
     s = db.query(ReservationSettings).filter(ReservationSettings.cafe_id == cafe_id).first()
     if not s or not s.enabled:
@@ -614,6 +625,8 @@ def create_advanced_reservation_as_client(
     cafe = db.query(Cafe).filter(Cafe.id == cafe_id).first()
     if not cafe:
         raise HTTPException(404, detail="Kawiarnia nie istnieje.")
+    if not is_site_live(cafe_id, db):
+        raise HTTPException(404, detail="Ta strona nie jest obecnie publicznie dostępna.")
 
     s = (
         db.query(ReservationSettings)
@@ -850,6 +863,7 @@ def create_reservation(
     if not s.enabled:
         raise HTTPException(400, detail="System rezerwacji jest wyłączony.")
 
+    _validate_not_in_past(payload.date, payload.start_time, cafe_tz(cafe_id, db))
     if s.mode == "advanced":
         if not payload.table_id:
             raise HTTPException(400, detail="Wybierz stolik.")
@@ -862,7 +876,6 @@ def create_reservation(
         table_id = table.id
     else:
         # Tryb simple nie przypisuje stolika ani nie sprawdza jego pojemności.
-        _validate_not_in_past(payload.date, payload.start_time, cafe_tz(cafe_id, db))
         table_id = None
 
     r = Reservation(
