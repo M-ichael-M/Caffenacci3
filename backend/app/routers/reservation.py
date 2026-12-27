@@ -414,9 +414,14 @@ def save_settings(
     now = utcnow()
     mails: list[cm.Mail | None] = []
     for r in plan.affected:
-        r.status = ReservationStatus.cancelled
-        r.cancelled_by = "owner"
-        r.updated_at = now
+        changed = db.query(Reservation).filter(
+            Reservation.id == r.id, Reservation.cafe_id == current_cafe.id,
+            Reservation.status == r.status,
+        ).update({Reservation.status: ReservationStatus.cancelled, Reservation.cancelled_by: "owner",
+                  Reservation.updated_at: now}, synchronize_session=False)
+        if changed != 1:
+            continue
+        db.refresh(r)
         if r.client_id and r.guest_email:
             mails.append(cm.reservation_cancelled(r, current_cafe, r.guest_email, "owner"))
 
@@ -699,9 +704,16 @@ def cancel_reservation_as_client(
 
     _ensure_client_can_cancel(r.date, r.start_time, cafe_tz(r.cafe_id, db))
 
-    r.status       = ReservationStatus.cancelled
-    r.cancelled_by = "client"
-    r.updated_at   = utcnow()
+    changed = db.query(Reservation).filter(
+        Reservation.id == reservation_id, Reservation.client_id == current_client.id,
+        Reservation.status == r.status,
+    ).update({
+        Reservation.status: ReservationStatus.cancelled, Reservation.cancelled_by: "client",
+        Reservation.updated_at: utcnow(),
+    }, synchronize_session=False)
+    if changed != 1:
+        db.rollback()
+        raise HTTPException(400, detail="Rezerwacja ma już zmieniony status.")
     db.commit()
     db.refresh(r)
     cafe = db.get(Cafe, r.cafe_id)
@@ -827,10 +839,17 @@ def update_reservation_status(
     if payload.status not in (ReservationStatus.confirmed, ReservationStatus.cancelled):
         raise HTTPException(400, detail="Dozwolone statusy: confirmed, cancelled.")
 
-    r.status     = payload.status
-    r.owner_note = payload.owner_note
-    r.cancelled_by = "owner" if payload.status.value == "cancelled" else None
-    r.updated_at = utcnow()
+    changed = db.query(Reservation).filter(
+        Reservation.id == reservation_id, Reservation.cafe_id == cafe_id,
+        Reservation.status == ReservationStatus.pending,
+    ).update({
+        Reservation.status: payload.status, Reservation.owner_note: payload.owner_note,
+        Reservation.cancelled_by: "owner" if payload.status.value == "cancelled" else None,
+        Reservation.updated_at: utcnow(),
+    }, synchronize_session=False)
+    if changed != 1:
+        db.rollback()
+        raise HTTPException(400, detail="Rezerwacja ma już zmieniony status.")
 
     db.commit()
     db.refresh(r)
@@ -920,9 +939,16 @@ def cancel_reservation_as_owner(
     if r.status == ReservationStatus.cancelled:
         raise HTTPException(400, detail="Ta rezerwacja jest już anulowana.")
 
-    r.status = ReservationStatus.cancelled
-    r.cancelled_by = "owner"
-    r.updated_at = utcnow()
+    changed = db.query(Reservation).filter(
+        Reservation.id == reservation_id, Reservation.cafe_id == cafe_id,
+        Reservation.status == r.status,
+    ).update({
+        Reservation.status: ReservationStatus.cancelled, Reservation.cancelled_by: "owner",
+        Reservation.updated_at: utcnow(),
+    }, synchronize_session=False)
+    if changed != 1:
+        db.rollback()
+        raise HTTPException(400, detail="Rezerwacja ma już zmieniony status.")
     db.commit()
     db.refresh(r)
 

@@ -322,9 +322,14 @@ def cancel_order_as_client(
 
     _ensure_client_can_cancel(order.date, order.start_time, cafe_tz(order.cafe_id, db))
 
-    order.status       = OrderStatus.cancelled
-    order.cancelled_by = "client"
-    order.updated_at   = utcnow()
+    changed = db.query(Order).filter(
+        Order.id == order_id, Order.client_id == current_client.id, Order.status == OrderStatus.pending,
+    ).update({
+        Order.status: OrderStatus.cancelled, Order.cancelled_by: "client", Order.updated_at: utcnow(),
+    }, synchronize_session=False)
+    if changed != 1:
+        db.rollback()
+        raise HTTPException(400, detail="Zamówienie ma już zmieniony status.")
     db.commit()
     db.refresh(order)
     cafe = db.get(Cafe, order.cafe_id)
@@ -395,6 +400,7 @@ def update_order_status(
             raise HTTPException(400, detail="Podany kod nie należy do klienta, który złożył to zamówienie.")
 
     points_awarded: int | None = None
+    earned = 0
     if payload.status == OrderStatusEnum.completed and payload.award_points:
         if not order.client_id:
             raise HTTPException(400, detail="To zamówienie nie jest powiązane z kontem klienta — nie można naliczyć punktów.")
@@ -412,8 +418,22 @@ def update_order_status(
             order.total_value, order.currency,
             loyalty_settings.points_per_amount, loyalty_settings.points_amount_unit,
         )
+
+    # Tylko jedno żądanie może zmienić pending. Punkty zapisujemy w tej samej transakcji.
+    changed = db.query(Order).filter(
+        Order.id == order_id, Order.cafe_id == cafe_id, Order.status == OrderStatus.pending,
+    ).update({
+        Order.status: payload.status.value,
+        Order.cancelled_by: "owner" if payload.status == OrderStatusEnum.cancelled else None,
+        Order.updated_at: utcnow(),
+    }, synchronize_session=False)
+    if changed != 1:
+        db.rollback()
+        raise HTTPException(400, detail="Zamówienie ma już zmieniony status.")
+
+    if payload.status == OrderStatusEnum.completed and payload.award_points:
         if earned > 0:
-            cl = _get_or_create_client_loyalty(cafe_id, order.client_id, db)
+            cl = _get_or_create_client_loyalty(cafe_id, order.client_id, db, commit=False)
             if earned > SQL_INT_MAX or not _apply(
                 db, cl,
                 guard=ClientLoyalty.points <= SQL_INT_MAX - earned,
@@ -428,9 +448,6 @@ def update_order_status(
             ))
         points_awarded = earned
 
-    order.status = payload.status
-    order.cancelled_by = "owner" if payload.status == OrderStatusEnum.cancelled else None
-    order.updated_at = utcnow()
     db.commit()
     db.refresh(order)
 

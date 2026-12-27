@@ -50,9 +50,13 @@ def expire_stale_entries(db: Session) -> tuple[int, int]:
 
     for order in orders:
         if order.date < today[order.cafe_id]:
-            order.status = OrderStatus.cancelled
-            order.cancelled_by = "system"
-            order.updated_at = now
+            changed = db.query(Order).filter(
+                Order.id == order.id, Order.status == OrderStatus.pending,
+            ).update({Order.status: OrderStatus.cancelled, Order.cancelled_by: "system",
+                      Order.updated_at: now}, synchronize_session=False)
+            if changed != 1:
+                continue
+            db.refresh(order)
             n_orders += 1
             cafe, to = cafes.get(order.cafe_id), emails.get(order.client_id)
             if cafe and to:
@@ -61,9 +65,14 @@ def expire_stale_entries(db: Session) -> tuple[int, int]:
     for reservation in reservations:
         tz = zone(tzs[reservation.cafe_id])
         if cafe_datetime(reservation.date, reservation.start_time, tz) <= cafe_now(tz):
-            reservation.status = ReservationStatus.cancelled
-            reservation.cancelled_by = "system"
-            reservation.updated_at = now
+            changed = db.query(Reservation).filter(
+                Reservation.id == reservation.id, Reservation.status == ReservationStatus.pending,
+            ).update({Reservation.status: ReservationStatus.cancelled,
+                      Reservation.cancelled_by: "system", Reservation.updated_at: now},
+                     synchronize_session=False)
+            if changed != 1:
+                continue
+            db.refresh(reservation)
             n_res += 1
             cafe = cafes.get(reservation.cafe_id)
             if cafe and reservation.client_id and reservation.guest_email:

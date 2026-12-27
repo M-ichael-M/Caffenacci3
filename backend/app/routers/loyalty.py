@@ -67,11 +67,21 @@ def _get_or_create_settings(cafe_id: str, db: Session, *, create: bool = True) -
     )
 
 
-def _get_or_create_client_loyalty(cafe_id: str, client_id: str, db: Session) -> ClientLoyalty:
+def _get_or_create_client_loyalty(
+    cafe_id: str, client_id: str, db: Session, *, commit: bool = True,
+) -> ClientLoyalty:
     q = db.query(ClientLoyalty).filter(
         ClientLoyalty.cafe_id == cafe_id, ClientLoyalty.client_id == client_id)
     cl = q.first()
     if not cl:
+        if not commit:
+            try:
+                with db.begin_nested():
+                    db.add(ClientLoyalty(cafe_id=cafe_id, client_id=client_id))
+                    db.flush()
+            except IntegrityError:  # równoległe utworzenie salda
+                pass
+            return q.first()
         db.add(ClientLoyalty(cafe_id=cafe_id, client_id=client_id))
         try:
             db.commit()
