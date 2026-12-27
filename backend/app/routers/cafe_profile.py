@@ -18,6 +18,7 @@ from app.core.og_image import ensure_og_image, og_file_response
 from app.core.auth import get_current_cafe
 from app.core.database import get_db
 from app.core.cafe_time import cafe_tz, cafe_today
+from app.core.hour_exception_cleanup import week_start
 from app.core.time import utcnow
 from app.core.slug_policy import change_slug, rename_locked_until
 from app.core.page_cache import invalidate_cafe
@@ -163,7 +164,7 @@ def _profile_to_out(cafe: Cafe, profile: CafeProfile, db: Session) -> CafeProfil
         logo_url=_logo_url(cafe.id, profile),
         logo_complete=logo_complete,
         weekly_hours=profile.weekly_hours,
-        hour_exceptions=profile.hour_exceptions,
+        hour_exceptions=_current_hour_exceptions(cafe.id, profile, db),
         social_links=profile.social_links,
         employees=profile.employees,
         badges=profile.badges,
@@ -173,6 +174,11 @@ def _profile_to_out(cafe: Cafe, profile: CafeProfile, db: Session) -> CafeProfil
         updated_at=profile.updated_at,
         rename_locked_until=rename_locked_until(cafe),
     )
+
+
+def _current_hour_exceptions(cafe_id: str, profile: CafeProfile, db: Session):
+    cutoff = week_start(cafe_today(cafe_tz(cafe_id, db))).isoformat()
+    return [exc for exc in profile.hour_exceptions if exc.date >= cutoff]
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -499,7 +505,7 @@ def list_hour_exceptions(
     db:           Session = Depends(get_db),
 ):
     profile = _get_or_create_profile(current_cafe.id, db, create=False)
-    return profile.hour_exceptions
+    return _current_hour_exceptions(current_cafe.id, profile, db)
 
 
 @router.put("/hour-exceptions/{date}", response_model=HourExceptionOut,

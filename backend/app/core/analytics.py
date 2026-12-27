@@ -115,13 +115,21 @@ def classify_source(src: str | None, ref: str | None) -> str:
         return src.lower()
     if not ref:
         return "direct"
-    host = (urlparse(ref).hostname or "").lower().removeprefix("www.")
+    try:
+        host = (urlparse(ref).hostname or "").lower().rstrip(".").removeprefix("www.")
+    except ValueError:
+        return "other"
     own = (urlparse(settings.PUBLIC_SITE_URL).hostname or "").lower().removeprefix("www.")
     if own and host == own:
         return "caffenacci"
-    if any(h in host for h in ("google.", "bing.", "duckduckgo.", "ecosia.", "yahoo.", "brave.")):
+    def matches(domain: str) -> bool:
+        return host == domain or host.endswith(f".{domain}")
+
+    # Google używa również domen krajowych, np. google.pl i google.co.uk.
+    google = bool(re.search(r"(?:^|\.)google\.(?:com|[a-z]{2}|(?:co|com)\.[a-z]{2})$", host))
+    if google or any(matches(h) for h in ("bing.com", "duckduckgo.com", "ecosia.org", "yahoo.com", "search.brave.com")):
         return "search"
-    if any(h in host for h in ("facebook.", "instagram.", "t.co", "tiktok.", "linkedin.", "twitter.", "x.com")):
+    if any(matches(h) for h in ("facebook.com", "fb.com", "instagram.com", "t.co", "tiktok.com", "linkedin.com", "twitter.com", "x.com")):
         return "social"
     return "other"
 

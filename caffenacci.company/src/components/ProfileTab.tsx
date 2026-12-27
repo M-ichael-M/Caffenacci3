@@ -83,7 +83,19 @@ const PLATFORM_OPTIONS: { value: string; label?: string; placeholder: string }[]
 const MAX_EXCEPTION_DAYS_AHEAD = 21
 const MAX_GALLERY_IMAGES = 10
 const SERVER_FIELDS = ['cafe_name', 'street', 'building_number', 'postal_code', 'city', 'contact_email', 'contact_phone', 'description']
-const URL_RE = /^https?:\/\/\S+\.\S+$/i
+function normalizeSocialUrl(value: string): string {
+  const url = value.trim()
+  return url.includes('://') ? url : `https://${url}`
+}
+
+function isValidSocialUrl(value: string): boolean {
+  try {
+    const url = new URL(normalizeSocialUrl(value))
+    return ['http:', 'https:'].includes(url.protocol) && !!url.hostname && !url.username && !url.password
+  } catch {
+    return false
+  }
+}
 
 const uid = () => Math.random().toString(36).slice(2)
 
@@ -150,7 +162,7 @@ function normalize(d: Draft) {
     gallery_visible: d.gallery_visible,
     weekly_hours: d.weekly_hours,
     social_links: d.social_links.filter(s => s.url.trim()).map((s, i) => ({
-      platform: s.platform, url: s.url.trim(), label: s.label.trim() || null, visible: s.visible, position: i,
+      platform: s.platform, url: normalizeSocialUrl(s.url), label: s.label.trim() || null, visible: s.visible, position: i,
     })),
     employees: d.employees.filter(employeeComplete).map((e, i) => ({
       id: e.id, full_name: e.full_name.trim(), role: e.role.trim(), bio: e.bio.trim() || null,
@@ -181,7 +193,7 @@ function validate(d: Draft): Errors {
   })
   if (!d.weekly_hours.some(h => h.open_time && h.close_time)) e['hours.weekly'] = 'profile.err.openDay'
   d.social_links.forEach(s => {
-    if (s.url.trim() && !URL_RE.test(s.url.trim())) e[`social.${s._uid}`] = 'profile.err.url'
+    if (s.url.trim() && !isValidSocialUrl(s.url)) e[`social.${s._uid}`] = 'profile.err.url'
   })
   d.employees.forEach(emp => {
     if (!employeeHasContent(emp)) return
@@ -965,7 +977,7 @@ export default function ProfileTab({ token }: { token: string }) {
                     title={t('profile.remove')} aria-label={t('profile.remove')}><X size={13} /></button>
                 </div>
                 <Field id={`pf-${k}`} label={t('profile.social.link')} error={err(k)}>
-                  <input id={`pf-${k}`} type="url" className={inputCls(k)} {...invalid(k)} value={s.url}
+                  <input id={`pf-${k}`} type="text" inputMode="url" className={inputCls(k)} {...invalid(k)} value={s.url}
                     placeholder={platformPlaceholder(s.platform)} onChange={e => updateSocial(s._uid, { url: e.target.value })} />
                 </Field>
                 {s.platform === 'other' && (

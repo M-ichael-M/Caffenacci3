@@ -54,6 +54,7 @@ from app.core.compression import SelectiveGZipMiddleware
 from app.core.jobs import run_expiration_job
 from app.core.reminders import run_reminder_job
 from app.core.subscription_reminders import run_subscription_reminder_job
+from app.core.hour_exception_cleanup import run_hour_exception_cleanup
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -67,6 +68,9 @@ async def lifespan(app: FastAPI):
                           max_instances=1, coalesce=True)
         scheduler.add_job(run_subscription_reminder_job, "interval", hours=1,
                           id="subscription-reminders", max_instances=1, coalesce=True,
+                          next_run_time=datetime.now(timezone.utc))
+        scheduler.add_job(run_hour_exception_cleanup, "interval", hours=1,
+                          id="cleanup-hour-exceptions", max_instances=1, coalesce=True,
                           next_run_time=datetime.now(timezone.utc))
         scheduler.start()
     yield

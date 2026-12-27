@@ -23,6 +23,8 @@ def normalize_phone(value: str) -> str:
 def validate_password(value: str) -> str:
     if len(value) < 8:
         raise ValueError("Hasło musi mieć co najmniej 8 znaków.")
+    if len(value.encode()) > 72:
+        raise ValueError("Hasło jest zbyt długie (maksymalnie 72 bajty).")
     return value
 
 
