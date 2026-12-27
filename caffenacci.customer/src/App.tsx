@@ -14,6 +14,8 @@ import { API_URL, COMPANY_URL } from './config'
 import { useI18n } from './i18n/I18nProvider'
 import { LanguageToggle } from './i18n/siteLanguage'
 import './utils/sitePaths'
+import { readAccountNavigation, writeAccountNavigation } from './utils/accountNavigation'
+import type { AccountTab } from './utils/accountNavigation'
 
 const LoginForm        = lazy(() => import('./components/LoginForm'))
 const RegisterForm     = lazy(() => import('./components/RegisterForm'))
@@ -60,7 +62,8 @@ export default function App() {
       : undefined
 
   const [view, setView] = useState<View>(() =>
-    new URLSearchParams(window.location.search).get('konto') === '1' ? 'account' : 'home')
+    readAccountNavigation().account ? 'account' : 'home')
+  const [accountTab, setAccountTab] = useState<AccountTab>(() => readAccountNavigation().tab)
   const viewRef = useRef(view)
   const [auth, setAuth] = useState<ClientAuthState | null>(null)
   const [registerSuccess, setRegisterSuccess] = useState(false)
@@ -68,6 +71,28 @@ export default function App() {
   const [sessionExpired, setSessionExpired] = useState(false)
 
   useEffect(() => { viewRef.current = view }, [view])
+
+  useEffect(() => {
+    const onPopState = () => {
+      const navigation = readAccountNavigation()
+      setAccountTab(navigation.tab)
+      setView(navigation.account ? 'account' : 'home')
+    }
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [])
+
+  function openAccount(tab: AccountTab = 'overview') {
+    writeAccountNavigation(tab)
+    setAccountTab(tab)
+    setView('account')
+  }
+
+  function openHome() {
+    if (readAccountNavigation().account) writeAccountNavigation(null)
+    setAccountTab('overview')
+    setView('home')
+  }
 
   useEffect(() => {
     const onExpired = (event: Event) => {
@@ -108,7 +133,7 @@ export default function App() {
     saveClientAuth(state)
     setSessionExpired(false)
     setAuth(state)
-    setView('account')
+    openAccount(readAccountNavigation().account ? readAccountNavigation().tab : 'overview')
   }
 
   function handleRegisterSuccess() {
@@ -119,7 +144,7 @@ export default function App() {
   function handleLogout() {
     clearClientAuth()
     setAuth(null)
-    setView('home')
+    openHome()
   }
 
   if (!knownPath) {
@@ -155,7 +180,7 @@ export default function App() {
       <button
         type="button"
         className="link-btn"
-        onClick={() => setView('home')}
+        onClick={openHome}
         style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
       >
         <ArrowLeft size={14} /> {t('app.back_home')}
@@ -212,14 +237,15 @@ export default function App() {
         activeView={showAccount ? 'account' : 'home'}
         onLogin={() => setView('login')}
         onRegister={() => { setRegisterSuccess(false); setView('register') }}
-        onAccount={() => setView('account')}
-        onSearch={() => setView('home')}
+        onAccount={() => { if (!showAccount) openAccount() }}
+        onSearch={openHome}
         onLogout={handleLogout}
       />
 
       {showAccount ? (
         <Suspense fallback={<Spinner />}>
-          <AccountDashboard auth={auth as ClientAuthState} onAccountDeleted={handleLogout} />
+          <AccountDashboard auth={auth as ClientAuthState} onAccountDeleted={handleLogout}
+            activeTab={accountTab} onTabChange={openAccount} />
           <SeoHandoff />
         </Suspense>
       ) : (

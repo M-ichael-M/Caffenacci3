@@ -961,6 +961,7 @@ body {
 .dashboard-tabs::-webkit-scrollbar { display: none; }
 
 .dashboard-tab {
+  text-decoration: none;
   appearance: none;
   background: none;
   border: none;

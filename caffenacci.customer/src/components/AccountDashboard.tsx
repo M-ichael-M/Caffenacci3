@@ -1,8 +1,10 @@
-import { useState, lazy, Suspense } from 'react'
+import { lazy, Suspense } from 'react'
 import { Home, CalendarDays, ShoppingCart, Gift, Star, User, Zap, Coffee, Settings } from 'lucide-react'
 import type { ClientAuthState } from '../authStorage'
 import LoyaltyCodeButton from './LoyaltyCodeButton'
 import { useI18n } from '../i18n/I18nProvider'
+import type { AccountTab } from '../utils/accountNavigation'
+import { accountNavigationUrl } from '../utils/accountNavigation'
 
 const MyReviewsTab      = lazy(() => import('./account/MyReviewsTab'))
 const MyOrdersTab       = lazy(() => import('./account/MyOrdersTab'))
@@ -10,11 +12,14 @@ const MyReservationsTab = lazy(() => import('./account/MyReservationsTab'))
 const MyLoyaltyTab      = lazy(() => import('./account/MyLoyaltyTab'))
 const AccountSettingsTab = lazy(() => import('./account/AccountSettingsTab'))
 
-interface Props { auth: ClientAuthState; onAccountDeleted: () => void }
+interface Props {
+  auth: ClientAuthState
+  onAccountDeleted: () => void
+  activeTab: AccountTab
+  onTabChange: (tab: AccountTab) => void
+}
 
-type TabId = 'overview' | 'reservations' | 'orders' | 'reviews' | 'loyalty' | 'settings'
-
-const TABS: { id: TabId; labelKey: string; icon: React.ComponentType<{ size?: number }> }[] = [
+const TABS: { id: AccountTab; labelKey: string; icon: React.ComponentType<{ size?: number }> }[] = [
   { id: 'overview',     labelKey: 'acc.tab_overview',     icon: Home },
   { id: 'reservations', labelKey: 'acc.tab_reservations', icon: CalendarDays },
   { id: 'orders',       labelKey: 'acc.tab_orders',       icon: ShoppingCart },
@@ -25,23 +30,27 @@ const TABS: { id: TabId; labelKey: string; icon: React.ComponentType<{ size?: nu
 
 const wideBtn = { width: '100%', padding: '0.75rem', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' } as const
 
-export default function AccountDashboard({ auth, onAccountDeleted }: Props) {
+export default function AccountDashboard({ auth, onAccountDeleted, activeTab, onTabChange }: Props) {
   const { t } = useI18n()
-  const [activeTab, setActiveTab] = useState<TabId>('overview')
 
   return (
     <div className="dashboard">
       <nav className="dashboard-tabs">
         {TABS.map(tab => (
-          <button
+          <a
             key={tab.id}
-            type="button"
+            href={accountNavigationUrl(tab.id).href}
             className={`dashboard-tab${activeTab === tab.id ? ' dashboard-tab--active' : ''}`}
-            onClick={() => setActiveTab(tab.id)}
+            aria-current={activeTab === tab.id ? 'page' : undefined}
+            onClick={event => {
+              if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+              event.preventDefault()
+              onTabChange(tab.id)
+            }}
           >
             <span className="dashboard-tab__icon"><tab.icon size={16} /></span>
             <span className="dashboard-tab__label">{t(tab.labelKey)}</span>
-          </button>
+          </a>
         ))}
       </nav>
 
@@ -86,7 +95,7 @@ export default function AccountDashboard({ auth, onAccountDeleted }: Props) {
                       {t('acc.loyalty_note')}
                     </p>
                     <LoyaltyCodeButton token={auth.token} />
-                    <button className="btn btn--outline-dark" style={wideBtn} onClick={() => setActiveTab('loyalty')}>
+                    <button className="btn btn--outline-dark" style={wideBtn} onClick={() => onTabChange('loyalty')}>
                       <Coffee size={17} />
                       {t('acc.see_cafes')}
                     </button>
@@ -99,15 +108,15 @@ export default function AccountDashboard({ auth, onAccountDeleted }: Props) {
                     <h2 className="info-card__title">{t('acc.quick')}</h2>
                   </div>
                   <div className="info-card__body" style={{ gap: '0.625rem' }}>
-                    <button className="btn btn--primary" style={wideBtn} onClick={() => setActiveTab('reservations')}>
+                    <button className="btn btn--primary" style={wideBtn} onClick={() => onTabChange('reservations')}>
                       <CalendarDays size={17} />
                       {t('acc.my_reservations')}
                     </button>
-                    <button className="btn btn--outline-dark" style={wideBtn} onClick={() => setActiveTab('orders')}>
+                    <button className="btn btn--outline-dark" style={wideBtn} onClick={() => onTabChange('orders')}>
                       <ShoppingCart size={17} />
                       {t('acc.my_orders')}
                     </button>
-                    <button className="btn btn--outline-dark" style={wideBtn} onClick={() => setActiveTab('reviews')}>
+                    <button className="btn btn--outline-dark" style={wideBtn} onClick={() => onTabChange('reviews')}>
                       <Star size={17} />
                       {t('acc.my_reviews')}
                     </button>
