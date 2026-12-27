@@ -8,6 +8,7 @@ import { COMPANY_URL, CUSTOMER_URL } from '../config'
 import { useI18n } from '../i18n'
 import { COPY, PRICES, PROMO_CODE, TRIAL_UNTIL, type FeatureIcon, type LandingCopy, type LandingLang } from './landingCopy'
 import { buildJsonLd } from './seo'
+import ContactForm from './ContactForm'
 import './landing.css'
 
 const ICONS: Record<FeatureIcon, React.ComponentType<{ size?: number }>> = {
@@ -95,6 +96,7 @@ export default function Landing({ lang }: { lang: LandingLang }) {
             <a href="#features">{c.nav.features}</a>
             <a href="#pricing">{c.nav.pricing}</a>
             <a href="#faq">{c.nav.faq}</a>
+            <a href="#contact">{lang === 'pl' ? 'Kontakt' : 'Contact'}</a>
             <a href={CUSTOMER_URL}>{c.nav.customer}</a>
           </nav>
           <div className="lp-header__actions">
@@ -221,6 +223,8 @@ export default function Landing({ lang }: { lang: LandingLang }) {
           </div>
         </section>
 
+        <ContactForm lang={lang} />
+
         <section className="lp-final" aria-labelledby="lp-final">
           <div className="lp-wrap lp-narrow">
             <h2 id="lp-final" className="lp-h2">{c.final.title}</h2>
@@ -235,6 +239,7 @@ export default function Landing({ lang }: { lang: LandingLang }) {
           <span><strong translate="no">Caffenacci Business</strong> · {c.footer.tagline}</span>
           <span className="lp-footer__links">
             <a href={CUSTOMER_URL}>{c.footer.customer}</a>
+            <a href="#contact">{lang === 'pl' ? 'Kontakt' : 'Contact'}</a>
             <a href="/logowanie">{c.nav.login}</a>
             <a href={lang === 'pl' ? '/en' : '/'} hrefLang={lang === 'pl' ? 'en' : 'pl'}>{lang === 'pl' ? 'English' : 'Polski'}</a>
           </span>

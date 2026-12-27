@@ -158,7 +158,7 @@ export default function Dashboard({ auth, profile, loadingProfile, onLogout }: P
               {/* STATYSTYKI */}
               {activeTab === 'analytics' && (
                 <div className="dashboard-content">
-                  <AnalyticsTab token={auth.token} />
+                  <AnalyticsTab token={auth.token} cafeName={cafeName} />
                 </div>
               )}
 
@@ -306,7 +306,7 @@ export default function Dashboard({ auth, profile, loadingProfile, onLogout }: P
               {/* STRONA WWW */}
               {activeTab === 'website' && (
                 <div className="dashboard-content">
-                  <WebsiteTab token={auth.token} cafeId={cafeId} />
+                  <WebsiteTab token={auth.token} cafeId={cafeId} cafeName={cafeName} />
                 </div>
               )}
 

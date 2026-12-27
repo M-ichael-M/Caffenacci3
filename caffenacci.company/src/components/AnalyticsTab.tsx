@@ -1,13 +1,16 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import {
   Eye, MousePointerClick, Users, Compass, ShoppingCart, CalendarDays, Star, QrCode,
-  TrendingUp, TrendingDown, Copy, Check, RefreshCw, ShieldCheck, Gift,
+  TrendingUp, TrendingDown, RefreshCw, ShieldCheck, Gift,
 } from 'lucide-react'
 import { API_URL } from '../config'
+import { PALETTES } from '../palettes'
 import { useI18n } from '../i18n'
 import { formatMoney } from '../utils/currency'
+import { thumbUrl } from '../utils/imageUrl'
 import { useCafeSettings } from './CafeSettingsContext'
 import InfoTooltip from './InfoTooltip'
+import QrShareCard from './QrShareCard'
 
 // ── Typy (odpowiadają core/analytics.py: build_summary) ────────────────────
 
@@ -33,7 +36,7 @@ interface Summary {
 
 type Metric = keyof Totals
 
-interface Props { token: string }
+interface Props { token: string; cafeName?: string }
 
 const RANGES = [7, 30, 90] as const
 
@@ -189,39 +192,9 @@ function Card({ icon, title, children }: { icon: React.ReactNode; title: string;
   )
 }
 
-const SHARE_SOURCES = ['qr', 'flyer', 'nfc', 'newsletter', 'social'] as const
-type ShareSource = typeof SHARE_SOURCES[number]
-
-function ShareCard({ shareUrl }: { shareUrl: string }) {
-  const { t } = useI18n()
-  const [src, setSrc] = useState<ShareSource>('qr')
-  const [copied, setCopied] = useState(false)
-  const link = useMemo(() => {
-    try { const u = new URL(shareUrl); u.searchParams.set('src', src); return u.toString() }
-    catch { return shareUrl }
-  }, [shareUrl, src])
-  const copyLink = async () => {
-    try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 2000) } catch { /* ignoruj */ }
-  }
-  return (
-    <Card icon={<QrCode size={18} />} title={t('analytics.share.title')}>
-      <p style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', marginTop: '-0.25rem', lineHeight: 1.6 }}>{t('analytics.share.text')}</p>
-      <div className="an-metric-switch" role="group" aria-label={t('analytics.share.label')}>
-        {SHARE_SOURCES.map(k => <button key={k} type="button" className={`an-metric-switch__btn${src === k ? ' an-metric-switch__btn--active' : ''}`} aria-pressed={src === k} onClick={() => { setSrc(k); setCopied(false) }}>{t(`analytics.source.${k}`)}</button>)}
-      </div>
-      <div style={{ display: 'flex', gap: '0.625rem', alignItems: 'center', flexWrap: 'wrap' }}>
-        <code className="an-link" translate="no">{link}</code>
-        <button type="button" className="btn btn--outline-dark btn--sm" style={{ width: 'auto', display: 'inline-flex', gap: '0.4rem' }} onClick={copyLink}>
-          {copied ? <><Check size={14} /> {t('analytics.copied')}</> : <><Copy size={14} /> {t('analytics.copy')}</>}
-        </button>
-      </div>
-    </Card>
-  )
-}
-
 // ═════════════════════════════════════════════════════════════════════════
 
-export default function AnalyticsTab({ token }: Props) {
+export default function AnalyticsTab({ token, cafeName = '' }: Props) {
   const { t } = useI18n()
   const { nf, money } = useFmt()
   const { currency } = useCafeSettings()
@@ -230,6 +203,32 @@ export default function AnalyticsTab({ token }: Props) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
   const [metric, setMetric] = useState<Metric>('visits')
+  const [kitMeta, setKitMeta] = useState<{
+    logoUrl: string | null
+    paletteVars: Record<string, string> | null
+    isPublished?: boolean
+  }>({ logoUrl: null, paletteVars: null })
+
+  useEffect(() => {
+    let alive = true
+    const headers = { Authorization: `Bearer ${token}` }
+    void Promise.all([
+      fetch(`${API_URL}/profile`, { headers }).then(r => (r.ok ? r.json() : null)).catch(() => null),
+      fetch(`${API_URL}/site/settings`, { headers }).then(r => (r.ok ? r.json() : null)).catch(() => null),
+      fetch(`${API_URL}/site/publish-status`, { headers }).then(r => (r.ok ? r.json() : null)).catch(() => null),
+    ]).then(([prof, site, pub]) => {
+      if (!alive) return
+      const paletteVars = site?.palette === 'custom'
+        ? (site.custom_palette ?? null)
+        : (PALETTES.find(p => p.key === site?.palette)?.vars ?? null)
+      setKitMeta({
+        logoUrl: prof?.logo_url ? thumbUrl(prof.logo_url, 256) : null,
+        paletteVars,
+        isPublished: typeof pub?.is_published === 'boolean' ? pub.is_published : undefined,
+      })
+    })
+    return () => { alive = false }
+  }, [token])
 
   /** Waluty pozostają oddzielne; waluta kawiarni jest wyświetlana jako pierwsza. */
   const moneyBy = (m: Record<string, number>) => {
@@ -379,7 +378,16 @@ export default function AnalyticsTab({ token }: Props) {
         <Card icon={<Users size={18} />} title={t('analytics.card.devices')}><BarList items={deviceItems} /></Card>
       </div>
 
-      {data.share_url && <ShareCard shareUrl={data.share_url} />}
+      {data.share_url && (
+        <QrShareCard
+          shareUrl={data.share_url}
+          cafeName={cafeName}
+          logoUrl={kitMeta.logoUrl}
+          paletteVars={kitMeta.paletteVars}
+          isPublished={kitMeta.isPublished}
+          defaultOpenDesigner
+        />
+      )}
     </div>
   )
 }

@@ -3,7 +3,7 @@ import {
   Palette, SwatchBook, Link as LinkIcon, ExternalLink, Settings, Check, Coffee,
   LayoutDashboard, Sparkles, Clock, Flame, Crown, Factory, GlassWater, Rocket,
   Grid3X3, Wand2, Aperture, Image as ImageIcon, Loader2, Eye, Lock,
-  Smartphone, Tablet, Monitor, RefreshCw,
+  Smartphone, Tablet, Monitor, RefreshCw, QrCode,
 } from 'lucide-react'
 import { PALETTES } from '../palettes'
 import { extractPaletteFromImageUrl } from '../utils/paletteFromImage'
@@ -17,10 +17,12 @@ import { useUnsavedChanges } from '../hooks/useUnsavedChanges'
 import { useI18n } from '../i18n'
 import { thumbUrl } from '../utils/imageUrl'
 import { checkPaletteContrast } from '../utils/colorContrast'
+import QrShareCard from './QrShareCard'
 
 interface Props {
   token: string
   cafeId: string
+  cafeName?: string
 }
 
 // Musi odpowiadać ALLOWED_TEMPLATES w backend/app/schemas/site.py
@@ -171,7 +173,7 @@ function PreviewPanel({ src, reloadKey, onRefresh }: { src: string | null; reloa
 
 // ═════════════════════════════════════════════════════════════════════════════
 
-export default function WebsiteTab({ token, cafeId }: Props) {
+export default function WebsiteTab({ token, cafeId, cafeName = '' }: Props) {
   const { t, tApi } = useI18n()
   const toast = useToast()
   const langRef = useRef<LanguagesHandle>(null)
@@ -309,6 +311,10 @@ export default function WebsiteTab({ token, cafeId }: Props) {
 
   const previewUrl = previewReady ? `${CUSTOMER_URL}/preview/${cafeId}` : null
   const liveUrl = publishInfo?.slug ? `${CUSTOMER_URL}/kawiarnia/${publishInfo.slug}` : null
+  const qrShareUrl = liveUrl ? `${liveUrl}?src=qr` : null
+  const activePaletteVars = palette === 'custom'
+    ? customPaletteVars
+    : (PALETTES.find(p => p.key === palette)?.vars ?? null)
 
   if (loading) {
     return (
@@ -510,6 +516,20 @@ export default function WebsiteTab({ token, cafeId }: Props) {
         </CollapsibleCard>
 
         <LanguagesCard ref={langRef} token={token} onDirtyChange={setLangDirty} />
+
+        {qrShareUrl && (
+          <CollapsibleCard id="qr-code" icon={QrCode} title={t('qr.cardTitle')}>
+            <QrShareCard
+              shareUrl={qrShareUrl}
+              cafeName={cafeName}
+              logoUrl={logoUrl ? thumbUrl(logoUrl, 256) : null}
+              paletteVars={activePaletteVars}
+              isPublished={publishInfo?.is_published}
+              defaultOpenDesigner
+              embedded
+            />
+          </CollapsibleCard>
+        )}
       </div>
 
       {dirty && <SaveBar saving={saving} onSave={() => void handleSave()} onDiscard={handleDiscard} />}

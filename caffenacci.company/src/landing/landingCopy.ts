@@ -28,14 +28,14 @@ export interface LandingCopy {
 
 const pl: LandingCopy = {
   meta: {
-    title: 'Caffenacci Business – strona internetowa dla kawiarni',
+    title: 'Strona dla kawiarni z menu QR i rezerwacjami | Caffenacci',
     description: 'Caffenacci Business – gotowa strona kawiarni zoptymalizowana pod Google: menu, rezerwacje, zamówienia online i program lojalnościowy. Bez znajomości IT. 20 zł/mies.',
     ogLocale: 'pl_PL',
   },
   nav: { features: 'Funkcje', pricing: 'Cennik', faq: 'FAQ', login: 'Zaloguj się', register: 'Załóż profil', customer: 'Szukasz kawiarni?' },
   hero: {
     eyebrow: 'Dla właścicieli kawiarni',
-    h1: 'Caffenacci Business: profesjonalna strona internetowa Twojej kawiarni – gotowa w kilkanaście minut',
+    h1: 'Strona internetowa dla Twojej kawiarni z menu, rezerwacjami i zamówieniami',
     lead: 'Caffenacci Business to menu, godziny otwarcia, rezerwacje, zamówienia online i program lojalnościowy w jednym miejscu. Strona jest przygotowana pod Google tak, jakby była Twoją własną, a zarządzasz nią bez znajomości IT.',
     cta: 'Załóż profil kawiarni',
     ctaSecondary: 'Mam już konto',
@@ -59,7 +59,7 @@ const pl: LandingCopy = {
       { icon: 'orders', title: 'Zamówienia online', text: 'Goście zamawiają z odbiorem na miejscu, a Ty realizujesz zamówienia jednym kliknięciem.' },
       { icon: 'reservations', title: 'Rezerwacje stolików', text: 'Tryb prosty z akceptacją albo zaawansowany ze stolikami, terminami i stołami komunalnymi.' },
       { icon: 'loyalty', title: 'Program lojalnościowy', text: 'Punkty za zakupy z nagrodami albo cyfrowe pieczątki. Kod klienta wpisujesz przy kasie.' },
-      { icon: 'stats', title: 'Statystyki bez cookies', text: 'Odsłony, źródła wejść (Google, QR, ulotki), urządzenia i droga od wizyty do zamówienia.' },
+      { icon: 'stats', title: 'Kod QR, stojak A6 i statystyki', text: 'Pobierz kod QR (PNG/SVG) i gotową kartkę A6 do druku na stolik. Śledź źródła wejść (Google, QR, ulotki) bez cookies.' },
       { icon: 'languages', title: 'Drugi język strony', text: 'Wygenerujesz plik, przetłumaczysz go w Google Translate lub DeepL i wgrasz. Resztą zajmujemy się my.' },
       { icon: 'app', title: 'Aplikacja dla zespołu', text: 'Pracownicy obsługują zamówienia i rezerwacje oraz zmieniają dostępność produktów, bez dostępu do profilu kawiarni.' },
     ],
@@ -93,7 +93,7 @@ const pl: LandingCopy = {
     perMonth: '/ miesiąc',
     includes: [
       'Strona WWW z 12 szablonami', 'Menu, zamówienia i rezerwacje', 'Program lojalnościowy',
-      'Statystyki i opinie gości', 'Aplikacja dla pracowników', 'Wersja w drugim języku', 'Wpis w wyszukiwarce Caffenacci',
+      'Kod QR (PNG/SVG) i stojak A6 do druku', 'Statystyki i opinie gości', 'Aplikacja dla pracowników', 'Wersja w drugim języku', 'Wpis w wyszukiwarce Caffenacci',
     ],
     notes: [
       'Subskrypcję anulujesz w panelu (najpóźniej dzień przed odnowieniem). Dostęp trwa do końca opłaconego okresu.',
@@ -124,14 +124,14 @@ const pl: LandingCopy = {
 
 const en: LandingCopy = {
   meta: {
-    title: 'Caffenacci Business – Café Website Builder: Menu & Orders',
+    title: 'Café Website with QR Menu & Bookings | Caffenacci',
     description: 'Caffenacci Business – a ready-made, Google-optimised website for your café: menu, table bookings, online orders and loyalty. No IT skills needed. From €5/month.',
     ogLocale: 'en_GB',
   },
   nav: { features: 'Features', pricing: 'Pricing', faq: 'FAQ', login: 'Log in', register: 'Create profile', customer: 'Looking for a café?' },
   hero: {
     eyebrow: 'For café owners',
-    h1: 'Caffenacci Business: a professional website for your café, ready in minutes',
+    h1: 'A website for your café with menu, bookings and orders',
     lead: 'Caffenacci Business brings your menu, opening hours, bookings, online orders and loyalty programme together in one place. Your site is optimised for Google as if it were your own, and you manage it without any IT knowledge.',
     cta: 'Create your café profile',
     ctaSecondary: 'I already have an account',
@@ -155,7 +155,7 @@ const en: LandingCopy = {
       { icon: 'orders', title: 'Online orders', text: 'Guests order for pickup and you complete orders in one click.' },
       { icon: 'reservations', title: 'Table bookings', text: 'A simple mode with approval, or an advanced one with tables, time slots and communal tables.' },
       { icon: 'loyalty', title: 'Loyalty programme', text: 'Points for purchases with rewards, or digital stamps. Enter the customer’s code at the till.' },
-      { icon: 'stats', title: 'Cookie-free analytics', text: 'Page views, traffic sources (Google, QR, flyers), devices and the path from visit to order.' },
+      { icon: 'stats', title: 'QR code, A6 stand & analytics', text: 'Download a QR code (PNG/SVG) and a print-ready A6 table card. Track traffic sources (Google, QR, flyers) without cookies.' },
       { icon: 'languages', title: 'A second site language', text: 'Generate a file, translate it with Google Translate or DeepL and upload it. We handle the rest.' },
       { icon: 'app', title: 'App for your team', text: 'Staff handle orders and bookings and change product availability, without access to the café profile.' },
     ],
@@ -189,7 +189,7 @@ const en: LandingCopy = {
     perMonth: '/ month',
     includes: [
       'Website with 12 templates', 'Menu, orders and bookings', 'Loyalty programme',
-      'Analytics and guest reviews', 'Staff app', 'Second-language version', 'Listing in the Caffenacci search',
+      'QR code (PNG/SVG) and printable A6 table card', 'Analytics and guest reviews', 'Staff app', 'Second-language version', 'Listing in the Caffenacci search',
     ],
     notes: [
       'Cancel in the panel (at the latest one day before renewal). Access lasts until the end of the paid period.',

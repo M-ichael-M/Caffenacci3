@@ -93,6 +93,8 @@ from app.core.blocking import block_guard
 from app.routers import reports
 app.middleware("http")(block_guard)
 app.include_router(reports.router)
+from app.routers import contact as contact_router
+app.include_router(contact_router.router)
 
 if settings.app_gzip_enabled:
     app.add_middleware(SelectiveGZipMiddleware, minimum_size=500)
