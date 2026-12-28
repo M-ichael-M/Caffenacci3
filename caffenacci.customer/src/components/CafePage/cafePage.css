@@ -1620,6 +1620,7 @@ a.cp-home-fab { text-decoration: none; }
 /* ── Warianty produktów ───────────────────────────── */
 .cp-variants { grid-column: 1 / -1; list-style: none; margin: .5rem 0 0; padding: 0; }
 .cp-variants__row { display: flex; align-items: center; gap: .75rem; min-height: 1.75rem; font-size: .875rem; }
+.cp-variants__details { display: flex; align-items: baseline; gap: .75rem; flex: 1; min-width: 0; }
 .cp-variants__name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .cp-variants__price { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .cafe-page .cp-variants .cp-qty-stepper { flex: 0 0 auto; margin: 0; align-self: center; }
@@ -1629,3 +1630,98 @@ a.cp-home-fab { text-decoration: none; }
   border-bottom: 1px solid var(--border); color: var(--text-dark);
 }
 .cp-variant-picker__option input { accent-color: var(--gold); }
+
+/* Informacje i przyciski zachowują swoje kolumny także po dodaniu wariantu. */
+  .cafe-page .cp-menu .cp-menu-item--variants {
+    --cp-variant-action-width: clamp(6.5rem, 30%, 8.25rem);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: .5rem .75rem;
+  }
+  .cafe-page .cp-menu .cp-menu-item--variant-actions {
+    grid-template-columns: minmax(0, 1fr) var(--cp-variant-action-width);
+  }
+  .cafe-page .cp-menu .cp-menu-item--variants .cp-menu-item__info {
+    display: contents;
+  }
+  .cafe-page .cp-menu .cp-menu-item--variants .cp-menu-item__summary {
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .cafe-page .cp-menu .cp-menu-item--variants .cp-variants {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    margin: .25rem 0 0;
+  }
+  .cafe-page .cp-menu .cp-menu-item--variants .cp-variants__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: .5rem .75rem;
+    padding-block: .25rem;
+  }
+  .cafe-page .cp-menu .cp-menu-item--variant-actions .cp-variants__row {
+    grid-template-columns: minmax(0, 1fr) var(--cp-variant-action-width);
+  }
+  .cafe-page .cp-menu .cp-menu-item--variants .cp-variants__details {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: .15rem .5rem;
+    padding-inline-start: .75rem;
+    border-inline-start: 2px solid var(--border);
+  }
+  .cafe-page .cp-menu .cp-menu-item--variants .cp-variants__name {
+    flex: 1 1 5rem;
+    overflow-wrap: break-word;
+  }
+  .cafe-page .cp-menu .cp-menu-item--variant-actions > .cp-add-btn {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: center;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: .5rem;
+    font-size: .8125rem;
+    white-space: normal;
+    line-height: 1.2;
+    text-align: center;
+  }
+  .cafe-page .cp-menu .cp-menu-item--variant-actions > .cp-add-btn::after {
+    content: none;
+  }
+  .cafe-page .cp-menu .cp-menu-item--variants .cp-variants .cp-qty-stepper {
+    grid-column: 2;
+    width: 100%;
+    min-width: 0;
+    justify-content: space-between;
+    align-self: center;
+  }
+
+@media (max-width: 700px) {
+  .cafe-page .cp-menu .cp-menu-item--variants {
+    --cp-variant-action-width: 8.25rem;
+  }
+  .cafe-page .cp-menu .cp-menu-item--variants .cp-menu-item__summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cafe-page .cp-menu .cp-menu-item--variants .cp-menu-item__summary::after {
+    content: none;
+  }
+  .cafe-page .cp-menu .cp-menu-item--variants .cp-menu-item__name,
+  .cafe-page .cp-menu .cp-menu-item--variants .cp-menu-item__price,
+  .cafe-page .cp-menu .cp-menu-item--variants .cp-menu-item__desc,
+  .cafe-page .cp-menu .cp-menu-item--variants .cp-allergens {
+    grid-area: auto;
+  }
+}
+
+@media (pointer: coarse) {
+  .cafe-page .cp-menu .cp-menu-item--variants {
+    --cp-variant-action-width: 8.25rem;
+  }
+}

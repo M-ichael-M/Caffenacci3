@@ -90,13 +90,13 @@
 .cafe-page--classic .cp-menu-item { padding: 1rem 0; border: 0; }
 
 /* nazwa ........ cena, pod spodem opis i alergeny */
-.cafe-page--classic .cp-menu-item__info {
+.cafe-page--classic .cp-menu-item__summary {
   display: grid;
   grid-template-columns: minmax(0, max-content) minmax(1.5rem, 1fr) max-content;
   align-items: baseline;
   column-gap: .5rem;
 }
-.cafe-page--classic .cp-menu-item__info::after {
+.cafe-page--classic .cp-menu-item__summary::after {
   content: '';
   grid-area: 1 / 2;
   border-bottom: 2px dotted color-mix(in srgb, var(--text-muted) 45%, transparent);

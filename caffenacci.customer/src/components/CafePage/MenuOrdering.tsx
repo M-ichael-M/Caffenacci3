@@ -122,18 +122,20 @@ export default function MenuOrdering({
               const hasVariants = variants.length > 0
               const inCart = hasVariants ? 0 : cart[lineKey(item.id)]?.qty ?? 0
               return (
-                <div key={item.id} className={`cp-menu-item${item.is_unavailable ? ' cp-menu-item--unavailable' : ''}`}>
+                <div key={item.id} className={`cp-menu-item${hasVariants ? ' cp-menu-item--variants' : ''}${hasVariants && ordersEnabled && !item.is_unavailable ? ' cp-menu-item--variant-actions' : ''}${item.is_unavailable ? ' cp-menu-item--unavailable' : ''}`}>
                   <div className="cp-menu-item__info">
-                    <div className="cp-menu-item__name">
-                      {item.name}
-                      {item.is_vege && <span className="menu-badge menu-badge--vege">{t('menu.badge.vege')}</span>}
-                      {item.is_hot && <span className="menu-badge menu-badge--hot">{t('menu.badge.hot')}</span>}
-                      {item.is_unavailable && <span className="menu-badge menu-badge--unavail">{t('menu.badge.unavailable')}</span>}
-                    </div>
-                    {item.description && <div className="cp-menu-item__desc">{item.description}</div>}
-                    {item.allergens && item.allergens.length > 0 && <AllergenList keys={item.allergens} />}
-                    <div className="cp-menu-item__price">
-                      {hasVariants ? t('menu.price_from', { price: money(item.price) }) : money(item.price)}
+                    <div className="cp-menu-item__summary">
+                      <div className="cp-menu-item__name">
+                        {item.name}
+                        {item.is_vege && <span className="menu-badge menu-badge--vege">{t('menu.badge.vege')}</span>}
+                        {item.is_hot && <span className="menu-badge menu-badge--hot">{t('menu.badge.hot')}</span>}
+                        {item.is_unavailable && <span className="menu-badge menu-badge--unavail">{t('menu.badge.unavailable')}</span>}
+                      </div>
+                      {item.description && <div className="cp-menu-item__desc">{item.description}</div>}
+                      {item.allergens && item.allergens.length > 0 && <AllergenList keys={item.allergens} />}
+                      <div className="cp-menu-item__price">
+                        {hasVariants ? t('menu.price_from', { price: money(item.price) }) : money(item.price)}
+                      </div>
                     </div>
                     {hasVariants && (
                       <ul className="cp-variants">
@@ -141,8 +143,10 @@ export default function MenuOrdering({
                           const qty = cart[lineKey(item.id, v.id)]?.qty ?? 0
                           return (
                             <li key={v.id} className="cp-variants__row">
-                              <span className="cp-variants__name">{v.name}</span>
-                              <span className="cp-variants__price">{money(v.price)}</span>
+                              <div className="cp-variants__details">
+                                <span className="cp-variants__name">{v.name}</span>
+                                <span className="cp-variants__price">{money(v.price)}</span>
+                              </div>
                               {ordersEnabled && !item.is_unavailable && qty > 0 && stepper(item, qty, v)}
                             </li>
                           )
