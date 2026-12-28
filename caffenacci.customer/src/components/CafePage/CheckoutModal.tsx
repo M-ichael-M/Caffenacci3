@@ -10,7 +10,9 @@ interface WeeklyHours { day_of_week: number; open_time: string | null; close_tim
 interface HourException { date: string; is_closed: boolean; open_time: string | null; close_time: string | null }
 
 export interface CheckoutLine {
+  key: string
   item: { id: string; name: string; price: number }
+  variant?: { id: string; name: string; price: number }
   qty: number
 }
 
@@ -41,7 +43,7 @@ export default function CheckoutModal({
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const totalPrice = lines.reduce((s, l) => s + l.qty * l.item.price, 0)
+  const totalPrice = lines.reduce((s, l) => s + l.qty * (l.variant?.price ?? l.item.price), 0)
 
   const hours = useMemo(() => hoursOn(weeklyHours, hourExceptions), [weeklyHours, hourExceptions])
   const isException = hourExceptions.some(e => e.date === date)
@@ -89,7 +91,8 @@ export default function CheckoutModal({
           start_time: time,
           comment: comment.trim() || null,
           items: lines.map(l => ({
-            menu_item_id: l.item.id, name: l.item.name, price: l.item.price, quantity: l.qty,
+            menu_item_id: l.item.id, variant_id: l.variant?.id ?? null,
+            name: l.item.name, price: l.variant?.price ?? l.item.price, quantity: l.qty,
           })),
         }),
       })
@@ -118,10 +121,10 @@ export default function CheckoutModal({
 
         <div className="me-body">
           {lines.map(l => (
-            <div key={l.item.id} className="ord-item-row" style={{ fontSize: '0.9375rem', padding: '0.375rem 0' }}>
+            <div key={l.key} className="ord-item-row" style={{ fontSize: '0.9375rem', padding: '0.375rem 0' }}>
               <span className="ord-item-row__qty">{l.qty}×</span>
-              <span className="ord-item-row__name">{l.item.name}</span>
-              <span className="ord-item-row__price">{formatCurrency(l.item.price * l.qty, fmt)}</span>
+              <span className="ord-item-row__name">{l.variant ? `${l.item.name} (${l.variant.name})` : l.item.name}</span>
+              <span className="ord-item-row__price">{formatCurrency((l.variant?.price ?? l.item.price) * l.qty, fmt)}</span>
             </div>
           ))}
           <div style={{ borderTop: '1px solid var(--border)', marginTop: '0.75rem', paddingTop: '0.75rem', display: 'flex', justifyContent: 'space-between', fontWeight: 700 }}>

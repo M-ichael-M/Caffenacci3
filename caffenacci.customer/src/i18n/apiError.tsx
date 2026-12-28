@@ -49,6 +49,7 @@ const API_ERRORS: Record<string, string> = {
   'Każda pozycja zamówienia musi pochodzić z menu.': 'api.order_menu',
   'Pozycja nie istnieje w menu tej kawiarni.': 'api.order_item_missing',
   'Ta pozycja jest obecnie niedostępna.': 'api.order_item_unavailable',
+  'Wybrany wariant nie jest już dostępny.': 'api.variant_gone',
   'Ta kawiarnia nie przyjmuje zamówień online.': 'api.order_disabled',
   'Zamówienie może zawierać maksymalnie 20 sztuk.': 'menu.order_limit',
   'Masz już 3 aktywne zamówienia w tej kawiarni.': 'api.order_active_limit',
@@ -67,6 +68,7 @@ export function apiErrorText(detail: unknown, t: TFunction, fallbackKey: string)
   return msgs.map(m => {
     if (API_ERRORS[m]) return t(API_ERRORS[m])
     const patterns: [RegExp, string][] = [
+      [/^Wybierz wariant pozycji „(.+)”\.$/, 'api.variant_required'],
       [/^Godzina poza zakresem pracy \((.+)\)\.$/, 'api.res_hours'],
       [/^Za mało wolnych miejsc przy stole \((\d+) total\)\.$/, 'api.table_capacity'],
       [/^Stolik ma tylko (\d+) miejsc\.$/, 'api.table_seats'],

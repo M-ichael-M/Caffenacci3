@@ -1616,3 +1616,16 @@ a.cp-home-fab { text-decoration: none; }
 .cafe-page :is(.cp-action-row, .rv-form-actions, .me-footer-actions) .btn--primary {
   width: auto;
 }
+
+/* ── Warianty produktów ───────────────────────────── */
+.cp-variants { grid-column: 1 / -1; list-style: none; margin: .5rem 0 0; padding: 0; }
+.cp-variants__row { display: flex; align-items: center; gap: .75rem; min-height: 1.75rem; font-size: .875rem; }
+.cp-variants__name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.cp-variants__price { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cafe-page .cp-variants .cp-qty-stepper { flex: 0 0 auto; margin: 0; align-self: center; }
+.cp-variant-picker { border: 0; margin: 0; padding: 0; min-width: 0; }
+.cp-variant-picker__option {
+  display: flex; align-items: center; gap: .75rem; min-height: 48px; cursor: pointer;
+  border-bottom: 1px solid var(--border); color: var(--text-dark);
+}
+.cp-variant-picker__option input { accent-color: var(--gold); }

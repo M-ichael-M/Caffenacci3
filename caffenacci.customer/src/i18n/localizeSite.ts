@@ -2,7 +2,7 @@ import type { Tr } from './I18nProvider'
 
 interface SiteLike {
   description: string | null
-  menu_sections: { name: string; items: { name: string; description: string | null }[] }[]
+  menu_sections: { name: string; items: { name: string; description: string | null; variants?: { name: string }[] }[] }[]
   loyalty_rewards: { name: string }[]
   loyalty_stamps_earn_desc: string | null
   loyalty_stamps_reward_desc: string | null
@@ -18,7 +18,10 @@ export function localizeSite<T extends SiteLike>(d: T, tr: Tr): T {
     description: tr(d.description),
     menu_sections: d.menu_sections.map(s => ({
       ...s, name: tr(s.name),
-      items: s.items.map(i => ({ ...i, name: tr(i.name), description: tr(i.description) })),
+      items: s.items.map(i => ({
+        ...i, name: tr(i.name), description: tr(i.description),
+        variants: i.variants?.map(v => ({ ...v, name: tr(v.name) })),
+      })),
     })),
     loyalty_rewards: d.loyalty_rewards.map(r => ({ ...r, name: tr(r.name) })),
     loyalty_stamps_earn_desc: tr(d.loyalty_stamps_earn_desc),

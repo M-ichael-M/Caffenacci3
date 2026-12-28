@@ -1,6 +1,7 @@
 import { useState, lazy, Suspense } from 'react'
 import { useI18n } from '../../i18n/I18nProvider'
 import { formatCurrency } from '../../i18n/localeFormat'
+import VariantModal from './VariantModal'
 
 const CheckoutModal = lazy(() => import('./CheckoutModal'))
 const prefetchCheckout = () => { void import('./CheckoutModal') }
@@ -8,19 +9,24 @@ const prefetchCheckout = () => { void import('./CheckoutModal') }
 interface WeeklyHours { day_of_week: number; open_time: string | null; close_time: string | null }
 interface HourException { date: string; is_closed: boolean; open_time: string | null; close_time: string | null }
 
-interface MenuItem {
+export interface MenuVariant { id: string; name: string; price: number }
+export interface MenuItem {
   id: string
   name: string
   description: string | null
-  price: number
+  price: number           // przy wariantach: cena najtańszego
   is_vege: boolean
   is_hot: boolean
   is_unavailable: boolean
   allergens?: string[]
+  variants?: MenuVariant[]
 }
 interface MenuSection { id: string; name: string; items: MenuItem[] }
-interface CartLine { item: MenuItem; qty: number }
+interface CartLine { key: string; item: MenuItem; variant?: MenuVariant; qty: number }
 const MAX_ORDER_UNITS = 20
+
+// Klucz pozycji w koszyku: produkt + wariant
+const lineKey = (itemId: string, variantId?: string) => `${itemId}:${variantId ?? ''}`
 
 interface Props {
   cafeId: string
@@ -58,37 +64,52 @@ export default function MenuOrdering({
   const money = (n: number) => formatCurrency(n, fmt)
 
   const [cart, setCart] = useState<Record<string, CartLine>>({})
+  const [picking, setPicking] = useState<MenuItem | null>(null)
   const [checkoutOpen, setCheckoutOpen] = useState(false)
   const [success, setSuccess] = useState<string | null>(null)
 
-  const addToCart = (item: MenuItem) => {
-    if (item.is_unavailable || !ordersEnabled || previewMode) return
-    prefetchCheckout()
-    requireLogin(() => {
-      setCart(prev => {
-        if (Object.values(prev).reduce((sum, line) => sum + line.qty, 0) >= MAX_ORDER_UNITS) return prev
-        const existing = prev[item.id]
-        return { ...prev, [item.id]: { item, qty: (existing?.qty ?? 0) + 1 } }
-      })
+  const addLine = (item: MenuItem, variant?: MenuVariant) => {
+    const key = lineKey(item.id, variant?.id)
+    setCart(prev => {
+      if (Object.values(prev).reduce((sum, line) => sum + line.qty, 0) >= MAX_ORDER_UNITS) return prev
+      return { ...prev, [key]: { key, item, variant, qty: (prev[key]?.qty ?? 0) + 1 } }
     })
   }
 
-  const decFromCart = (itemId: string) => {
+  // Bez wskazanego wariantu produkt z wariantami najpierw otwiera okno wyboru.
+  const addToCart = (item: MenuItem, variant?: MenuVariant) => {
+    if (item.is_unavailable || !ordersEnabled || previewMode) return
+    prefetchCheckout()
+    requireLogin(() => {
+      if (!variant && item.variants?.length) setPicking(item)
+      else addLine(item, variant)
+    })
+  }
+
+  const decFromCart = (key: string) => {
     setCart(prev => {
-      const existing = prev[itemId]
+      const existing = prev[key]
       if (!existing) return prev
       if (existing.qty <= 1) {
         const rest = { ...prev }
-        delete rest[itemId]
+        delete rest[key]
         return rest
       }
-      return { ...prev, [itemId]: { ...existing, qty: existing.qty - 1 } }
+      return { ...prev, [key]: { ...existing, qty: existing.qty - 1 } }
     })
   }
 
   const lines = Object.values(cart)
   const totalQty = lines.reduce((s, l) => s + l.qty, 0)
-  const totalPrice = lines.reduce((s, l) => s + l.qty * l.item.price, 0)
+  const totalPrice = lines.reduce((s, l) => s + l.qty * (l.variant?.price ?? l.item.price), 0)
+
+  const stepper = (item: MenuItem, qty: number, variant?: MenuVariant) => (
+    <div className="cp-qty-stepper">
+      <button type="button" onClick={() => decFromCart(lineKey(item.id, variant?.id))}>−</button>
+      <span>{qty}</span>
+      <button type="button" disabled={totalQty >= MAX_ORDER_UNITS} onClick={() => addToCart(item, variant)}>+</button>
+    </div>
+  )
 
   return (
     <div className="cp-menu">
@@ -97,7 +118,9 @@ export default function MenuOrdering({
           <h3 className="cp-menu-section__name">{sec.name}</h3>
           <div className="cp-menu-items">
             {sec.items.map(item => {
-              const inCart = cart[item.id]?.qty ?? 0
+              const variants = item.variants ?? []
+              const hasVariants = variants.length > 0
+              const inCart = hasVariants ? 0 : cart[lineKey(item.id)]?.qty ?? 0
               return (
                 <div key={item.id} className={`cp-menu-item${item.is_unavailable ? ' cp-menu-item--unavailable' : ''}`}>
                   <div className="cp-menu-item__info">
@@ -109,17 +132,27 @@ export default function MenuOrdering({
                     </div>
                     {item.description && <div className="cp-menu-item__desc">{item.description}</div>}
                     {item.allergens && item.allergens.length > 0 && <AllergenList keys={item.allergens} />}
-                    <div className="cp-menu-item__price">{money(item.price)}</div>
+                    <div className="cp-menu-item__price">
+                      {hasVariants ? t('menu.price_from', { price: money(item.price) }) : money(item.price)}
+                    </div>
+                    {hasVariants && (
+                      <ul className="cp-variants">
+                        {variants.map(v => {
+                          const qty = cart[lineKey(item.id, v.id)]?.qty ?? 0
+                          return (
+                            <li key={v.id} className="cp-variants__row">
+                              <span className="cp-variants__name">{v.name}</span>
+                              <span className="cp-variants__price">{money(v.price)}</span>
+                              {ordersEnabled && !item.is_unavailable && qty > 0 && stepper(item, qty, v)}
+                            </li>
+                          )
+                        })}
+                      </ul>
+                    )}
                   </div>
 
                   {ordersEnabled && !item.is_unavailable && (
-                    inCart > 0 ? (
-                      <div className="cp-qty-stepper">
-                        <button type="button" onClick={() => decFromCart(item.id)}>−</button>
-                        <span>{inCart}</span>
-                        <button type="button" disabled={totalQty >= MAX_ORDER_UNITS} onClick={() => addToCart(item)}>+</button>
-                      </div>
-                    ) : (
+                    inCart > 0 ? stepper(item, inCart) : (
                       <button
                         type="button"
                         className="cp-add-btn"
@@ -155,6 +188,14 @@ export default function MenuOrdering({
             {t('menu.order')} <span className="cp-dir-arrow" aria-hidden="true">→</span>
           </button>
         </div>
+      )}
+
+      {picking && (
+        <VariantModal
+          item={picking}
+          onClose={() => setPicking(null)}
+          onAdd={variant => { addLine(picking, variant); setPicking(null) }}
+        />
       )}
 
       {checkoutOpen && (
