@@ -36,7 +36,7 @@ if errorlevel 1 goto docker_failed
 
 set /a attempts=0
 :wait_database
-docker exec caffenacci-postgres-dev pg_isready -U caffenacci -d caffenacci >nul 2>&1
+docker compose -f docker-compose.dev.yml exec -T postgres pg_isready -h 127.0.0.1 -U caffenacci -d caffenacci >nul 2>&1
 if not errorlevel 1 goto database_ready
 set /a attempts+=1
 if %attempts% geq 30 goto database_timeout
