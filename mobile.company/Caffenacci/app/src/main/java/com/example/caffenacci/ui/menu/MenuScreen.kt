@@ -63,11 +63,13 @@ fun MenuScreen(api: ApiService, auth: String, currency: String = "PLN", modifier
                             ) {
                                 Column(Modifier.weight(1f)) {
                                     Text(menuItem.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                                    Text(
-                                        "%.2f %s".format(menuItem.price, currency),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
+                                    if (menuItem.variants.isEmpty()) {
+                                        Text(
+                                            "%.2f %s".format(menuItem.price, currency),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
                                 }
                                 Text(
                                     if (menuItem.is_unavailable) tr("Niedostępne", "Unavailable") else tr("Dostępne", "Available"),
@@ -79,6 +81,32 @@ fun MenuScreen(api: ApiService, auth: String, currency: String = "PLN", modifier
                                     checked = !menuItem.is_unavailable,
                                     onCheckedChange = { available -> viewModel.toggleAvailability(api, auth, menuItem.id, !available) },
                                 )
+                            }
+                            if (menuItem.variants.isNotEmpty()) {
+                                Column(
+                                    Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                                    menuItem.variants.sortedBy { it.position }.forEach { variant ->
+                                        Row(
+                                            Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Text(
+                                                variant.name,
+                                                modifier = Modifier.weight(1f).padding(end = 8.dp),
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                            Text(
+                                                "%.2f %s".format(variant.price, currency),
+                                                style = MaterialTheme.typography.bodyMedium,
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
                     }

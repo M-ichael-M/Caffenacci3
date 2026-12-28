@@ -3,6 +3,14 @@ package com.example.caffenacci.data.remote.dto
 import kotlinx.serialization.Serializable
 
 @Serializable
+data class MenuVariantDto(
+    val id: String,
+    val name: String,
+    val price: Double,
+    val position: Int,
+)
+
+@Serializable
 data class MenuItemDto(
     val id: String,
     val name: String,
@@ -13,6 +21,7 @@ data class MenuItemDto(
     val is_hot: Boolean,
     val is_unavailable: Boolean,
     val allergens: List<String> = emptyList(),
+    val variants: List<MenuVariantDto> = emptyList(),
 )
 
 @Serializable
