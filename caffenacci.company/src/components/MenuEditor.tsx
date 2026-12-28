@@ -10,6 +10,15 @@ import { ALLERGEN_KEYS, toggleAllergen } from '../allergens'
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
+const MAX_VARIANTS = 6
+
+interface VariantDraft {
+  id: string
+  serverId?: string
+  name: string
+  price: string
+}
+
 interface MenuItemDraft {
   id: string          // local draft id
   serverId?: string
@@ -21,6 +30,7 @@ interface MenuItemDraft {
   is_hot: boolean
   is_unavailable: boolean
   allergens: string[]
+  variants: VariantDraft[]
 }
 
 interface MenuSectionDraft {
@@ -42,7 +52,12 @@ function uid() {
 }
 
 function emptyItem(): MenuItemDraft {
-  return { id: uid(), name: '', description: '', price: '', is_vege: false, is_hot: false, is_unavailable: false, allergens: [] }
+  return { id: uid(), name: '', description: '', price: '', is_vege: false, is_hot: false, is_unavailable: false, allergens: [], variants: [] }
+}
+
+function minVariantPrice(variants: VariantDraft[]): number | null {
+  const prices = variants.map(v => parseFloat(v.price)).filter(p => !isNaN(p))
+  return prices.length ? Math.min(...prices) : null
 }
 
 function emptySection(): MenuSectionDraft {
@@ -72,6 +87,7 @@ function serverToLocal(sections: ServerSection[]): MenuSectionDraft[] {
       description: it.description ?? '',
       price: String(it.price),
       allergens: it.allergens ?? [],
+      variants: (it.variants ?? []).map(v => ({ id: v.id, serverId: v.id, name: v.name, price: String(v.price) })),
       is_vege: it.is_vege,
       is_hot: it.is_hot,
       is_unavailable: it.is_unavailable,
@@ -91,6 +107,7 @@ interface ServerItem {
   is_hot: boolean
   is_unavailable: boolean
   allergens?: string[]
+  variants?: { id: string; name: string; price: number }[]
 }
 
 interface ServerSection {
@@ -132,6 +149,56 @@ function Badge({ label, icon, active, onClick, color }: {
       {icon}
       {label}
     </button>
+  )
+}
+
+// ── Warianty ────────────────────────────────────────────────────────────────
+
+function VariantList({ item, currency, step, onChange }: {
+  item: MenuItemDraft
+  currency: string
+  step: string
+  onChange: (patch: Partial<MenuItemDraft>) => void
+}) {
+  const { t } = useI18n()
+  const { variants } = item
+  const update = (id: string, patch: Partial<VariantDraft>) =>
+    onChange({ variants: variants.map(v => v.id === id ? { ...v, ...patch } : v) })
+  const add = () => onChange({
+    // pierwszy wariant przejmuje dotychczasową cenę produktu
+    variants: [...variants, { id: uid(), name: '', price: variants.length ? '' : item.price }],
+  })
+  const remove = (v: VariantDraft) => {
+    const rest = variants.filter(x => x.id !== v.id)
+    onChange(rest.length ? { variants: rest } : { variants: rest, price: v.price })
+  }
+
+  return (
+    <div className="me-variants" role="group" aria-label={t('menuEditor.variants')}>
+      {variants.length > 0 && (
+        <span className="me-label">{t('menuEditor.variants')} ({variants.length}/{MAX_VARIANTS})</span>
+      )}
+      {variants.map(v => (
+        <div key={v.id} className="me-variant">
+          <input className="me-input me-variant__name" type="text" maxLength={50} value={v.name}
+            aria-label={t('menuEditor.variantName')} placeholder={t('menuEditor.variantPlaceholder')}
+            onChange={e => update(v.id, { name: e.target.value })} />
+          <input className="me-input me-input--price me-variant__price" type="number" min="0" step={step}
+            value={v.price} aria-label={t('menuEditor.price', { currency })}
+            placeholder={t('menuEditor.price', { currency })}
+            onChange={e => update(v.id, { price: e.target.value })} />
+          <button type="button" className="me-remove-btn me-remove-item" onClick={() => remove(v)}
+            title={t('menuEditor.removeVariant')} aria-label={t('menuEditor.removeVariant')}>
+            <X size={13} />
+          </button>
+        </div>
+      ))}
+      {variants.length < MAX_VARIANTS && (
+        <button type="button" className="link-btn me-variants__add" onClick={add}>
+          <Plus size={13} /> {t('menuEditor.addVariant')}
+        </button>
+      )}
+    </div>
   )
 }
 
@@ -300,7 +367,25 @@ export default function MenuEditor({ token, onClose }: Props) {
           setSaveError(t('menuEditor.err.itemName', { section: sec.name }))
           return
         }
-        const price = parseFloat(it.price)
+        const names = new Set<string>()
+        for (const v of it.variants) {
+          const name = v.name.trim().toLocaleLowerCase()
+          if (!name) {
+            setSaveError(t('menuEditor.err.variantName', { item: it.name }))
+            return
+          }
+          if (names.has(name)) {
+            setSaveError(t('menuEditor.err.variantDuplicate', { item: it.name }))
+            return
+          }
+          names.add(name)
+          const variantPrice = parseFloat(v.price)
+          if (isNaN(variantPrice) || variantPrice < 0) {
+            setSaveError(t('menuEditor.err.price', { section: sec.name, item: `${it.name} – ${v.name}` }))
+            return
+          }
+        }
+        const price = it.variants.length ? 0 : parseFloat(it.price)
         if (isNaN(price) || price < 0) {
           setSaveError(t('menuEditor.err.price', { section: sec.name, item: it.name }))
           return
@@ -319,7 +404,10 @@ export default function MenuEditor({ token, onClose }: Props) {
             id: it.serverId,
             name: it.name.trim(),
             description: it.description.trim() || null,
-            price: parseFloat(it.price),
+            price: it.variants.length ? minVariantPrice(it.variants)! : parseFloat(it.price),
+            variants: it.variants.map((v, vi) => ({
+              id: v.serverId, name: v.name.trim(), price: parseFloat(v.price), position: vi,
+            })),
             allergens: it.allergens,
             position: ii,
             is_vege: it.is_vege,
@@ -450,13 +538,14 @@ export default function MenuEditor({ token, onClose }: Props) {
                         />
                       </div>
                       <div className="me-item-price-wrap">
-                        <label className="me-label">{t('menuEditor.price', { currency })}</label>
+                        <label className="me-label">{t(item.variants.length ? 'menuEditor.priceFrom' : 'menuEditor.price', { currency })}</label>
                         <input
                           className="me-input me-input--price"
                           type="number"
                           min="0"
                           step={exp === 0 ? '1' : '0.01'}
-                          value={item.price}
+                          value={item.variants.length ? String(minVariantPrice(item.variants) ?? '') : item.price}
+                          disabled={item.variants.length > 0}
                           onChange={e => updateItem(sec.id, item.id, { price: e.target.value })}
                           placeholder={exp === 0 ? '0' : '0.00'}
                         />
@@ -484,6 +573,9 @@ export default function MenuEditor({ token, onClose }: Props) {
                         />
                       </div>
                     </div>
+
+                    <VariantList item={item} currency={currency} step={exp === 0 ? '1' : '0.01'}
+                      onChange={patch => updateItem(sec.id, item.id, patch)} />
 
                     <div className="me-item-badges">
                       <Badge

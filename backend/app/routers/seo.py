@@ -153,7 +153,7 @@ _CAFE_BODY_TPL = _env.from_string("""\
 {% endfor %}</section>{% endif %}
 {% if c.menu %}<section><h2>{{ c.u.h_menu }}</h2>
 {% for s in c.menu %}<h3>{{ s.name }}</h3><ul>
-{% for i in s.dishes %}<li><strong>{{ i.name }}</strong> – {{ i.price }}{% if i.description %}. {{ i.description }}{% endif %}{% if i.allergens %} ({{ c.u.allergens }}: {{ i.allergens }}){% endif %}</li>
+{% for i in s.dishes %}<li><strong>{{ i.name }}</strong> – {{ i.price }}{% if i.description %}. {{ i.description }}{% endif %}{% if i.variants %} [{{ i.variants }}]{% endif %}{% if i.allergens %} ({{ c.u.allergens }}: {{ i.allergens }}){% endif %}</li>
 {% endfor %}</ul>
 {% endfor %}</section>{% endif %}
 {% if c.services %}<section><h2>{{ c.u.h_services }}</h2><ul>
@@ -353,8 +353,10 @@ def _localize(site: PublicSiteOut, entries: dict[str, str]) -> PublicSiteOut:
     sections = [
         sec.model_copy(update={
             "name": tr(sec.name),
-            "items": [i.model_copy(update={"name": tr(i.name), "description": tr(i.description)})
-                      for i in sec.items],
+            "items": [i.model_copy(update={
+                          "name": tr(i.name), "description": tr(i.description),
+                          "variants": [v.model_copy(update={"name": tr(v.name)}) for v in i.variants],
+                      }) for i in sec.items],
         })
         for sec in site.menu_sections
     ]
@@ -469,16 +471,19 @@ def _json_ld(site: PublicSiteOut, url: str, base_url: str, lang_code: str,
             item: dict = {"@type": "MenuItem", "name": i.name}
             if i.description:
                 item["description"] = i.description
-            item["offers"] = {
-                "@type": "Offer", "price": f"{i.price:.{exp}f}", "priceCurrency": cur,
-                "availability": "https://schema.org/OutOfStock" if i.is_unavailable
-                                else "https://schema.org/InStock",
-            }
+            availability = ("https://schema.org/OutOfStock" if i.is_unavailable
+                            else "https://schema.org/InStock")
+            offers = [
+                {"@type": "Offer", **({"name": name} if name else {}), "price": f"{price:.{exp}f}",
+                 "priceCurrency": cur, "availability": availability}
+                for name, price in ([(v.name, v.price) for v in i.variants] or [(None, i.price)])
+            ]
+            item["offers"] = offers if i.variants else offers[0]
             if i.is_vege:
                 item["suitableForDiet"] = "https://schema.org/VegetarianDiet"
                 has_vege = True
-            if i.price > 0 and not i.is_unavailable:
-                prices.append(i.price)
+            if not i.is_unavailable:
+                prices += [p for p in ([v.price for v in i.variants] or [i.price]) if p > 0]
             items.append(item)
         if items:
             sections.append({"@type": "MenuSection", "name": s.name, "hasMenuItem": items})
@@ -531,7 +536,11 @@ def _body_context(site: PublicSiteOut, u: dict, lang_code: str) -> dict:
         {
             "name": s.name,
             "dishes": [
-                {"name": i.name, "description": i.description, "price": _fmt_price(i.price, cur, lang_code),
+                {"name": i.name, "description": i.description,
+                 "price": (u["price_from"].format(price=_fmt_price(i.price, cur, lang_code))
+                           if i.variants else _fmt_price(i.price, cur, lang_code)),
+                 "variants": ", ".join(f"{v.name} – {_fmt_price(v.price, cur, lang_code)}"
+                                       for v in i.variants),
                  "allergens": ", ".join(allergen_label(k, lang_code) for k in i.allergens)}
                 for i in s.items
             ],

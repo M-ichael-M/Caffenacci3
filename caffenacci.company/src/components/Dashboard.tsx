@@ -51,6 +51,7 @@ interface ServerItem {
   is_hot: boolean
   is_unavailable: boolean
   allergens?: string[]
+  variants?: { id: string; name: string; price: number }[]
 }
 
 interface ServerSection {
@@ -315,6 +316,13 @@ export default function Dashboard({ auth, profile, loadingProfile, onLogout }: P
                                   {item.description && (
                                     <div className="menu-item-preview__desc" translate="no">{item.description}</div>
                                   )}
+                                  {!!item.variants?.length && (
+                                    <ul className="menu-item-preview__variants">
+                                      {item.variants.map(v => (
+                                        <li key={v.id}><span translate="no">{v.name}</span> <span>{money(v.price)}</span></li>
+                                      ))}
+                                    </ul>
+                                  )}
                                   {!!item.allergens?.length && (
                                     <div className="menu-item-preview__desc">
                                       {t('menuEditor.allergens.short')}: {item.allergens.map(k => t(`allergen.${k}`)).join(', ')}
@@ -322,7 +330,9 @@ export default function Dashboard({ auth, profile, loadingProfile, onLogout }: P
                                   )}
                                 </div>
                                 <div className="menu-item-preview__price">
-                                  {money(item.price)}
+                                  {item.variants?.length
+                                    ? t('menu.priceFrom', { price: money(item.price) })
+                                    : money(item.price)}
                                 </div>
                               </div>
                             ))}

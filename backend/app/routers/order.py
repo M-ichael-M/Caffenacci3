@@ -128,7 +128,17 @@ def _resolve_item(cafe_id: str, item_in, db: Session) -> tuple[str, float]:
         raise HTTPException(400, detail="Pozycja nie istnieje w menu tej kawiarni.")
     if mi.is_unavailable:
         raise HTTPException(400, detail="Ta pozycja jest obecnie niedostępna.")
-    return mi.name, mi.price
+    if not mi.variants:
+        if item_in.variant_id:
+            raise HTTPException(400, detail="Wybrany wariant nie jest już dostępny.")
+        return mi.name, mi.price
+    if not item_in.variant_id:
+        raise HTTPException(400, detail=f"Wybierz wariant pozycji „{mi.name}”.")
+    variant = next((v for v in mi.variants if v.id == item_in.variant_id), None)
+    if not variant:
+        raise HTTPException(400, detail="Wybrany wariant nie jest już dostępny.")
+    suffix = f" ({variant.name})"
+    return mi.name[:200 - len(suffix)] + suffix, variant.price
 
 
 def _fill_items(order: Order, items_in, cafe_id: str, currency: str, db: Session) -> None:

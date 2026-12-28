@@ -41,3 +41,20 @@ class MenuItem(Base):
     allergens = Column(JSON, nullable=False, default=list, server_default="[]")
 
     section = relationship("MenuSection", back_populates="items")
+    # Gdy są warianty, `price` = cena najtańszego (liczona przy zapisie menu).
+    variants = relationship(
+        "MenuItemVariant",
+        cascade="all, delete-orphan",
+        order_by="MenuItemVariant.position",
+        lazy="selectin",
+    )
+
+
+class MenuItemVariant(Base):
+    __tablename__ = "menu_item_variants"
+
+    id = Column(ID, primary_key=True, default=lambda: str(uuid.uuid4()))
+    item_id = Column(ID, ForeignKey("menu_items.id", ondelete="CASCADE"), nullable=False, index=True)
+    name = Column(String(50), nullable=False)
+    price = Column(Money, nullable=False)
+    position = Column(Integer, nullable=False, default=0)

@@ -115,6 +115,8 @@ def collect_source_texts(cafe_id: str, db: Session) -> list[str]:
         for it in sec.items:
             add(it.name)
             add(it.description)
+            for v in it.variants:
+                add(v.name)
 
     loyalty = (
         db.query(LoyaltySettings)

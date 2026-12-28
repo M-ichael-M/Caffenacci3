@@ -268,6 +268,15 @@ export const en: Record<Exclude<keyof typeof pl, PolishOnlyPlural>, string> = {
   'menuEditor.description': 'Description (optional)',
   'menuEditor.descriptionPlaceholder': 'Short description of flavour, ingredients…',
   'menuEditor.addItem': 'Add item',
+  'menu.priceFrom': 'from {price}',
+  'menuEditor.priceFrom': 'Price from ({currency})',
+  'menuEditor.variants': 'Variants',
+  'menuEditor.variantName': 'Variant name',
+  'menuEditor.variantPlaceholder': 'e.g. small, vanilla…',
+  'menuEditor.addVariant': 'Add variant',
+  'menuEditor.removeVariant': 'Remove variant',
+  'menuEditor.err.variantName': '“{item}” has a variant without a name.',
+  'menuEditor.err.variantDuplicate': 'Variants of “{item}” must have different names.',
   'menuEditor.addSection': 'Add section',
   'menuEditor.save': 'Save menu',
   'menuEditor.reorder': 'Reorder',
@@ -1334,6 +1343,9 @@ export const enApiErrors: Record<string, string> = {
   'Podaj prawidłowy adres profilu (https://…).': 'Enter a valid profile address (https://…).',
   'Adres nie pasuje do wybranej platformy.': 'The address does not match the selected platform.',
   'Podaj przelicznik konwersji.': 'Enter the conversion rate.',
+  'Każdy wariant musi mieć nazwę.': 'Every variant must have a name.',
+  'Produkt może mieć maksymalnie 6 wariantów.': 'A product can have at most 6 variants.',
+  'Nazwy wariantów w produkcie muszą być różne.': 'Variant names within a product must be different.',
 }
 
 export const enApiPatterns: [RegExp, (m: RegExpMatchArray) => string][] = [

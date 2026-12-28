@@ -3659,3 +3659,14 @@ button.pf-card__toggle:focus-visible { outline: 2px solid var(--gold); outline-o
   color: var(--text-muted);
   font-size: 0.875rem;
 }
+
+/* ── Warianty produktu ─────────────────────────── */
+.me-variants { display: flex; flex-direction: column; gap: 0.5rem; align-items: flex-start; }
+.me-variant { display: flex; align-items: center; gap: 0.5rem; width: 100%; padding-inline-start: 0.75rem; border-inline-start: 2px solid var(--border); }
+.me-variant__name { flex: 1; min-width: 0; }
+.me-variant__price { width: 100px; flex-shrink: 0; }
+.me-variant .me-remove-item { margin-bottom: 0; }
+.me-variants__add { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.8125rem; }
+.me-input:disabled { background: var(--surface-2); color: var(--text-muted); }
+.menu-item-preview__variants { list-style: none; margin-top: 0.25rem; padding-inline-start: 0.75rem; border-inline-start: 2px solid var(--border-soft); font-size: 0.8125rem; color: var(--text-body); }
+.menu-item-preview__variants li { display: flex; justify-content: space-between; gap: 1rem; max-width: 280px; }

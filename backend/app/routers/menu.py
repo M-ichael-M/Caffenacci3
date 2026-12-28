@@ -5,7 +5,7 @@ from app.core.auth import get_current_cafe
 from app.core.database import get_db
 from app.core.employee_access import get_current_cafe_id
 from app.models.cafe import Cafe
-from app.models.menu import MenuSection, MenuItem
+from app.models.menu import MenuSection, MenuItem, MenuItemVariant
 from app.schemas.menu import MenuSaveIn, MenuOut, MenuSectionOut, MenuItemOut
 from app.core.page_cache import invalidate_cafe
 from app.core.cache_purge import purge_urls, cafe_page_urls
@@ -94,6 +94,16 @@ def save_menu(
         raise HTTPException(422, detail="Duplicate menu IDs.")
     if any(id_ not in sections_by_id for id_ in section_ids) or any(id_ not in items_by_id for id_ in item_ids):
         raise HTTPException(404, detail="Menu section or item does not exist.")
+    for sec_data in payload.sections:
+        for item_data in sec_data.items:
+            ids = [v.id for v in (item_data.variants or []) if v.id is not None]
+            if not ids:
+                continue
+            known = {v.id for v in items_by_id[item_data.id].variants} if item_data.id else set()
+            if len(ids) != len(set(ids)):
+                raise HTTPException(422, detail="Duplicate menu IDs.")
+            if not set(ids) <= known:
+                raise HTTPException(404, detail="Menu variant does not exist.")
 
     for sec_data in payload.sections:
         section = sections_by_id.get(sec_data.id)
@@ -113,7 +123,18 @@ def save_menu(
             item.section = section
             item.name = item_data.name
             item.description = item_data.description
-            item.price = round_money(item_data.price, currency)
+            if item_data.variants is not None:
+                current = {v.id: v for v in item.variants}
+                variants = []
+                for position, data in enumerate(item_data.variants):
+                    variant = current.get(data.id) or MenuItemVariant()
+                    variant.name = data.name
+                    variant.price = round_money(data.price, currency)
+                    variant.position = position
+                    variants.append(variant)
+                item.variants = variants
+            item.price = (min(v.price for v in item.variants) if item.variants
+                          else round_money(item_data.price, currency))
             item.position = item_data.position
             item.is_vege = item_data.is_vege
             item.is_hot = item_data.is_hot

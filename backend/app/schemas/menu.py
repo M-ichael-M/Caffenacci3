@@ -4,6 +4,32 @@ from typing import List, Optional
 from app.schemas.allergens import ALLOWED_ALLERGEN_KEYS, normalize_allergens
 
 
+MAX_VARIANTS = 6
+
+
+class MenuVariantIn(BaseModel):
+    id: Optional[str] = None
+    name: str = Field(..., max_length=50)
+    price: float = Field(..., ge=0, allow_inf_nan=False)
+    position: int = Field(0, ge=0)
+
+    @field_validator("name")
+    @classmethod
+    def _name(cls, v: str) -> str:
+        v = v.strip()
+        if not v:
+            raise ValueError("Każdy wariant musi mieć nazwę.")
+        return v
+
+
+class MenuVariantOut(BaseModel):
+    id: str
+    name: str
+    price: float
+    position: int
+    model_config = {"from_attributes": True}
+
+
 # ── Items ──────────────────────────────────────────────────────────────
 
 class MenuItemBase(BaseModel):
@@ -22,6 +48,19 @@ class MenuItemIn(MenuItemBase):
     id: Optional[str] = None
     # Omit availability when the editor has not changed it.
     is_unavailable: Optional[bool] = None
+    # None = bez zmian (starszy klient nie skasuje wariantów); [] = usuń wszystkie.
+    variants: Optional[List[MenuVariantIn]] = None
+
+    @field_validator("variants")
+    @classmethod
+    def validate_variants(cls, v):
+        if v is None:
+            return None
+        if len(v) > MAX_VARIANTS:
+            raise ValueError(f"Produkt może mieć maksymalnie {MAX_VARIANTS} wariantów.")
+        if len({x.name.casefold() for x in v}) != len(v):
+            raise ValueError("Nazwy wariantów w produkcie muszą być różne.")
+        return sorted(v, key=lambda x: x.position)
 
     @field_validator("allergens")
     @classmethod
@@ -34,6 +73,7 @@ class MenuItemIn(MenuItemBase):
 
 class MenuItemOut(MenuItemBase):
     id: str
+    variants: List[MenuVariantOut] = []
 
     model_config = {"from_attributes": True}
 

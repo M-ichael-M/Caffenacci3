@@ -36,7 +36,7 @@ from app.models.gallery import CafeGalleryImage
 from app.models.loyalty import (
     ClientLoyalty, LoyaltyReward, LoyaltySettings, LoyaltyTransaction,
 )
-from app.models.menu import MenuItem, MenuSection
+from app.models.menu import MenuItem, MenuItemVariant, MenuSection
 from app.models.news import NewsPost, NewsSettings
 from app.models.order import Order, OrderItem, OrderSettings, OrderStatus
 from app.models.promo import PromoRedemption
@@ -243,7 +243,9 @@ def export_data(cafe: Cafe = Depends(get_current_cafe), db: Session = Depends(ge
             {"name": s.name, "position": s.position,
              "items": [{"name": i.name, "description": i.description, "price": i.price,
                         "is_vege": i.is_vege, "is_hot": i.is_hot, "is_unavailable": i.is_unavailable,
-                        "allergens": i.allergens or []} for i in s.items]}
+                        "allergens": i.allergens or [],
+                        "variants": [{"name": v.name, "price": v.price} for v in i.variants]}
+                       for i in s.items]}
             for s in sections
         ],
         "reviews": [
@@ -449,6 +451,8 @@ def _purge_cafe(db: Session, cafe: Cafe) -> None:
     q(NewsSettings).filter(NewsSettings.cafe_id == cid).delete(**d)
 
     sections = select(MenuSection.id).where(MenuSection.cafe_id == cid)
+    menu_items = select(MenuItem.id).where(MenuItem.section_id.in_(sections))
+    q(MenuItemVariant).filter(MenuItemVariant.item_id.in_(menu_items)).delete(**d)
     q(MenuItem).filter(MenuItem.section_id.in_(sections)).delete(**d)
     q(MenuSection).filter(MenuSection.cafe_id == cid).delete(**d)
 

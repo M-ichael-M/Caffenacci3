@@ -103,6 +103,7 @@ def reviews_label(n: int, lang: str | None) -> str:
 UI: dict[str, dict] = {
     "pl": {
         "allergens": "Alergeny",
+        "price_from": "od {price}",
         "crumb_home": "Caffenacci",
         "days": ["Poniedziałek", "Wtorek", "Środa", "Czwartek", "Piątek", "Sobota", "Niedziela"],
         "closed": "Zamknięte",
@@ -151,6 +152,7 @@ UI: dict[str, dict] = {
     },
     "en": {
         "allergens": "Allergens",
+        "price_from": "from {price}",
         "crumb_home": "Caffenacci",
         "days": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
         "closed": "Closed",

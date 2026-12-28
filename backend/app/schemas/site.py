@@ -141,6 +141,13 @@ class PublicEmployeeOut(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class SiteMenuVariantOut(BaseModel):
+    id:    str
+    name:  str
+    price: float
+    model_config = {"from_attributes": True}
+
+
 class SiteMenuItemOut(BaseModel):
     id:             str
     name:           str
@@ -150,6 +157,7 @@ class SiteMenuItemOut(BaseModel):
     is_hot:         bool
     is_unavailable: bool
     allergens:      List[str] = []
+    variants:       List[SiteMenuVariantOut] = []
     model_config = {"from_attributes": True}
 
 
