@@ -1,77 +1,77 @@
-"""Maile — Bosnian (Bosanski). Uzupełnij wartości; język włączy się sam, gdy nic nie będzie puste."""
+# -*- coding: utf-8 -*-
 STRINGS = {
-    "hello": "",  # EN: Hi!
-    "signoff": "",  # EN: Best regards, ⏎ The Caffenacci team
-    "total": "",  # EN: Total
-    "auto": "",  # EN: This message was sent automatically — please do not reply to it.
-    "tagline": "",  # EN: Cafés, menus and reservations in one place
-    "date_format": "",  # EN: {y}-{m}-{d}
-    "decimal_sep": "",  # EN: .
-    "datetime_at": "",  # EN: {date} at {time}
-    "footer_local_time": "",  # EN: Times are shown in the café's local time.
-    "cta_view_cafe": "",  # EN: View the café
-    "label_cafe": "",  # EN: Café
-    "label_address": "",  # EN: Address
-    "label_pickup": "",  # EN: Pickup
-    "label_term": "",  # EN: Date and time
-    "label_guests": "",  # EN: Guests
-    "label_table": "",  # EN: Table
-    "label_comment": "",  # EN: Your comment
-    "label_status": "",  # EN: Status
-    "status_awaiting": "",  # EN: Awaiting confirmation
-    "badge_reminder": "",  # EN: Reminder
-    "table_standard": "",  # EN: Standard table
-    "table_communal": "",  # EN: Communal table
-    "table_special": "",  # EN: Special table
-    "table_default": "",  # EN: Table
-    "table_desc": "",  # EN: {type}, {seats} seats
-    "owner_note": "",  # EN: Message from the café: {note}
-    "order_pending_subject": "",  # EN: Order received – {cafe}
-    "order_pending_heading": "",  # EN: Your order is awaiting fulfilment
-    "order_pending_body": "",  # EN: Thank you! Your order has been placed and is waiting to be prepared by the café. Payment is made on the spot, at pickup.
-    "order_pending_note": "",  # EN: You can cancel the order in your account up to 30 minutes before the pickup time.
-    "order_pending_badge": "",  # EN: Awaiting fulfilment
-    "order_pending_preheader": "",  # EN: Pickup {when} · {total}
-    "order_completed_subject": "",  # EN: Order completed – {cafe}
-    "order_completed_heading": "",  # EN: Enjoy!
-    "order_completed_body": "",  # EN: Your order has been completed. Thank you and see you again!
-    "order_completed_points": "",  # EN: For this order we automatically added {points} pts to the café's loyalty programme.
-    "order_completed_badge": "",  # EN: Completed
-    "order_completed_preheader": "",  # EN: Your order has been completed. Thank you!
-    "order_cancelled_subject": "",  # EN: Order cancelled – {cafe}
-    "order_cancelled_heading": "",  # EN: Your order has been cancelled
-    "order_cancelled_badge": "",  # EN: Cancelled
-    "order_cancelled_by_client": "",  # EN: You cancelled this order.
-    "order_cancelled_by_owner": "",  # EN: The order was cancelled by the café.
-    "order_cancelled_by_system": "",  # EN: The order was cancelled automatically because the café did not complete it on time.
-    "order_reminder_subject": "",  # EN: Order pickup reminder – {cafe}
-    "order_reminder_heading": "",  # EN: Your order is waiting for pickup
-    "order_reminder_body": "",  # EN: A reminder that your order is ready for pickup at {time} (in about 15 minutes).
-    "order_reminder_preheader": "",  # EN: Pickup today at {time} – {cafe}
-    "res_confirmed_subject": "",  # EN: Reservation confirmed – {cafe}
-    "res_confirmed_heading": "",  # EN: Reservation confirmed
-    "res_confirmed_badge": "",  # EN: Confirmed
-    "res_confirmed_preheader": "",  # EN: Your table is waiting: {when}
-    "res_instant_body": "",  # EN: Your table reservation was confirmed right away. See you soon!
-    "res_confirmed_by_cafe_body": "",  # EN: The café has confirmed your reservation. See you soon!
-    "res_cancel_note": "",  # EN: You can cancel the reservation in your account up to 30 minutes before the start time.
-    "res_pending_subject": "",  # EN: Reservation sent – awaiting confirmation – {cafe}
-    "res_pending_heading": "",  # EN: Reservation request sent
-    "res_pending_body": "",  # EN: Your reservation request has been sent to the café. We will let you know by email once the café makes a decision.
-    "res_pending_preheader": "",  # EN: Date: {when}
-    "res_declined_subject": "",  # EN: Reservation declined – {cafe}
-    "res_declined_heading": "",  # EN: Your reservation was declined
-    "res_declined_body": "",  # EN: Unfortunately the café could not accept your reservation for this time. Please choose another time.
-    "res_declined_badge": "",  # EN: Declined
-    "res_declined_preheader": "",  # EN: The café could not accept the reservation for this time.
-    "res_cancelled_subject": "",  # EN: Reservation cancelled – {cafe}
-    "res_cancelled_heading": "",  # EN: Your reservation has been cancelled
-    "res_cancelled_badge": "",  # EN: Cancelled
-    "res_cancelled_by_client": "",  # EN: You cancelled this reservation.
-    "res_cancelled_by_owner": "",  # EN: The reservation was cancelled by the café.
-    "res_cancelled_by_system": "",  # EN: The reservation expired — the café did not respond before the date.
-    "res_reminder_subject": "",  # EN: Reservation reminder – {cafe}, {time}
-    "res_reminder_heading": "",  # EN: Your reservation is coming up
-    "res_reminder_body": "",  # EN: A reminder about your table reservation today at {time} — it is starting soon.
-    "res_reminder_preheader": "",  # EN: Reservation today at {time} – {cafe}
+    "hello": "Zdravo!",  # EN: Hi!
+    "signoff": "Srdačan pozdrav,\nTim Caffenacci",  # EN: Best regards, ⏎ The Caffenacci team
+    "total": "Ukupno",  # EN: Total
+    "auto": "Ova poruka je poslata automatski — molimo vas da ne odgovarate na nju.",  # EN: This message was sent automatically — please do not reply to it.
+    "tagline": "Kafići, meniji i rezervacije na jednom mjestu",  # EN: Cafés, menus and reservations in one place
+    "date_format": "{d}.{m}.{y}.",  # EN: {y}-{m}-{d}
+    "decimal_sep": ",",  # EN: .
+    "datetime_at": "{date} u {time}",  # EN: {date} at {time}
+    "footer_local_time": "Vremena su prikazana u lokalnom vremenu kafića.",  # EN: Times are shown in the café's local time.
+    "cta_view_cafe": "Pogledajte kafić",  # EN: View the café
+    "label_cafe": "Kafić",  # EN: Café
+    "label_address": "Adresa",  # EN: Address
+    "label_pickup": "Preuzimanje",  # EN: Pickup
+    "label_term": "Datum i vrijeme",  # EN: Date and time
+    "label_guests": "Gosti",  # EN: Guests
+    "label_table": "Sto",  # EN: Table
+    "label_comment": "Vaš komentar",  # EN: Your comment
+    "label_status": "Status",  # EN: Status
+    "status_awaiting": "Čeka potvrdu",  # EN: Awaiting confirmation
+    "badge_reminder": "Podsjetnik",  # EN: Reminder
+    "table_standard": "Standardni sto",  # EN: Standard table
+    "table_communal": "Zajednički sto",  # EN: Communal table
+    "table_special": "Specijalni sto",  # EN: Special table
+    "table_default": "Sto",  # EN: Table
+    "table_desc": "{type}, {seats} mjesta",  # EN: {type}, {seats} seats
+    "owner_note": "Poruka iz kafića: {note}",  # EN: Message from the café: {note}
+    "order_pending_subject": "Narudžba primljena – {cafe}",  # EN: Order received – {cafe}
+    "order_pending_heading": "Vaša narudžba čeka na izvršenje",  # EN: Your order is awaiting fulfilment
+    "order_pending_body": "Hvala vam! Vaša narudžba je poslata i čeka da bude pripremljena u kafiću. Plaćanje se vrši na licu mjesta, prilikom preuzimanja.",  # EN: Thank you! Your order has been placed and is waiting to be prepared by the café. Payment is made on the spot, at pickup.
+    "order_pending_note": "Narudžbu možete otkazati na svom nalogu do 30 minuta prije vremena preuzimanja.",  # EN: You can cancel the order in your account up to 30 minutes before the pickup time.
+    "order_pending_badge": "Čeka na izvršenje",  # EN: Awaiting fulfilment
+    "order_pending_preheader": "Preuzimanje {when} · {total}",  # EN: Pickup {when} · {total}
+    "order_completed_subject": "Narudžba završena – {cafe}",  # EN: Order completed – {cafe}
+    "order_completed_heading": "Uživajte!",  # EN: Enjoy!
+    "order_completed_body": "Vaša narudžba je završena. Hvala vam i vidimo se ponovo!",  # EN: Your order has been completed. Thank you and see you again!
+    "order_completed_points": "Za ovu narudžbu automatski smo dodali {points} bodova u program lojalnosti kafića.",  # EN: For this order we automatically added {points} pts to the café's loyalty programme.
+    "order_completed_badge": "Završeno",  # EN: Completed
+    "order_completed_preheader": "Vaša narudžba je završena. Hvala vam!",  # EN: Your order has been completed. Thank you!
+    "order_cancelled_subject": "Narudžba otkazana – {cafe}",  # EN: Order cancelled – {cafe}
+    "order_cancelled_heading": "Vaša narudžba je otkazana",  # EN: Your order has been cancelled
+    "order_cancelled_badge": "Otkazano",  # EN: Cancelled
+    "order_cancelled_by_client": "Otkazali ste ovu narudžbu.",  # EN: You cancelled this order.
+    "order_cancelled_by_owner": "Narudžbu je otkazao kafić.",  # EN: The order was cancelled by the café.
+    "order_cancelled_by_system": "Narudžba je automatski otkazana jer je kafić nije završio na vrijeme.",  # EN: The order was cancelled automatically because the café did not complete it on time.
+    "order_reminder_subject": "Podsjetnik za preuzimanje narudžbe – {cafe}",  # EN: Order pickup reminder – {cafe}
+    "order_reminder_heading": "Vaša narudžba čeka na preuzimanje",  # EN: Your order is waiting for pickup
+    "order_reminder_body": "Podsjetnik da je vaša narudžba spremna za preuzimanje u {time} (za oko 15 minuta).",  # EN: A reminder that your order is ready for pickup at {time} (in about 15 minutes).
+    "order_reminder_preheader": "Preuzimanje danas u {time} – {cafe}",  # EN: Pickup today at {time} – {cafe}
+    "res_confirmed_subject": "Rezervacija potvrđena – {cafe}",  # EN: Reservation confirmed – {cafe}
+    "res_confirmed_heading": "Rezervacija potvrđena",  # EN: Reservation confirmed
+    "res_confirmed_badge": "Potvrđeno",  # EN: Confirmed
+    "res_confirmed_preheader": "Vaš sto čeka: {when}",  # EN: Your table is waiting: {when}
+    "res_instant_body": "Vaša rezervacija stola je odmah potvrđena. Vidimo se uskoro!",  # EN: Your table reservation was confirmed right away. See you soon!
+    "res_confirmed_by_cafe_body": "Kafić je potvrdio vašu rezervaciju. Vidimo se uskoro!",  # EN: The café has confirmed your reservation. See you soon!
+    "res_cancel_note": "Rezervaciju možete otkazati na svom nalogu do 30 minuta prije početka.",  # EN: You can cancel the reservation in your account up to 30 minutes before the start time.
+    "res_pending_subject": "Rezervacija poslata – čeka potvrdu – {cafe}",  # EN: Reservation sent – awaiting confirmation – {cafe}
+    "res_pending_heading": "Zahtjev za rezervaciju je poslat",  # EN: Reservation request sent
+    "res_pending_body": "Vaš zahtjev za rezervaciju je poslat kafiću. Obavijestit ćemo vas putem e-pošte čim kafić donese odluku.",  # EN: Your reservation request has been sent to the café. We will let you know by email once the café makes a decision.
+    "res_pending_preheader": "Datum: {when}",  # EN: Date: {when}
+    "res_declined_subject": "Rezervacija odbijena – {cafe}",  # EN: Reservation declined – {cafe}
+    "res_declined_heading": "Vaša rezervacija je odbijena",  # EN: Your reservation was declined
+    "res_declined_body": "Nažalost, kafić nije mogao prihvatiti vašu rezervaciju za ovaj termin. Molimo izaberite drugi termin.",  # EN: Unfortunately the café could not accept your reservation for this time. Please choose another time.
+    "res_declined_badge": "Odbijeno",  # EN: Declined
+    "res_declined_preheader": "Kafić nije mogao prihvatiti rezervaciju za ovaj termin.",  # EN: The café could not accept the reservation for this time.
+    "res_cancelled_subject": "Rezervacija otkazana – {cafe}",  # EN: Reservation cancelled – {cafe}
+    "res_cancelled_heading": "Vaša rezervacija je otkazana",  # EN: Your reservation has been cancelled
+    "res_cancelled_badge": "Otkazano",  # EN: Cancelled
+    "res_cancelled_by_client": "Otkazali ste ovu rezervaciju.",  # EN: You cancelled this reservation.
+    "res_cancelled_by_owner": "Rezervaciju je otkazao kafić.",  # EN: The reservation was cancelled by the café.
+    "res_cancelled_by_system": "Rezervacija je istekla — kafić nije odgovorio prije datuma.",  # EN: The reservation expired — the café did not respond before the date.
+    "res_reminder_subject": "Podsjetnik za rezervaciju – {cafe}, {time}",  # EN: Reservation reminder – {cafe}, {time}
+    "res_reminder_heading": "Vaša rezervacija se približava",  # EN: Your reservation is coming up
+    "res_reminder_body": "Podsjetnik na vašu rezervaciju stola danas u {time} — uskoro počinje.",  # EN: A reminder about your table reservation today at {time} — it is starting soon.
+    "res_reminder_preheader": "Rezervacija danas u {time} – {cafe}",  # EN: Reservation today at {time} – {cafe}
 }
