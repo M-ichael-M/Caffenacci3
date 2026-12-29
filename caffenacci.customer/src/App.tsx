@@ -14,6 +14,7 @@ import { API_URL, COMPANY_URL } from './config'
 import { useI18n } from './i18n/I18nProvider'
 import { LanguageToggle } from './i18n/siteLanguage'
 import './utils/sitePaths'
+import { safeDecode } from './utils/safe'
 import { readAccountNavigation, writeAccountNavigation } from './utils/accountNavigation'
 import type { AccountTab } from './utils/accountNavigation'
 
@@ -30,12 +31,12 @@ type View = 'home' | 'login' | 'register' | 'account'
 
 function getCafeIdFromPath(): string | null {
   const m = window.location.pathname.match(/^\/(?:kawiarnia|cafe)\/([^/]+)/)
-  return m ? decodeURIComponent(m[1]) : null
+  return m ? safeDecode(m[1]) : null
 }
 
 function getPreviewCafeIdFromPath(): string | null {
   const m = window.location.pathname.match(/^\/preview\/([^/]+)/)
-  return m ? decodeURIComponent(m[1]) : null
+  return m ? safeDecode(m[1]) : null
 }
 
 function isKnownCustomerPath(pathname: string): boolean {

@@ -65,9 +65,9 @@ def check_limit(db: Session, request: Request, action: str, account: str, *,
     ip_policy, account_policy = POLICIES[action]
     limits = [(_key(action + ":ip", ip), ip_policy)]
     if action in ("owner_login", "client_login"):
-        # Cudze próby z innego IP nie blokują właściciela konta; drugi limit łapie ataki rozproszone.
+        # Limit konta obejmuje również próby z wielu adresów IP.
         limits += [(_key(action + ":account", f"{account}|{ip}"), account_policy),
-                   (_key(action + ":global", account), (50, 900))]
+                   (_key(action + ":global", account), account_policy)]
     else:
         limits.append((_key(action + ":account", account), account_policy))
     if mail:
@@ -120,5 +120,6 @@ def check_limit(db: Session, request: Request, action: str, account: str, *,
 
 def clear_login(db: Session, request: Request, action: str, account: str) -> None:
     key = _key(action + ":account", f"{account}|{client_ip(request)}")
-    db.execute(delete(AuthRateLimit).where(AuthRateLimit.key == key))
+    global_key = _key(action + ":global", account)
+    db.execute(delete(AuthRateLimit).where(AuthRateLimit.key.in_([key, global_key])))
     db.commit()

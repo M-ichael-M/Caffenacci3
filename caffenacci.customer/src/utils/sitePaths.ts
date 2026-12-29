@@ -1,5 +1,7 @@
 // Lustro backend/app/core/seo_i18n.py (home_path / city_path). Zmieniasz tu → zmień tam.
 
+import { safeDecode } from './safe'
+
 declare global {
   interface Window {
     __LISTING__?: {
@@ -41,5 +43,5 @@ export function sitePathFor(path: string, lang: 'pl' | 'en'): string | null {
 /** Język dodatkowy kawiarni z URL-a: /kawiarnia/{slug}/{lang} */
 export function langFromCafePath(path = window.location.pathname): string | null {
   const m = path.match(/^\/(?:kawiarnia|cafe)\/[^/]+\/([^/]+)/)
-  return m ? decodeURIComponent(m[1]) : null
+  return m ? safeDecode(m[1]) : null
 }

@@ -40,12 +40,13 @@ from app.routers import (
 
 
 @pytest.fixture()
-def auth_env(tmp_path):
+def auth_env(tmp_path, monkeypatch):
     engine = create_engine(
         f"sqlite:///{tmp_path / 'preview_auth_test.db'}",
         connect_args={"check_same_thread": False},
     )
     TestingSession = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+    monkeypatch.setattr("app.core.database.SessionLocal", TestingSession)
     Base.metadata.create_all(bind=engine)
 
     app = FastAPI()
@@ -94,6 +95,7 @@ def auth_env(tmp_path):
             full_name="Barista",
             role="Barista",
             access_enabled=True,
+            access_granted_at=datetime.now(timezone.utc).replace(tzinfo=None),
         )
         db.add(emp)
         db.commit()
@@ -239,6 +241,9 @@ def test_preview_cookie_domain_derivation():
     assert dev.preview_cookie_domain is None
 
     prod_same = Settings(
+        _env_file=None,
+        EMAIL_BACKEND="smtp", SMTP_USER="test", SMTP_PASSWORD="test",
+        CORS_ORIGINS="",
         ENV="production",
         SECRET_KEY="x" * 40,
         PUBLIC_SITE_URL="https://caffenacci.com",
@@ -248,6 +253,9 @@ def test_preview_cookie_domain_derivation():
     assert prod_same.preview_cookie_domain == ".caffenacci.com"
 
     explicit = Settings(
+        _env_file=None,
+        EMAIL_BACKEND="smtp", SMTP_USER="test", SMTP_PASSWORD="test",
+        CORS_ORIGINS="",
         ENV="production",
         SECRET_KEY="x" * 40,
         PUBLIC_SITE_URL="https://caffenacci.com",

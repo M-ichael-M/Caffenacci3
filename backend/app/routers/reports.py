@@ -20,7 +20,7 @@ class ReportIn(BaseModel):
 
 @router.post("", status_code=201)
 def create(p: ReportIn, c: HTTPAuthorizationCredentials = Depends(HTTPBearer()), db: Session = Depends(get_db)):
-    t = decode_access_token(c.credentials)
+    t = decode_access_token(c.credentials, db)
     if not t or t.get("role") not in (None, "client"):
         raise HTTPException(401, "Zaloguj się, aby zgłosić.")
     who = "client" if t.get("role") == "client" else "cafe"

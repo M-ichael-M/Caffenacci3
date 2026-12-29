@@ -35,6 +35,7 @@ import type { TFunction } from '../../i18n/system'
 import { nowInTz, todayInTz, addDays, dowOf, fromMinutes, hoursOn, sessionsFor, offsetLabel, differsFromBrowser } from '../../utils/cafeTime'
 import { useCafeHead } from '../../seo/useCafeHead'
 import { useThemeStyles } from './themeStyles'
+import { pathId, safeHttpUrl, safeTheme } from '../../utils/safe'
 
 const LoyaltyWidget = lazy(() => import('./LoyaltyWidget'))
 const AuthModal     = lazy(() => import('./AuthModal'))
@@ -210,8 +211,8 @@ export default function CafePage({ identifier, mode = 'public' }: Props) {
     setLoading(true)
     try {
       const url = mode === 'preview'
-        ? `${API_URL}/site/preview/${identifier}`
-        : `${API_URL}/site/public/by-slug/${identifier}`
+        ? `${API_URL}/site/preview/${pathId(identifier)}`
+        : `${API_URL}/site/public/by-slug/${pathId(identifier)}`
       const res = await fetch(url, mode === 'preview' ? { credentials: 'include' } : undefined)
       if (!res.ok) { setNotFound(true); return }
       setData(await res.json())
@@ -225,8 +226,8 @@ export default function CafePage({ identifier, mode = 'public' }: Props) {
   const fetchTranslations = useCallback(async (lang: string) => {
     const l = encodeURIComponent(lang)
     const url = mode === 'preview'
-      ? `${API_URL}/site/preview/${identifier}/translations/${l}`
-      : `${API_URL}/site/public/by-slug/${identifier}/translations/${l}`
+      ? `${API_URL}/site/preview/${pathId(identifier)}/translations/${l}`
+      : `${API_URL}/site/public/by-slug/${pathId(identifier)}/translations/${l}`
     const res = await fetch(url, mode === 'preview' ? { credentials: 'include' } : undefined)
     if (!res.ok) throw new Error(String(res.status))          // 404 → cichy powrót do primary
     return (await res.json()).texts as Record<string, string>
@@ -370,7 +371,7 @@ function CafeContent({
   }, [isPreview, rawData.cafe_id])
 
   const paletteVars = (data.palette === 'custom' && data.custom_palette)
-    ? (data.custom_palette as CSSProperties)
+    ? (safeTheme(data.custom_palette) as CSSProperties)
     : getPaletteVars(data.palette)
   // Magic ma własne kolory tła i tekstu, z palety bierze tylko akcenty
   const themeVars = data.template === 'magic'
@@ -691,7 +692,7 @@ function CafeContent({
             <h2 className="cp-section__title">{t('section.social')}</h2>
             <div className="cp-social-links">
               {data.social_links.map((s, i) => (
-                <a key={i} href={s.url} data-track={`social_click:${s.platform}`} target="_blank" rel="noreferrer">
+                <a key={i} href={safeHttpUrl(s.url)} data-track={`social_click:${s.platform}`} target="_blank" rel="noreferrer">
                   {s.label || s.platform}
                 </a>
               ))}

@@ -8,12 +8,13 @@ from sqlalchemy.orm import Session
 from app.core import email_challenges as ec
 from app.core.auth_rate import check_limit, clear_login
 from app.core.database import get_db
+from app.core.config import settings
 from app.core.emailer import (
     send_password_reset_email, send_verification_code_email, email_lang_for_country,
 )
 from app.core.languages import DEFAULT_PRIMARY_LANGUAGE
 from app.core.regions import currency_for_country, valid_time_zone
-from app.core.security import create_access_token, hash_password, verify_password, session_start, DUMMY_HASH
+from app.core.security import create_access_token, hash_password, verify_password, request_token_payload, decode_access_token, revoke_session, DUMMY_HASH
 from app.core.slugs import generate_unique_slug
 from app.models.cafe import Cafe
 from app.models.translation import CafeLanguageSettings
@@ -41,10 +42,11 @@ def check_email(request: Request, email: str = Query(..., max_length=254), db: S
 
 
 @router.post("/refresh", response_model=TokenOut, summary="Odnów token właściciela")
-def refresh(request: Request, response: Response, current_cafe: Cafe = Depends(get_current_cafe)):
-    token = create_access_token(data={"sub": current_cafe.id,
-                                     "sst": session_start(request.headers.get("authorization"))})
-    set_preview_cookie(response, current_cafe.id)
+def refresh(request: Request, response: Response, current_cafe: Cafe = Depends(get_current_cafe),
+            db: Session = Depends(get_db)):
+    claims = request_token_payload(request, request.headers["authorization"].partition(" ")[2], db)
+    token = create_access_token(data={"sub": current_cafe.id, "sst": claims["sst"], "sid": claims["sid"]}, db=db)
+    set_preview_cookie(response, current_cafe.id, token, db)
     return TokenOut(
         access_token=token, cafe_id=current_cafe.id,
         cafe_name=current_cafe.cafe_name, owner_name=current_cafe.owner_name,
@@ -52,7 +54,14 @@ def refresh(request: Request, response: Response, current_cafe: Cafe = Depends(g
 
 
 @router.post("/logout", summary="Wyloguj właściciela (czyści ciasteczko podglądu)")
-def logout(response: Response):
+def logout(request: Request, response: Response, db: Session = Depends(get_db)):
+    bearer = request.headers.get("authorization", "")
+    tokens = [bearer[7:] if bearer.lower().startswith("bearer ") else "",
+              request.cookies.get(settings.PREVIEW_COOKIE_NAME, "")]
+    for token in tokens:
+        claims = decode_access_token(token, db) if token else None
+        if claims and claims.get("role") in (None, "preview"):
+            revoke_session(claims, db)
     clear_preview_cookie(response)
     return {"ok": True}
 
@@ -161,8 +170,8 @@ def login(payload: LoginIn, response: Response, request: Request, db: Session = 
             headers={"WWW-Authenticate": "Bearer"},
         )
     clear_login(db, request, "owner_login", payload.email)
-    token = create_access_token(data={"sub": cafe.id})
-    set_preview_cookie(response, cafe.id)
+    token = create_access_token(data={"sub": cafe.id}, db=db)
+    set_preview_cookie(response, cafe.id, token, db)
     return TokenOut(
         access_token=token, cafe_id=cafe.id, cafe_name=cafe.cafe_name, owner_name=cafe.owner_name,
     )

@@ -30,8 +30,7 @@ class CollectIn(BaseModel):
 
 
 def _client_ip(request: Request) -> str:
-    fwd = request.headers.get("x-forwarded-for", "")
-    return (fwd.split(",")[0].strip() if fwd else "") or (request.client.host if request.client else "")
+    return client_ip(request)
 
 
 def _handle(p: CollectIn, ip: str, ua: str) -> None:

@@ -437,15 +437,16 @@ def get_public_site(cafe_id: str, db: Session = Depends(get_db)):
 
 @router.post("/preview-session",
              summary="Ustaw ciasteczko HttpOnly do podglądu strony dla zalogowanego właściciela")
-def create_preview_session(response: Response, current_cafe: Cafe = Depends(get_current_cafe)):
-    set_preview_cookie(response, current_cafe.id)
+def create_preview_session(request: Request, response: Response, current_cafe: Cafe = Depends(get_current_cafe),
+                           db: Session = Depends(get_db)):
+    set_preview_cookie(response, current_cafe.id, request.headers["authorization"].partition(" ")[2], db)
     return {"ok": True}
 
 
 @router.get("/preview/{cafe_id}", response_model=PublicSiteOut,
             summary="Podgląd strony dla właściciela — wymaga ciasteczka sesji właściciela")
 def get_site_preview(cafe_id: str, request: Request, db: Session = Depends(get_db)):
-    if not is_valid_preview_token(request.cookies.get(settings.PREVIEW_COOKIE_NAME), cafe_id):
+    if not is_valid_preview_token(request.cookies.get(settings.PREVIEW_COOKIE_NAME), cafe_id, db):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not Found")
     cafe = db.query(Cafe).filter(Cafe.id == cafe_id).first()
     if not cafe:

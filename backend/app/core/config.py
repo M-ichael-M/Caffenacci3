@@ -31,12 +31,12 @@ class Settings(BaseSettings):
     DB_MAX_OVERFLOW: int = 10
     SECRET_KEY: str = ""
     ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
     PREVIEW_ALLOW_HTTP_LAN: bool = False
     PREVIEW_COOKIE_NAME: str = "caffenacci_preview"
     PREVIEW_COOKIE_DOMAIN: str | None = None
     PREVIEW_COOKIE_SAMESITE: Literal["lax", "strict", "none"] = "lax"
-    EMPLOYEE_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 30
+    EMPLOYEE_TOKEN_EXPIRE_MINUTES: int = 15
     # Immediate proxy peers allowed to supply CF-Connecting-IP.
     TRUSTED_CF_PROXY_NETWORKS: str = "127.0.0.1/32,::1/128"
 
@@ -44,7 +44,9 @@ class Settings(BaseSettings):
     def validate_proxy_networks(self):
         for network in self.TRUSTED_CF_PROXY_NETWORKS.split(","):
             if network.strip():
-                ipaddress.ip_network(network.strip(), strict=False)
+                parsed = ipaddress.ip_network(network.strip(), strict=False)
+                if not parsed.is_loopback:
+                    raise ValueError("TRUSTED_CF_PROXY_NETWORKS must contain only loopback networks")
         return self
 
     # Lista po przecinku: https://a.pl,https://b.pl

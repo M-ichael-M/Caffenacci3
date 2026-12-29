@@ -84,7 +84,7 @@ def get_optional_client_id(
 
     if not credentials:
         return None
-    payload = decode_access_token(credentials.credentials)
+    payload = decode_access_token(credentials.credentials, db)
     if not payload or payload.get("role") != "client":
         return None
     row = db.query(Client.id).filter(Client.id == payload.get("sub")).first()

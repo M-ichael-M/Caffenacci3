@@ -26,12 +26,13 @@ from app.routers import review as review_router
 
 
 @pytest.fixture()
-def reviews_client(tmp_path):
+def reviews_client(tmp_path, monkeypatch):
     engine = create_engine(
         f"sqlite:///{tmp_path / 'reviews_test.db'}",
         connect_args={"check_same_thread": False},
     )
     TestingSession = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+    monkeypatch.setattr("app.core.database.SessionLocal", TestingSession)
     Base.metadata.create_all(bind=engine)
 
     app = FastAPI()

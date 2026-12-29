@@ -10,6 +10,8 @@ from app.models.moderation import Block
 def _blocked(request: Request) -> bool:
     auth = request.headers.get("authorization", "")
     path = request.url.path
+    if request.method == "POST" and path in ("/auth/logout", "/client-auth/logout", "/employee-auth/logout"):
+        return False
     if auth.lower().startswith("bearer "):
         p = request_token_payload(request, auth[7:])
     elif path.startswith(("/preview/", "/site/preview/")):

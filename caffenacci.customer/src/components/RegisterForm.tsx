@@ -50,7 +50,7 @@ export default function RegisterForm({ onSuccess, onSwitchToLogin }: Props) {
   const [error, setError] = useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [nickStatus, setNickStatus] = useState<AvailStatus>('idle')
-  const [emailStatus, setEmailStatus] = useState<AvailStatus>('idle')
+  const [emailStatus] = useState<AvailStatus>('idle')
   const [pending, setPending] = useState<PendingVerification | null>(null)
   const pwChecks = checkPassword(form.password)
 
@@ -74,20 +74,6 @@ export default function RegisterForm({ onSuccess, onSwitchToLogin }: Props) {
     return () => { clearTimeout(timer); ctrl.abort() }
   }, [form.nick])
 
-  useEffect(() => {
-    const email = form.email.trim().toLowerCase()
-    if (!isValidEmail(email)) { setEmailStatus('idle'); return }
-    setEmailStatus('checking')
-    const ctrl = new AbortController()
-    const timer = setTimeout(async () => {
-      try {
-        const res = await fetch(`${API_URL}/client-auth/email-available?email=${encodeURIComponent(email)}`, { signal: ctrl.signal })
-        if (!res.ok) throw new Error()
-        setEmailStatus((await res.json()).available ? 'available' : 'taken')
-      } catch (err) { if ((err as Error).name !== 'AbortError') setEmailStatus('error') }
-    }, 450)
-    return () => { clearTimeout(timer); ctrl.abort() }
-  }, [form.email])
 
   const validate = (): boolean => {
     const e: FieldErrors = {}

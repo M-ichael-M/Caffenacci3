@@ -27,4 +27,5 @@ from app.models.email_challenge import EmailChallenge
 from app.models.moderation import Block, Report, AdminLog
 from app.models.contact_rate import ContactRateLimit
 from app.models.auth_rate import AuthRateLimit
+from app.models.revoked_session import RevokedSession
 __all__ = [name for name in globals() if not name.startswith("_")]

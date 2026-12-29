@@ -8,7 +8,7 @@ export const IMAGE_WIDTHS = {
 
 /** path z API (z ?v=…) + opcjonalnie &w=… */
 export function imageUrl(path: string, w?: number): string {
-  const full = `${API_URL}${path}`
+  const full = `${API_URL}${path.startsWith('/') ? path : `/${path}`}`
   return w ? `${full}${full.includes('?') ? '&' : '?'}w=${w}` : full
 }
 

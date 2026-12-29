@@ -3,6 +3,8 @@ import { API_URL } from '../config'
 import { apiErrorText } from '../i18n/apiError'
 import { useI18n } from '../i18n/I18nProvider'
 import ForgotPasswordForm from './ForgotPasswordForm'
+import { useCooldown } from '../hooks/useCooldown'
+import { loginWaitSeconds, noteLoginFailure, resetLoginFailures } from '../utils/loginThrottle'
 
 interface LoginResponse {
   access_token: string
@@ -28,9 +30,11 @@ export default function LoginForm({ onSuccess, onSwitchToRegister, registerSucce
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const wait = useCooldown(loginWaitSeconds())
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (loginWaitSeconds() > 0) return
     setError(null)
     setLoading(true)
 
@@ -42,9 +46,12 @@ export default function LoginForm({ onSuccess, onSwitchToRegister, registerSucce
       })
       const data = await res.json().catch(() => null)
       if (!res.ok) {
-        setError(apiErrorText(data?.detail, t, 'login.err_credentials'))
+        const pause = noteLoginFailure(res)
+        if (pause) wait.start(pause)
+        else setError(apiErrorText(data?.detail, t, 'login.err_credentials'))
         return
       }
+      resetLoginFailures()
       onSuccess(data as LoginResponse)
     } catch {
       setError(t('login.err_unexpected'))
@@ -118,6 +125,8 @@ export default function LoginForm({ onSuccess, onSwitchToRegister, registerSucce
           </button>
         </div>
 
+        {wait.left > 0 && <div className="form-error" role="alert">{t('login.err_locked', { seconds: wait.left })}</div>}
+
         {error && (
           <div className="form-error" role="alert">{error}</div>
         )}
@@ -125,7 +134,7 @@ export default function LoginForm({ onSuccess, onSwitchToRegister, registerSucce
         <button
           type="submit"
           className="btn btn--primary"
-          disabled={loading || !email || !password}
+          disabled={loading || !email || !password || wait.left > 0}
         >
           {loading ? t('login.submitting') : t('login.submit')}
         </button>

@@ -19,7 +19,7 @@ def get_current_cafe_id(
     """Zwraca cafe_id niezależnie od tego, czy żąda właściciel czy pracownik
     z ważnym dostępem. Używane w endpointach współdzielonych między panelem
     właściciela a aplikacją pracowniczą (odczyt/decyzje, nie ustawienia)."""
-    payload = request_token_payload(request, credentials.credentials)
+    payload = request_token_payload(request, credentials.credentials, db)
     if not payload:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

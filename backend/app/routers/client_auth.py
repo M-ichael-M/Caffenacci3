@@ -11,7 +11,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.core.country_languages import country_from_phone, country_from_request, remember_country
 from app.core.database import get_db
-from app.core.security import request_token_payload, create_access_token, decode_access_token, hash_password, verify_password, session_start, DUMMY_HASH
+from app.core.security import request_token_payload, create_access_token, decode_access_token, hash_password, verify_password, revoke_session, DUMMY_HASH
 from app.core import email_challenges as ec
 from app.core.auth_rate import check_limit, clear_login
 from app.core.emailer import (
@@ -21,7 +21,7 @@ from app.models.client import Client
 from app.schemas.client import (
     ClientRegisterIn, ClientRegisterOut,
     ClientLoginIn, ClientTokenOut,
-    ClientProfileOut, NickAvailabilityOut, EmailAvailabilityOut,
+    ClientProfileOut, NickAvailabilityOut,
 )
 from app.schemas.email_verification import (
     EmailIn, MessageOut, PasswordResetConfirmIn, PendingVerificationOut, VerifyEmailIn,
@@ -55,7 +55,7 @@ def get_current_client(
     credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
     db: Session = Depends(get_db),
 ) -> Client:
-    payload = request_token_payload(request, credentials.credentials)
+    payload = request_token_payload(request, credentials.credentials, db)
     if not payload or payload.get("role") != "client":
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -72,9 +72,10 @@ def get_current_client(
 def refresh(request: Request, current_client: Client = Depends(get_current_client),
             db: Session = Depends(get_db)):
     remember_country(current_client, request, db)
+    claims = request_token_payload(request, request.headers["authorization"].partition(" ")[2], db)
     token = create_access_token(
-        data={"sub": current_client.id, "role": "client",
-              "sst": session_start(request.headers.get("authorization"))}
+        data={"sub": current_client.id, "role": "client", "sst": claims["sst"], "sid": claims["sid"]},
+        db=db,
     )
     return ClientTokenOut(
         access_token=token,
@@ -96,12 +97,12 @@ def check_nick(request: Request, nick: str = Query(..., max_length=100), db: Ses
     return NickAvailabilityOut(nick=nick, available=exists is None)
 
 
-@router.get("/email-available", response_model=EmailAvailabilityOut,
-            summary="Sprawdź czy adres e-mail jest wolny")
-def check_email(request: Request, email: str = Query(..., max_length=254), db: Session = Depends(get_db)):
-    check_limit(db, request, "email_check", email)
-    exists = db.query(Client.id).filter(func.lower(Client.email) == email.strip().lower()).first()
-    return EmailAvailabilityOut(email=email, available=exists is None)
+@router.post("/logout")
+def logout(request: Request, current_client: Client = Depends(get_current_client),
+           db: Session = Depends(get_db)):
+    claims = request_token_payload(request, request.headers["authorization"].partition(" ")[2], db)
+    revoke_session(claims, db)
+    return {"ok": True}
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -213,7 +214,7 @@ def login(payload: ClientLoginIn, request: Request, db: Session = Depends(get_db
 
     clear_login(db, request, "client_login", payload.email)
     remember_country(client, request, db)
-    token = create_access_token(data={"sub": client.id, "role": "client"})
+    token = create_access_token(data={"sub": client.id, "role": "client"}, db=db)
 
     return ClientTokenOut(
         access_token=token,

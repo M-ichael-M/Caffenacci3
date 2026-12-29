@@ -87,7 +87,7 @@ export default function SimpleReservationForm({ cafeId, requireLogin, authToken,
 
           <div className="field" style={{ marginTop: '0.75rem' }}>
             <label className="me-label">{t('res.comment')}</label>
-            <input type="text" className="me-input" value={comment} onChange={e => setComment(e.target.value)} placeholder={t('res.comment_ph')} />
+            <input type="text" className="me-input" value={comment} onChange={e => setComment(e.target.value)} placeholder={t('res.comment_ph')} maxLength={1000} />
           </div>
 
           {error && <div className="form-error" style={{ marginTop: '0.75rem' }}>{error}</div>}

@@ -71,6 +71,8 @@ def test_email_check_ignores_forwarded_for(rate_env):
                               headers={"CF-Connecting-IP": "203.0.113.1", "X-Forwarded-For": f"1.2.3.{i}"})
         assert response.status_code == 200
     assert client.get("/client-auth/email-available", params={"email": "other@example.com"},
+                      headers={"CF-Connecting-IP": "203.0.113.1"}).status_code == 404
+    assert client.get("/auth/email-available", params={"email": "other@example.com"},
                       headers={"CF-Connecting-IP": "203.0.113.1"}).status_code == 429
 
 

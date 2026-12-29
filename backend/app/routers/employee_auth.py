@@ -14,7 +14,7 @@ from app.core.database import get_db
 from app.core.config import settings
 from app.core.cafe_time import cafe_tz_name
 from app.core.currency import cafe_currency
-from app.core.security import request_token_payload, create_access_token, decode_access_token
+from app.core.security import request_token_payload, create_access_token, revoke_session
 from app.core.time import utcnow
 from app.core.emailer import send_employee_invite_email, email_lang_for_country
 from app.models.cafe import Cafe
@@ -147,6 +147,7 @@ def employee_login(payload: EmployeeLoginIn, request: Request, db: Session = Dep
     token = create_access_token(
         data={"sub": employee.id, "role": "employee"},
         expires_minutes=settings.EMPLOYEE_TOKEN_EXPIRE_MINUTES,
+        db=db,
     )
     return EmployeeLoginOut(
         access_token=token,
@@ -158,6 +159,33 @@ def employee_login(payload: EmployeeLoginIn, request: Request, db: Session = Dep
     )
 
 
+def _employee_session(request: Request, db: Session) -> dict:
+    bearer = request.headers.get("authorization", "")
+    claims = request_token_payload(request, bearer[7:], db) if bearer.lower().startswith("bearer ") else None
+    if not claims or claims.get("role") != "employee":
+        raise HTTPException(401, detail="Nieprawidłowy lub wygasły token.")
+    employee = db.get(ProfileEmployee, claims["sub"])
+    if not employee or not employee.access_enabled:
+        raise HTTPException(401, detail="Dostęp pracownika został cofnięty.")
+    return claims
+
+
+@router.post("/refresh")
+def employee_refresh(request: Request, db: Session = Depends(get_db)):
+    claims = _employee_session(request, db)
+    token = create_access_token(
+        {"sub": claims["sub"], "role": "employee", "sst": claims["sst"], "sid": claims["sid"]},
+        expires_minutes=settings.EMPLOYEE_TOKEN_EXPIRE_MINUTES, db=db,
+    )
+    return {"access_token": token, "token_type": "bearer"}
+
+
+@router.post("/logout")
+def employee_logout(request: Request, db: Session = Depends(get_db)):
+    revoke_session(_employee_session(request, db), db)
+    return {"ok": True}
+
+
 @router.get("/verify", response_model=EmployeeVerifyOut,
             summary="Sprawdź czy pracownik nadal ma dostęp (wywoływane przy każdym otwarciu aplikacji)")
 def employee_verify(
@@ -165,7 +193,7 @@ def employee_verify(
     credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
     db: Session = Depends(get_db),
 ):
-    payload = request_token_payload(request, credentials.credentials)
+    payload = request_token_payload(request, credentials.credentials, db)
     if not payload or payload.get("role") != "employee":
         raise HTTPException(401, detail="Nieprawidłowy lub wygasły token.")
 

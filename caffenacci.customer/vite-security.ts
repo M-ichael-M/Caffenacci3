@@ -21,9 +21,9 @@ export function securityHeadersPlugin(): Plugin {
       const ancestors = company ? `'self' ${company}` : "'self'"
       const csp = [
         "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'",
-        `img-src 'self' data: blob: https: ${api}`,
-        "font-src 'self' data: https:", `connect-src 'self' ${sources} https://tiles.openfreemap.org`,
-        "worker-src 'self' blob:", `frame-src 'self' blob: ${customer}`,
+        `img-src 'self' data: blob: ${api} https://tiles.openfreemap.org`,
+        "font-src 'self' data:", `connect-src 'self' ${sources} https://tiles.openfreemap.org`,
+        "worker-src 'self' blob:", "frame-src 'none'", "script-src-attr 'none'",
         `frame-ancestors ${ancestors}`, "object-src 'none'", "base-uri 'self'", "form-action 'self'",
       ].join('; ').replace(/ +;/g, ';').trim()
       headers = {

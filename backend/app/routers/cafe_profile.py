@@ -585,7 +585,7 @@ def delete_hour_exception(
             summary="Publiczny widok profilu kawiarni (wizytówka)")
 def get_public_profile(cafe_id: str, request: Request, db: Session = Depends(get_db)):
     if not is_site_live(cafe_id, db) and not is_valid_preview_token(
-            request.cookies.get(app_settings.PREVIEW_COOKIE_NAME), cafe_id):
+            request.cookies.get(app_settings.PREVIEW_COOKIE_NAME), cafe_id, db):
         raise HTTPException(404, detail="Kawiarnia nie istnieje.")
     cafe = db.query(Cafe).filter(Cafe.id == cafe_id).first()
     if not cafe:

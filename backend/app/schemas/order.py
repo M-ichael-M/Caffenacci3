@@ -37,8 +37,7 @@ class OrderSettingsOut(BaseModel):
 class OrderItemIn(BaseModel):
     menu_item_id: Optional[str] = Field(None, max_length=100)
     variant_id:   Optional[str] = Field(None, max_length=36)
-    name:         str   = Field(..., min_length=1, max_length=200)
-    price:        float = Field(..., ge=0)
+    # Pydantic pomija dodatkowe pola, w tym name i price ze starszych koszyków.
     quantity:     int   = Field(..., ge=1, le=100)
 
 

@@ -53,6 +53,27 @@ cp .env.example .env
 uvicorn main:app --host 127.0.0.1 --no-proxy-headers --limit-concurrency 100
 ```
 
+Przy lokalnym `cloudflared` backend ufa `CF-Connecting-IP` wyłącznie
+połączeniom z adresów loopback wskazanych w `TRUSTED_CF_PROXY_NETWORKS`.
+Udostępnij port API tylko lokalnie i kieruj do niego ruch z tunelu. Każdy
+lokalny proces może wysłać ten nagłówek, więc dostęp do hosta musi być zaufany.
+Jeśli API jest dostępne bezpośrednio przez publiczne proxy, skonfiguruj je
+tak, aby usuwało nagłówek od niezaufanych klientów. Gdy tunel nie jest używany,
+można ustawić `TRUSTED_CF_PROXY_NETWORKS=`.
+
+### Sesje i migracje
+
+Przed uruchomieniem nowej wersji wykonaj `alembic upgrade head`.
+Tokeny dostępu są ważne maksymalnie 15 minut. Odświeżanie zachowuje identyfikator
+sesji i jej początek. Maksymalny czas sesji wynosi 24 godziny dla właściciela,
+30 dni dla klienta i 8 godzin dla pracownika. Po wdrożeniu starsze tokeny
+wymagają ponownego logowania.
+
+Wylogowanie właściciela wywołuje `POST /auth/logout` z tokenem Bearer lub
+ciasteczkiem podglądu. Klient i pracownik powinni wywołać odpowiednio
+`POST /client-auth/logout` i `POST /employee-auth/logout` z tokenem Bearer.
+Odświeżanie pracownika jest dostępne pod `POST /employee-auth/refresh`.
+
 API będzie dostępne pod adresem: **http://localhost:8000**
 
 Dokumentacja Swagger: **http://localhost:8000/docs**

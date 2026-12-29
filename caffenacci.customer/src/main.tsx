@@ -10,7 +10,7 @@ import BlockedNotice from './components/BlockedNotice'
 import { SiteLanguageProvider, SITE_LANGUAGES, detectSiteLanguage } from './i18n/siteLanguage'
 import { loadSystem } from './i18n/system'
 import { installSessionGuard, SESSION_TOKEN_UPDATED_EVENT } from './sessionGuard'
-import { loadClientAuth, saveClientAuth, clearClientAuth } from './authStorage'
+import { loadClientAuth, saveClientAuth, clearClientAuth, startSessionTimeout } from './authStorage'
 
 installSessionGuard({
   refreshPath: '/client-auth/refresh',
@@ -24,6 +24,7 @@ installSessionGuard({
   },
   clear: clearClientAuth,
 })
+startSessionTimeout()
 void loadSystem(SITE_LANGUAGES[detectSiteLanguage()].code)
 
 const root = document.getElementById('root')!

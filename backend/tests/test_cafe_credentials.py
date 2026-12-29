@@ -15,6 +15,7 @@ def credentials_env(tmp_path, monkeypatch):
     engine = create_engine(f"sqlite:///{tmp_path / 'credentials.db'}",
                            connect_args={"check_same_thread": False})
     session = sessionmaker(bind=engine)
+    monkeypatch.setattr("app.core.database.SessionLocal", session)
     Base.metadata.create_all(bind=engine)
     with session() as db:
         for id_, email in [("owner", "owner@example.com"), ("other", "other@example.com")]:

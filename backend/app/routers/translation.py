@@ -191,7 +191,7 @@ def public_translation(cafe_id: str, language: str, db: Session = Depends(get_db
 @router.get("/site/preview/{cafe_id}/translations/{language}", response_model=PublicTranslationOut,
             summary="Tłumaczenia do podglądu właściciela (wymaga ciasteczka sesji właściciela)")
 def preview_translation(cafe_id: str, language: str, request: Request, db: Session = Depends(get_db)):
-    if not is_valid_preview_token(request.cookies.get(app_settings.PREVIEW_COOKIE_NAME), cafe_id):
+    if not is_valid_preview_token(request.cookies.get(app_settings.PREVIEW_COOKIE_NAME), cafe_id, db):
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Not Found")
     cafe = db.query(Cafe).filter(Cafe.id == cafe_id).first()
     if not cafe:
