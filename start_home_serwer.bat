@@ -30,7 +30,7 @@ for /f "usebackq delims=" %%I in (`powershell -NoProfile -ExecutionPolicy Bypass
 if not defined LAN_IP goto missing_lan_ip
 
 rem Keep Vite and API origins aligned with the detected LAN address.
-set "VITE_API_URL=http://%LAN_IP%:8000"
+set "VITE_API_URL=/api"
 set "VITE_COMPANY_URL=http://%LAN_IP%:5173"
 set "VITE_CUSTOMER_URL=http://%LAN_IP%:5174"
 
@@ -55,17 +55,17 @@ if errorlevel 1 goto migration_failed
 popd
 
 rem Vite .env files override inherited environment variables; .env.local wins.
->"%CUSTOMER%\.env.local" echo VITE_API_URL=http://%LAN_IP%:8000
+>"%CUSTOMER%\.env.local" echo VITE_API_URL=/api
 >>"%CUSTOMER%\.env.local" echo VITE_COMPANY_URL=http://%LAN_IP%:5173
 >>"%CUSTOMER%\.env.local" echo VITE_CUSTOMER_URL=http://%LAN_IP%:5174
->"%COMPANY%\.env.local" echo VITE_API_URL=http://%LAN_IP%:8000
+>"%COMPANY%\.env.local" echo VITE_API_URL=/api
 >>"%COMPANY%\.env.local" echo VITE_COMPANY_URL=http://%LAN_IP%:5173
 >>"%COMPANY%\.env.local" echo VITE_CUSTOMER_URL=http://%LAN_IP%:5174
 
 rem Zezwol na zapytania z domowych frontendow w trybie developerskim.
 set "CORS_ORIGINS=http://%LAN_IP%:5173,http://%LAN_IP%:5174"
 
-start "Caffenacci API - Wi-Fi" cmd /k "cd /d ""%BACKEND%"" && python -m uvicorn main:app --host 0.0.0.0 --no-proxy-headers --limit-concurrency 100 --port 8000"
+start "Caffenacci API - Wi-Fi" cmd /k "cd /d ""%BACKEND%"" && python -m uvicorn main:app --host 127.0.0.1 --no-proxy-headers --limit-concurrency 100 --port 8000"
 powershell -NoProfile -ExecutionPolicy Bypass -Command "& '%ROOT%Test-BackendReady.ps1' -ApiUrl 'http://127.0.0.1:8000' -Origins @('http://%LAN_IP%:5173','http://%LAN_IP%:5174')"
 if errorlevel 1 goto api_start_failed
 start "Caffenacci Customer - Wi-Fi" cmd /k "cd /d ""%CUSTOMER%"" && npm run dev -- --host 0.0.0.0 --port 5174 --strictPort"
@@ -75,7 +75,7 @@ echo.
 echo Telefon w tej samej sieci Wi-Fi:
 echo Customer: http://%LAN_IP%:5174
 echo Business: http://%LAN_IP%:5173
-echo API:      http://%LAN_IP%:8000/docs
+echo API:      http://%LAN_IP%:5173/api/health
 echo.
 echo Jesli Windows Firewall zapyta o dostep, zezwol na sieci prywatnej.
 pause

@@ -32,7 +32,8 @@ for /f "usebackq delims=" %%I in (`powershell -NoProfile -ExecutionPolicy Bypass
 if not defined LAN_IP goto missing_lan_ip
 
 rem Keep Vite and API origins aligned with the detected LAN address.
-set "VITE_API_URL=http://%LAN_IP%:8000"
+set "CAFFENACCI_LAN=1"
+set "VITE_API_URL=/api"
 set "VITE_COMPANY_URL=http://%LAN_IP%:5173"
 set "VITE_CUSTOMER_URL=http://%LAN_IP%:5174"
 
@@ -49,7 +50,7 @@ set "PREVIEW_ALLOW_HTTP_LAN=true"
 set "EMAIL_BACKEND=smtp"
 set "PUBLIC_SITE_URL=http://%LAN_IP%:5174"
 set "COMPANY_APP_URL=http://%LAN_IP%:5173"
-set "API_PUBLIC_URL=http://%LAN_IP%:8000"
+set "API_PUBLIC_URL=http://%LAN_IP%:5174/api"
 set "CORS_ORIGINS=http://%LAN_IP%:5173,http://%LAN_IP%:5174"
 
 pushd "%BACKEND%"
@@ -84,10 +85,10 @@ popd
 rem Ustaw zmienne dla trybu production. Pliki production.local maja
 rem pierwszenstwo przed .env.local podczas komendy vite build.
 echo [3/6] Konfiguracja adresow frontendow...
->"%CUSTOMER%\.env.production.local" echo VITE_API_URL=http://%LAN_IP%:8000
+>"%CUSTOMER%\.env.production.local" echo VITE_API_URL=/api
 >>"%CUSTOMER%\.env.production.local" echo VITE_COMPANY_URL=http://%LAN_IP%:5173
 >>"%CUSTOMER%\.env.production.local" echo VITE_CUSTOMER_URL=http://%LAN_IP%:5174
->"%COMPANY%\.env.production.local" echo VITE_API_URL=http://%LAN_IP%:8000
+>"%COMPANY%\.env.production.local" echo VITE_API_URL=/api
 >>"%COMPANY%\.env.production.local" echo VITE_COMPANY_URL=http://%LAN_IP%:5173
 >>"%COMPANY%\.env.production.local" echo VITE_CUSTOMER_URL=http://%LAN_IP%:5174
 
@@ -96,7 +97,7 @@ set "CORS_ORIGINS=http://%LAN_IP%:5173,http://%LAN_IP%:5174"
 
 echo [4/6] Budowanie frontendu Customer...
 pushd "%CUSTOMER%"
-python "%ROOT%Build-FrontendCached.py" "%CD%"
+call npm.cmd run build
 if errorlevel 1 (
     popd
     goto customer_build_failed
@@ -105,7 +106,7 @@ popd
 
 echo [5/6] Budowanie frontendu Business...
 pushd "%COMPANY%"
-python "%ROOT%Build-FrontendCached.py" "%CD%"
+call npm.cmd run build
 if errorlevel 1 (
     popd
     goto company_build_failed
@@ -118,7 +119,7 @@ if not exist "%COMPANY%\dist\index.html" goto company_dist_missing
 echo [6/6] Uruchamianie aplikacji...
 rem Backend lokalny bez --reload. Jeden worker jest bezpiecznym domyslnym wyborem
 rem dla Windows i domowego serwera.
-start "Caffenacci API - Production" cmd /k "cd /d ""%BACKEND%"" && set ""CORS_ORIGINS=%CORS_ORIGINS%"" && python -m uvicorn main:app --host 0.0.0.0 --no-proxy-headers --limit-concurrency 100 --port 8000"
+start "Caffenacci API - Production" cmd /k "cd /d ""%BACKEND%"" && set ""CORS_ORIGINS=%CORS_ORIGINS%"" && python -m uvicorn main:app --host 127.0.0.1 --no-proxy-headers --limit-concurrency 100 --port 8000"
 powershell -NoProfile -ExecutionPolicy Bypass -Command "& '%ROOT%Test-BackendReady.ps1' -ApiUrl 'http://127.0.0.1:8000' -Origins @('http://%LAN_IP%:5173','http://%LAN_IP%:5174')"
 if errorlevel 1 goto api_start_failed
 

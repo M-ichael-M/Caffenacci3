@@ -126,7 +126,8 @@ async def auth_no_store(request: Request, call_next):
     if request.url.path.startswith("/site/preview/"):
         response.headers["Cache-Control"] = "private, no-store"
         return response
-    public_json = not request.headers.get("authorization") and request.method == "GET" and (
+    authenticated = bool(request.headers.get("authorization") or request.cookies.get(settings.PREVIEW_COOKIE_NAME))
+    public_json = not authenticated and request.method == "GET" and (
         request.url.path.startswith(("/site/public/", "/reviews/public/", "/menu/public/"))
         or request.url.path in ("/cafes/search", "/cafes/map")
     )
@@ -142,7 +143,7 @@ async def auth_no_store(request: Request, call_next):
             headers.pop("content-length", None)
             return Response(status_code=304, headers=headers)
         return Response(body, status_code=response.status_code, headers=headers, media_type=response.media_type)
-    if request.headers.get("authorization") and "cache-control" not in response.headers:
+    if authenticated or "application/json" in response.headers.get("content-type", ""):
         response.headers["Cache-Control"] = "private, no-store"
     return response
 

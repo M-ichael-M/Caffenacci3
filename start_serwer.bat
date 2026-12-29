@@ -53,7 +53,7 @@ set "VITE_API_URL=http://localhost:8000"
 set "VITE_COMPANY_URL=http://localhost:5173"
 set "VITE_CUSTOMER_URL=http://localhost:5174"
 set "CORS_ORIGINS=http://localhost:5173,http://localhost:5174"
-start "Caffenacci API" cmd /k "cd /d ""%BACKEND%"" && uvicorn main:app --no-proxy-headers --reload --port 8000"
+start "Caffenacci API" cmd /k "cd /d ""%BACKEND%"" && uvicorn main:app --host 127.0.0.1 --no-proxy-headers --reload --port 8000"
 powershell -NoProfile -ExecutionPolicy Bypass -Command "& '%ROOT%Test-BackendReady.ps1' -ApiUrl 'http://127.0.0.1:8000' -Origins @('http://localhost:5173','http://localhost:5174')"
 if errorlevel 1 goto api_start_failed
 start "Caffenacci Customer" cmd /k "cd /d ""%CUSTOMER%"" && npm run dev -- --host localhost --port 5174 --strictPort"

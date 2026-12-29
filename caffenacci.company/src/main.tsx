@@ -7,7 +7,7 @@ import BlockedNotice from './components/BlockedNotice'
 import { I18nProvider } from './i18n'
 import { ToastProvider } from './components/Toast'
 import { installSessionGuard, SESSION_TOKEN_UPDATED_EVENT } from './sessionGuard'
-import { loadAuth, saveAuth, clearAuth } from './authStorage'
+import { loadAuth, saveAuth, clearAuth, isSessionExpired, touchSession } from './authStorage'
 
 installSessionGuard({
   refreshPath: '/auth/refresh',
@@ -22,6 +22,8 @@ installSessionGuard({
     }
   },
   clear: clearAuth,
+  isExpired: isSessionExpired,
+  touch: touchSession,
 })
 
 // Google Translate w Chrome opakowuje teksty w <font>, przez co React rzuca

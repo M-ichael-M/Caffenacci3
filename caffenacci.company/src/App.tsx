@@ -10,7 +10,7 @@ import { API_URL, CUSTOMER_URL } from './config'
 import { useI18n } from './i18n'
 import { CafeSettingsProvider } from './components/CafeSettingsContext'
 import { UnsavedChangesProvider } from './hooks/useUnsavedChanges'
-import { loadAuth, saveAuth, clearAuth, type AuthState } from './authStorage'
+import { loadAuth, saveAuth, clearAuth, startSession, type AuthState } from './authStorage'
 import { SESSION_EXPIRED_EVENT } from './sessionGuard'
 import { tabFromLocation } from './panelNavigation'
 
@@ -162,6 +162,7 @@ export default function App() {
       owner_name: data.owner_name,
     }
     saveAuth(state)
+    startSession()
     setSessionExpired(false)
     setPasswordChanged(false)
     setAuth(state)

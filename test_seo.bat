@@ -34,7 +34,7 @@ REM opcjonalny venv
 if exist "%ROOT%backend\venv\Scripts\activate.bat"  call "%ROOT%backend\venv\Scripts\activate.bat"
 if exist "%ROOT%backend\.venv\Scripts\activate.bat" call "%ROOT%backend\.venv\Scripts\activate.bat"
 
-start "Caffenacci backend :8000" /D "%ROOT%backend" cmd /k uvicorn main:app --no-proxy-headers --port 8000
+start "Caffenacci backend :8000" /D "%ROOT%backend" cmd /k uvicorn main:app --host 127.0.0.1 --no-proxy-headers --port 8000
 
 echo [3/3] Czekam na start...
 timeout /t 5 /nobreak >nul

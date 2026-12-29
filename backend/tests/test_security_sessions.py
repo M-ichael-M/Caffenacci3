@@ -8,7 +8,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 import app.models
-from app.core import database, security
+from app.core import database, page_cache, security
 from app.core.config import settings
 from app.models.cafe import Cafe
 from app.models.cafe_profile import CafeProfile, ProfileEmployee
@@ -29,6 +29,7 @@ def security_env(tmp_path, monkeypatch):
                            connect_args={"check_same_thread": False})
     session = sessionmaker(bind=engine)
     monkeypatch.setattr(database, "SessionLocal", session)
+    monkeypatch.setattr(page_cache, "engine", engine)
     database.Base.metadata.create_all(engine)
     with session() as db:
         db.add(Cafe(id="cafe", owner_name="Owner", cafe_name="Cafe",
@@ -136,3 +137,24 @@ def test_employee_refresh_and_logout(security_env):
     renewed = response.json()["access_token"]
     assert client.post("/employee-auth/logout", headers=bearer(renewed)).status_code == 200
     assert client.post("/employee-auth/refresh", headers=bearer(token)).status_code == 401
+
+
+def test_owner_refresh_preserves_absolute_twelve_hour_limit(security_env):
+    client, session = security_env
+    login = client.post("/auth/login", json={"email": "owner@example.com", "password": "Secret#123"})
+    token = login.json()["access_token"]
+    claims = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
+    renewed = client.post("/auth/refresh", headers=bearer(token)).json()["access_token"]
+    renewed_claims = jwt.decode(renewed, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
+    assert renewed_claims["sst"] == claims["sst"]
+    assert renewed_claims["sid"] == claims["sid"]
+    # A signed token with a future exp must still be rejected after the session deadline.
+    claims["sst"] = int(time.time()) - 12 * 3600
+    claims["exp"] = int(time.time()) + 600
+    expired = jwt.encode(claims, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
+    assert client.post("/auth/refresh", headers=bearer(expired)).status_code == 401
+    with session() as db:
+        near_end = security.create_access_token(
+            {"sub": "cafe", "sst": int(time.time()) - 12 * 3600 + 30}, db=db)
+    near_claims = jwt.decode(near_end, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
+    assert near_claims["exp"] == near_claims["sst"] + 12 * 3600

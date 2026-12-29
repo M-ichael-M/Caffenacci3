@@ -12,7 +12,7 @@ from app.core.config import settings
 
 # Maksymalna długość sesji liczona od logowania (odświeżanie jej nie wydłuża).
 SESSION_MAX_SECONDS = {
-    None: 24 * 3600, "preview": 24 * 3600, "client": 30 * 24 * 3600,
+    None: 12 * 3600, "preview": 12 * 3600, "client": 30 * 24 * 3600,
     "employee": 8 * 3600,
 }
 ACCESS_MAX_MINUTES = 15
@@ -65,7 +65,7 @@ def create_access_token(data: dict, expires_minutes: int | None = None, *, db=No
     to_encode.setdefault("sst", now)
     to_encode.setdefault("sid", secrets.token_hex(32))
     minutes = min(expires_minutes or settings.ACCESS_TOKEN_EXPIRE_MINUTES, ACCESS_MAX_MINUTES)
-    end = to_encode["sst"] + SESSION_MAX_SECONDS.get(role, 24 * 3600)
+    end = to_encode["sst"] + SESSION_MAX_SECONDS.get(role, 12 * 3600)
     to_encode["exp"] = min(now + minutes * 60, end)
     return jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
 
@@ -77,7 +77,7 @@ def decode_access_token(token: str, db=None) -> dict | None:
     except PyJWTError:
         return None
     role = p.get("role")
-    limit = SESSION_MAX_SECONDS.get(role, 24 * 3600)
+    limit = SESSION_MAX_SECONDS.get(role, 12 * 3600)
     if (not isinstance(p["sst"], int) or p["sst"] > time.time()
             or time.time() >= p["sst"] + limit
             or not isinstance(p["sid"], str) or len(p["sid"]) != 64):

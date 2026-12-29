@@ -1,4 +1,5 @@
 import { securityHeadersPlugin } from './vite-security.js'
+import { apiProxy } from './api-proxy.js'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 
@@ -57,8 +58,20 @@ export default defineConfig(({ command, mode }) => {
     origin = 'http://localhost:5173'
   }
 
+  if (command === 'build') {
+    for (const key of ['VITE_API_URL', 'VITE_COMPANY_URL', 'VITE_CUSTOMER_URL']) {
+      const value = env[key] ?? ''
+      const lanUrl = env.CAFFENACCI_LAN === '1' && /^http:\/\/(10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)(:\d+)?\/?$/.test(value)
+      if (!(key === 'VITE_API_URL' && value === '/api') && !lanUrl && !/^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1)(:|\/|$))/.test(value)) {
+        throw new Error(`${key} musi być adresem https:// (http tylko dla localhost)`)
+      }
+    }
+  }
+
   return {
     plugins: [react(), seoFiles(origin), securityHeadersPlugin()],
+    server: { proxy: apiProxy },
+    preview: { proxy: apiProxy },
     optimizeDeps: {
       exclude: ['maplibre-gl'],
     },

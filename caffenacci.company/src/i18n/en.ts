@@ -82,6 +82,8 @@ export const en: Record<Exclude<keyof typeof pl, PolishOnlyPlural>, string> = {
   'login.noAccount': "Don't have an account yet?",
   'login.registerLink': 'Register your café',
   'login.error': 'Invalid email or password.',
+  'login.tooMany': 'Too many login attempts. Please wait.',
+  'login.wait': 'Try again in {s} s',
   'login.sessionExpired': 'Your session has expired. Please log in again.',
 
   'register.title': 'Register your café',

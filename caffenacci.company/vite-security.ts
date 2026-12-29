@@ -18,11 +18,11 @@ export function securityHeadersPlugin(): Plugin {
       const company = origin(env.VITE_COMPANY_URL)
       const customer = origin(env.VITE_CUSTOMER_URL)
       const sources = [...new Set([api, company, customer].filter(Boolean))].join(' ')
-      const ancestors = "'self'"
+      const ancestors = "'none'"
       const csp = [
         "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'",
-        `img-src 'self' data: blob: https: ${api}`,
-        "font-src 'self' data: https:", `connect-src 'self' ${sources} https://tiles.openfreemap.org https://nominatim.openstreetmap.org`,
+        `img-src 'self' data: blob: ${api}`,
+        "font-src 'self' data:", `connect-src 'self' ${sources} https://tiles.openfreemap.org https://nominatim.openstreetmap.org`,
         "worker-src 'self' blob:", `frame-src 'self' blob: ${customer}`,
         `frame-ancestors ${ancestors}`, "object-src 'none'", "base-uri 'self'", "form-action 'self'",
       ].join('; ').replace(/ +;/g, ';').trim()
@@ -30,7 +30,9 @@ export function securityHeadersPlugin(): Plugin {
         'Content-Security-Policy': csp,
         'X-Content-Type-Options': 'nosniff',
         'Referrer-Policy': 'strict-origin-when-cross-origin',
-        'Permissions-Policy': 'camera=(), microphone=(), geolocation=(self)',
+        'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()',
+        'X-Frame-Options': 'DENY',
+        'Cross-Origin-Opener-Policy': 'same-origin',
         'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
       }
       return { preview: { headers } }

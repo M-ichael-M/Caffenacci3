@@ -80,6 +80,8 @@ export const pl = {
   'login.noAccount': 'Nie masz jeszcze konta?',
   'login.registerLink': 'Zarejestruj kawiarnię',
   'login.error': 'Nieprawidłowy e-mail lub hasło.',
+  'login.tooMany': 'Zbyt wiele prób logowania. Odczekaj chwilę.',
+  'login.wait': 'Spróbuj za {s} s',
   'login.sessionExpired': 'Twoja sesja wygasła. Zaloguj się ponownie.',
 
   // Rejestracja

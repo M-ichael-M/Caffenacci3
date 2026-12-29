@@ -1,6 +1,6 @@
 import json
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response, status
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -19,7 +19,7 @@ from app.core.slugs import generate_unique_slug
 from app.models.cafe import Cafe
 from app.models.translation import CafeLanguageSettings
 from app.core.auth import clear_preview_cookie, get_current_cafe, set_preview_cookie
-from app.schemas.cafe import LoginIn, RegisterIn, RegisterOut, TokenOut, EmailAvailabilityOut
+from app.schemas.cafe import LoginIn, RegisterIn, RegisterOut, TokenOut
 from app.schemas.email_verification import (
     EmailIn, MessageOut, PasswordResetConfirmIn, PendingVerificationOut, VerifyEmailIn,
 )
@@ -31,14 +31,6 @@ RESET_GENERIC = "Jeśli konto z tym adresem istnieje, wysłaliśmy na niego kod 
 
 def _email_taken(email: str, db: Session) -> bool:
     return db.query(Cafe.id).filter(func.lower(Cafe.email) == email.lower()).first() is not None
-
-
-@router.get("/email-available", response_model=EmailAvailabilityOut,
-            summary="Sprawdź czy adres e-mail jest wolny")
-def check_email(request: Request, email: str = Query(..., max_length=254), db: Session = Depends(get_db)):
-    check_limit(db, request, "email_check", email)
-    exists = db.query(Cafe.id).filter(func.lower(Cafe.email) == email.strip().lower()).first()
-    return EmailAvailabilityOut(email=email, available=exists is None)
 
 
 @router.post("/refresh", response_model=TokenOut, summary="Odnów token właściciela")

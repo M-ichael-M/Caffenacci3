@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useMemo } from 'react'
 import { Check, Eye, EyeOff, X } from 'lucide-react'
 import { API_URL } from '../config'
 import { useI18n } from '../i18n'
@@ -64,7 +64,6 @@ export default function RegisterForm({ onSuccess, onSwitchToLogin }: Props) {
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [confirmPassword, setConfirmPassword] = useState('')
-  const [emailStatus, setEmailStatus] = useState<'idle' | 'checking' | 'available' | 'taken' | 'error'>('idle')
   const pwChecks = checkPassword(form.password)
   const timeZone = browserTimeZone()
   const countryOptions = useMemo(() => {
@@ -79,21 +78,6 @@ export default function RegisterForm({ onSuccess, onSwitchToLogin }: Props) {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [pending, setPending] = useState<{ email: string; resendAfter: number } | null>(null)
 
-  useEffect(() => {
-    const email = form.email.trim().toLowerCase()
-    if (!isValidEmail(email)) { setEmailStatus('idle'); return }
-    setEmailStatus('checking')
-    const ctrl = new AbortController()
-    const timer = setTimeout(async () => {
-      try {
-        const res = await fetch(`${API_URL}/auth/email-available?email=${encodeURIComponent(email)}`, { signal: ctrl.signal })
-        if (!res.ok) throw new Error()
-        setEmailStatus((await res.json()).available ? 'available' : 'taken')
-      } catch (err) { if ((err as Error).name !== 'AbortError') setEmailStatus('error') }
-    }, 450)
-    return () => { clearTimeout(timer); ctrl.abort() }
-  }, [form.email])
-
   function set<K extends keyof FormData>(key: K, value: FormData[K]) {
     setForm(prev => ({ ...prev, [key]: value }))
     setFieldErrors(prev => ({ ...prev, [key]: undefined, ...(key === 'password' ? { confirmPassword: undefined } : {}) }))
@@ -107,7 +91,6 @@ export default function RegisterForm({ onSuccess, onSwitchToLogin }: Props) {
     if (!isValidOwnerName(n(form.owner_name))) e.owner_name = 'register.err.ownerName'
     if (!isValidCafeName(n(form.cafe_name))) e.cafe_name = 'register.err.cafeName'
     if (!isValidEmail(form.email.trim())) e.email = 'register.err.email'
-    else if (emailStatus === 'taken') e.email = 'register.err.emailTaken'
     if (!form.phone) e.phone = 'register.err.phone'
     else if (!buildPhone(form.phone_country, form.phone)) e.phone = 'register.err.phoneInvalid'
     if (isPasswordTooLong(form.password)) e.password = 'register.err.passwordLong'
@@ -222,11 +205,7 @@ export default function RegisterForm({ onSuccess, onSwitchToLogin }: Props) {
               autoComplete="email"
               maxLength={254}
             />
-            {fe.email ? err('email')
-              : emailStatus === 'checking' ? <span className="field__hint">{t('register.emailChecking')}</span>
-              : emailStatus === 'available' ? <span className="field__hint field__hint--ok"><Check size={13} /> {t('register.emailOk')}</span>
-              : emailStatus === 'taken' ? <span className="field__error">{t('register.err.emailTaken')}</span>
-              : null}
+            {err('email')}
           </div>
 
           <PhoneField

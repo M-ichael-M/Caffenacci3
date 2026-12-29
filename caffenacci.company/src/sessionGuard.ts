@@ -12,10 +12,12 @@ interface Adapter {
   load: () => { token: string } | null
   setToken: (token: string) => void
   clear: () => void
+  isExpired: () => boolean
+  touch: () => void
 }
 
 const REFRESH_WHEN_LEFT_MS = 20 * 60 * 1000
-const CHECK_EVERY_MS = 5 * 60 * 1000
+const CHECK_EVERY_MS = 60 * 1000
 
 function tokenExpiry(token: string): number | null {
   try {
@@ -107,9 +109,13 @@ export function installSessionGuard(adapter: Adapter) {
   }
 
   const maybeRefresh = async () => {
-    if (refreshInFlight) return refreshInFlight
     const stored = adapter.load()
     if (!stored) return
+    if (adapter.isExpired()) {
+      expire()
+      return
+    }
+    if (refreshInFlight) return refreshInFlight
     const expiry = tokenExpiry(stored.token)
     if (!expiry) return
     const remaining = expiry - Date.now()
@@ -151,6 +157,15 @@ export function installSessionGuard(adapter: Adapter) {
     })()
     return refreshInFlight
   }
+
+  // Kliknięcie po długiej przerwie nie może "ożywić" wygasłej sesji.
+  const onActivity = () => {
+    if (!adapter.load()) return
+    if (adapter.isExpired()) expire()
+    else adapter.touch()
+  }
+  window.addEventListener('pointerdown', onActivity, true)
+  window.addEventListener('keydown', onActivity, true)
 
   void maybeRefresh()
   window.addEventListener('storage', event => {

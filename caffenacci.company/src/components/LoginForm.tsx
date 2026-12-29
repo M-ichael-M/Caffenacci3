@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Eye, EyeOff } from 'lucide-react'
 import { API_URL } from '../config'
 import { useI18n } from '../i18n'
+import { useCountdown } from '../hooks/useCountdown'
 
 interface LoginResponse {
   access_token: string
@@ -36,6 +37,7 @@ export default function LoginForm({
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [wait, setWait] = useCountdown(0)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -49,6 +51,11 @@ export default function LoginForm({
         credentials: 'include',
         body: JSON.stringify({ email, password }),
       })
+      if (res.status === 429) {
+        setWait(Number(res.headers.get('Retry-After')) || 60)
+        setError(t('login.tooMany'))
+        return
+      }
       const data = await res.json()
       if (!res.ok) {
         setError(tApi(data.detail, 'login.error'))
@@ -127,9 +134,9 @@ export default function LoginForm({
         <button
           type="submit"
           className="btn btn--primary"
-          disabled={loading || !email || !password}
+          disabled={loading || wait > 0 || !email || !password}
         >
-          {loading ? t('login.submitting') : t('login.submit')}
+          {wait > 0 ? t('login.wait', { s: wait }) : loading ? t('login.submitting') : t('login.submit')}
         </button>
       </form>
 

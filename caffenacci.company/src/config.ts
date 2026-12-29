@@ -7,6 +7,19 @@ function read(key: Key, devFallback: string): string {
   throw new Error(`Brak ${key} w konfiguracji builda`)
 }
 
-export const API_URL = read('VITE_API_URL', 'http://localhost:8000')
+const configuredApi = read('VITE_API_URL', 'http://localhost:8000')
+// Existing LAN dev processes may still have the old API address in their environment.
+function devApiUrl(url: string): string {
+  if (!import.meta.env.DEV || typeof window === 'undefined') return url
+  try {
+    const parsed = new URL(url)
+    if (parsed.port === '8000' && (
+      parsed.hostname === window.location.hostname || ['localhost', '127.0.0.1'].includes(parsed.hostname) ||
+      ['localhost', '127.0.0.1'].includes(window.location.hostname)
+    )) return '/api'
+  } catch { /* Relative URLs already use the frontend proxy. */ }
+  return url
+}
+export const API_URL = devApiUrl(configuredApi)
 export const COMPANY_URL = read('VITE_COMPANY_URL', 'http://localhost:5173')
 export const CUSTOMER_URL = read('VITE_CUSTOMER_URL', 'http://localhost:5174')

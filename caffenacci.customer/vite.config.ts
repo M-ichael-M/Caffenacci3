@@ -1,4 +1,5 @@
 import { securityHeadersPlugin } from './vite-security.js'
+import { apiProxy } from './api-proxy.js'
 import { defineConfig, type PluginOption, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { visualizer } from 'rollup-plugin-visualizer'
@@ -34,6 +35,8 @@ export default defineConfig(() => {
   const analyze = process.env.ANALYZE === '1'
 
   return {
+    server: { proxy: apiProxy },
+    preview: { proxy: apiProxy },
     plugins: [
       react(),
       securityHeadersPlugin(),

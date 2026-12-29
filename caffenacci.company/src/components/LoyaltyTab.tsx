@@ -341,7 +341,7 @@ export default function LoyaltyTab({ token }: Props) {
     setLookup(null)
     setActionMsg(null)
     const code = searchCode.trim().toUpperCase()
-    if (code.length !== 8) { setSearchError(t('loyalty.err.codeLength')); return }
+    if (!/^[A-Z0-9]{8}$/.test(code)) { setSearchError(t('loyalty.err.codeLength')); return }
 
     setSearching(true)
     try {

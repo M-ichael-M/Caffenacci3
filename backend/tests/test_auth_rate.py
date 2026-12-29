@@ -64,16 +64,10 @@ def test_login_account_limit_survives_ip_rotation(rate_env, path, body):
     assert int(response.headers["Retry-After"]) > 0
 
 
-def test_email_check_ignores_forwarded_for(rate_env):
+def test_email_availability_endpoint_is_removed(rate_env):
     client, _ = rate_env
-    for i in range(60):
-        response = client.get("/auth/email-available", params={"email": f"user{i}@example.com"},
-                              headers={"CF-Connecting-IP": "203.0.113.1", "X-Forwarded-For": f"1.2.3.{i}"})
-        assert response.status_code == 200
-    assert client.get("/client-auth/email-available", params={"email": "other@example.com"},
-                      headers={"CF-Connecting-IP": "203.0.113.1"}).status_code == 404
-    assert client.get("/auth/email-available", params={"email": "other@example.com"},
-                      headers={"CF-Connecting-IP": "203.0.113.1"}).status_code == 429
+    for path in ("/auth/email-available", "/client-auth/email-available"):
+        assert client.get(path, params={"email": "user@example.com"}).status_code == 404
 
 
 def test_mail_budget_shared_between_reset_resend_and_registration(rate_env):

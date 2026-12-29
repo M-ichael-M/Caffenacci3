@@ -35,10 +35,11 @@ export interface QrCardOptions {
 
 export function colorsFromPaletteVars(vars?: Record<string, string> | null): QrBrandColors {
   if (!vars) return DEFAULT_QR_COLORS
+  const hex = (...values: (string | undefined)[]) => values.find(v => !!v && /^#[0-9a-f]{6}$/i.test(v))
   return {
-    dark: vars['--espresso'] || vars['--text-dark'] || DEFAULT_QR_COLORS.dark,
-    accent: vars['--gold'] || DEFAULT_QR_COLORS.accent,
-    light: vars['--parchment'] || DEFAULT_QR_COLORS.light,
+    dark: hex(vars['--espresso'], vars['--text-dark']) ?? DEFAULT_QR_COLORS.dark,
+    accent: hex(vars['--gold']) ?? DEFAULT_QR_COLORS.accent,
+    light: hex(vars['--parchment']) ?? DEFAULT_QR_COLORS.light,
   }
 }
 
