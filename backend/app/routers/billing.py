@@ -60,6 +60,7 @@ def _sync_subscription(sub: Subscription, db: Session) -> None:
     while now >= sub.period_end:
         sub.period_start = sub.period_end
         sub.period_end = sub.period_start + timedelta(days=SUBSCRIPTION_PERIOD_DAYS)
+        sub.price_minor = BILLING_PRICES_MINOR.get(sub.billing_currency, sub.price_minor)
         changed = True
     if changed:
         sub.updated_at = now
@@ -104,7 +105,8 @@ def _get_effective_subscription(cafe_id: str, db: Session, *, sync: bool = False
                 kind=sub.kind, period_start=start, period_end=end,
                 cancel_at_period_end=sub.cancel_at_period_end,
                 promo_code=sub.promo_code,
-                billing_currency=sub.billing_currency, price_minor=sub.price_minor,
+                billing_currency=sub.billing_currency,
+                price_minor=BILLING_PRICES_MINOR.get(sub.billing_currency, sub.price_minor),
             )
     return sub
 

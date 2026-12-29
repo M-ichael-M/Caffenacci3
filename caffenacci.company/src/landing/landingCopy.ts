@@ -3,7 +3,7 @@ export type FeatureIcon =
   | 'palette' | 'menu' | 'orders' | 'reservations' | 'loyalty' | 'stats' | 'languages' | 'app'
 
 // Ceny: lustro backend/app/core/billing_prices.py (BILLING_PRICES_MINOR / 100)
-export const PRICES = { PLN: 20, EUR: 5, USD: 5 } as const
+export const PRICES = { PLN: 50, EUR: 15, USD: 15 } as const
 
 // Promocja: kod z migracji 0011 (30 dni). Landing sam chowa baner po tej dacie.
 export const PROMO_CODE = 'CAFE30'
@@ -29,7 +29,7 @@ export interface LandingCopy {
 const pl: LandingCopy = {
   meta: {
     title: 'Strona dla kawiarni z menu QR i rezerwacjami | Caffenacci',
-    description: 'Caffenacci Business – gotowa strona kawiarni zoptymalizowana pod Google: menu, rezerwacje, zamówienia online i program lojalnościowy. Bez znajomości IT. 20 zł/mies.',
+    description: 'Caffenacci Business – gotowa strona kawiarni zoptymalizowana pod Google: menu, rezerwacje, zamówienia online i program lojalnościowy. Bez znajomości IT. 50 zł/mies.',
     ogLocale: 'pl_PL',
   },
   nav: { features: 'Funkcje', pricing: 'Cennik', faq: 'FAQ', login: 'Zaloguj się', register: 'Załóż profil', customer: 'Szukasz kawiarni?' },
@@ -39,7 +39,7 @@ const pl: LandingCopy = {
     lead: 'Caffenacci Business to menu, godziny otwarcia, rezerwacje, zamówienia online i program lojalnościowy w jednym miejscu. Strona jest przygotowana pod Google tak, jakby była Twoją własną, a zarządzasz nią bez znajomości IT.',
     cta: 'Załóż profil kawiarni',
     ctaSecondary: 'Mam już konto',
-    points: ['Bez programisty i własnego hostingu', 'Zmiany w menu widoczne od razu', 'Wszystkie funkcje za 20 zł miesięcznie'],
+    points: ['Bez programisty i własnego hostingu', 'Zmiany w menu widoczne od razu', 'Wszystkie funkcje za 50 zł miesięcznie'],
   },
   trial: 'Zarejestruj się do {date} i pierwszy miesiąc masz za darmo. Po założeniu konta wpisz kod {code} w zakładce „Płatności”.',
   benefits: {
@@ -107,7 +107,7 @@ const pl: LandingCopy = {
     items: [
       { q: 'Czym jest Caffenacci Business?', a: 'Caffenacci Business to panel dla właścicieli kawiarni w serwisie Caffenacci. Tworzysz w nim stronę internetową kawiarni z menu, rezerwacjami, zamówieniami online i programem lojalnościowym, a goście znajdą Cię też w wyszukiwarce Caffenacci.' },
       { q: 'Czy muszę znać się na IT?', a: 'Nie. Wszystko robisz w panelu, wypełniając formularze: wpisujesz menu, wybierasz szablon i klikasz „Opublikuj”. Nie ma kodu, serwera ani wtyczek.' },
-      { q: 'Ile kosztuje Caffenacci?', a: 'Subskrypcja kosztuje 20 zł, 5 EUR lub 5 USD miesięcznie i obejmuje wszystkie funkcje. Kawiarnie, które zarejestrują się do 28 lutego 2027, mają pierwszy miesiąc za darmo.' },
+      { q: 'Ile kosztuje Caffenacci?', a: 'Subskrypcja kosztuje 50 zł, 15 EUR lub 15 USD miesięcznie i obejmuje wszystkie funkcje. Kawiarnie, które zarejestrują się do 28 lutego 2027, mają pierwszy miesiąc za darmo.' },
       { q: 'Czy moja strona będzie widoczna w Google?', a: 'Dajemy techniczne podstawy SEO: gotowy HTML, dane Schema.org, mapę witryny i szybkie obrazy. Pozycja zależy też od konkurencji i treści, więc nie możemy jej zagwarantować.' },
       { q: 'Jaki adres będzie miała strona?', a: 'Adres tworzy się automatycznie z nazwy i miasta kawiarni, np. caffenacci.com/kawiarnia/pod-lipa-warszawa. Po zmianie nazwy stary adres przekierowuje na nowy przez rok.' },
       { q: 'Czy strona może być w dwóch językach?', a: 'Tak. Napisy systemowe tłumaczą się same. Własne teksty (menu, opis, aktualności) tłumaczysz plikiem w Google Translate lub DeepL i wgrywasz go do panelu.' },
@@ -125,7 +125,7 @@ const pl: LandingCopy = {
 const en: LandingCopy = {
   meta: {
     title: 'Café Website with QR Menu & Bookings | Caffenacci',
-    description: 'Caffenacci Business – a ready-made, Google-optimised website for your café: menu, table bookings, online orders and loyalty. No IT skills needed. From €5/month.',
+    description: 'Caffenacci Business – a ready-made, Google-optimised website for your café: menu, table bookings, online orders and loyalty. No IT skills needed. From €15/month.',
     ogLocale: 'en_GB',
   },
   nav: { features: 'Features', pricing: 'Pricing', faq: 'FAQ', login: 'Log in', register: 'Create profile', customer: 'Looking for a café?' },
@@ -135,7 +135,7 @@ const en: LandingCopy = {
     lead: 'Caffenacci Business brings your menu, opening hours, bookings, online orders and loyalty programme together in one place. Your site is optimised for Google as if it were your own, and you manage it without any IT knowledge.',
     cta: 'Create your café profile',
     ctaSecondary: 'I already have an account',
-    points: ['No developer or hosting needed', 'Menu changes go live instantly', 'All features for €5 a month'],
+    points: ['No developer or hosting needed', 'Menu changes go live instantly', 'All features for €15 a month'],
   },
   trial: 'Sign up by {date} and get your first month free. After creating your account, enter the code {code} in the “Billing” tab.',
   benefits: {
@@ -203,7 +203,7 @@ const en: LandingCopy = {
     items: [
       { q: 'What is Caffenacci Business?', a: 'Caffenacci Business is the owner panel of the Caffenacci platform. In it you build your café’s website with a menu, bookings, online orders and a loyalty programme, and guests can also find you in the Caffenacci café finder.' },
       { q: 'Do I need IT skills?', a: 'No. You do everything in the panel by filling in forms: add your menu, pick a template and click “Publish”. There is no code, server or plugins.' },
-      { q: 'How much does Caffenacci cost?', a: 'The subscription costs 20 PLN, 5 EUR or 5 USD per month and includes every feature. Cafés that register by 28 February 2027 get the first month free.' },
+      { q: 'How much does Caffenacci cost?', a: 'The subscription costs 50 PLN, 15 EUR or 15 USD per month and includes every feature. Cafés that register by 28 February 2027 get the first month free.' },
       { q: 'Will my site show up in Google?', a: 'We provide the technical SEO basics: ready HTML, Schema.org data, a sitemap and fast images. Rankings also depend on competition and content, so we cannot guarantee them.' },
       { q: 'What address will my site have?', a: 'The address is created automatically from your café name and city, e.g. caffenacci.com/kawiarnia/pod-lipa-warszawa. If you rename the café, the old address redirects to the new one for a year.' },
       { q: 'Can the site be in two languages?', a: 'Yes. System labels translate automatically. Your own texts (menu, description, news) are translated with a file in Google Translate or DeepL and uploaded to the panel.' },

@@ -127,6 +127,22 @@ def test_subscribe_after_promo_expiry_starts_immediately(session_factory, monkey
         assert sub.period_end == now + timedelta(days=billing.SUBSCRIPTION_PERIOD_DAYS)
 
 
+def test_existing_subscription_uses_new_price_on_renewal(session_factory, monkeypatch):
+    now = utcnow()
+    monkeypatch.setattr(billing, "utcnow", lambda: now)
+    with session_factory() as db:
+        cafe, sub = add_cafe(db, now + timedelta(days=1), kind="subscription")
+        sub.billing_currency = "EUR"
+        sub.price_minor = 500
+        db.commit()
+        assert billing.get_status(cafe, db).price_minor == 500
+        now = sub.period_end
+        assert billing.get_status(cafe, db).price_minor == 1500
+        assert sub.price_minor == 500
+        billing._get_effective_subscription(cafe.id, db, sync=True)
+        assert sub.price_minor == 1500
+
+
 def test_unpriced_trial_can_purchase_without_losing_trial_days(session_factory, monkeypatch):
     now = utcnow()
     monkeypatch.setattr(billing, "utcnow", lambda: now)

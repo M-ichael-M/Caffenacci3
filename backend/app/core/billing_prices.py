@@ -6,7 +6,7 @@ import unicodedata
 
 # Kwoty w jednostkach podrzędnych (grosze / centy). Wszystkie trzy waluty mają wykładnik 2.
 # Docelowo każdy wpis dostanie tu też identyfikator ceny Stripe.
-BILLING_PRICES_MINOR: dict[str, int] = {"PLN": 2000, "EUR": 500, "USD": 500}
+BILLING_PRICES_MINOR: dict[str, int] = {"PLN": 5000, "EUR": 1500, "USD": 1500}
 BILLING_CURRENCIES = tuple(BILLING_PRICES_MINOR)
 DEFAULT_BILLING_CURRENCY = "USD"
 

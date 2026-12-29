@@ -2,7 +2,7 @@ from app.core.billing_prices import BILLING_PRICES_MINOR, default_billing_curren
 
 
 def test_prices():
-    assert BILLING_PRICES_MINOR == {"PLN": 2000, "EUR": 500, "USD": 500}
+    assert BILLING_PRICES_MINOR == {"PLN": 5000, "EUR": 1500, "USD": 1500}
 
 
 def test_default_currency():

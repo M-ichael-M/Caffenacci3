@@ -2,6 +2,7 @@ from __future__ import annotations
 from pydantic import BaseModel, Field
 from typing import Dict, Optional
 from datetime import datetime
+from app.core.billing_prices import BILLING_PRICES_MINOR
 
 
 class SubscriptionStatusOut(BaseModel):
@@ -14,7 +15,7 @@ class SubscriptionStatusOut(BaseModel):
     can_cancel: bool = False
     next_billing_date: Optional[datetime] = None  # tylko dla aktywnej, odnawiającej się subskrypcji
     billing_currency: str = "PLN"
-    price_minor: int = 2000
+    price_minor: int = BILLING_PRICES_MINOR["PLN"]
     currency_locked: bool = False
     prices: Dict[str, int] = Field(default_factory=dict)
 
