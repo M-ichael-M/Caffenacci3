@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.core import analytics as svc
+from app.core.auth_rate import client_ip
 from app.core.database import SessionLocal, get_db
 from app.core.translations import get_settings
 from app.models.cafe import Cafe
@@ -56,7 +57,7 @@ async def collect(request: Request):
         if len(raw) > 2048:
             return Response(status_code=204)
         payload = CollectIn.model_validate(json.loads(raw))
-        await run_in_threadpool(_handle, payload, _client_ip(request), request.headers.get("user-agent", ""))
+        await run_in_threadpool(_handle, payload, client_ip(request), request.headers.get("user-agent", ""))
     except Exception:
         log.exception("analytics collect failed")
     return Response(status_code=204)

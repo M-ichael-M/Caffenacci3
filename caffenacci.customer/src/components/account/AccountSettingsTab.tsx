@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Phone, Mail, KeyRound, Download, Trash2, Check, X } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { endSessionAfterPasswordChange } from '../../sessionGuard'
 import { API_URL } from '../../config'
 import { useI18n } from '../../i18n/I18nProvider'
 import { apiErrorText } from '../../i18n/apiError'
@@ -181,11 +182,10 @@ function PasswordSection({ token }: { token: string }) {
   const [confirm, setConfirm] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [ok, setOk] = useState(false)
   const checks = checkPassword(next)
 
   const submit = async (e: React.FormEvent) => {
-    e.preventDefault(); setError(null); setOk(false)
+    e.preventDefault(); setError(null)
     if (!current) { setError(t('set.err_password_required')); return }
     if (isPasswordTooLong(next)) { setError(t('reg.err_password_long')); return }
     if (!isPasswordValid(next)) { setError(t('reg.err_password_weak')); return }
@@ -194,7 +194,7 @@ function PasswordSection({ token }: { token: string }) {
     try {
       const { res, data } = await api(token, '/password', 'POST', { current_password: current, new_password: next })
       if (!res.ok) { setError(apiErrorText(data?.detail, t, 'set.err_generic')); return }
-      setCurrent(''); setNext(''); setConfirm(''); setOk(true)
+      setCurrent(''); setNext(''); setConfirm(''); endSessionAfterPasswordChange()
     } catch { setError(t('reg.err_unexpected')) } finally { setBusy(false) }
   }
 
@@ -224,7 +224,6 @@ function PasswordSection({ token }: { token: string }) {
             onChange={e => setConfirm(e.target.value)} autoComplete="new-password" />
         </div>
         {error && <div className="form-error" role="alert">{error}</div>}
-        {ok && <div className="form-success" role="status">{t('set.pw_done')}</div>}
         <button type="submit" className="btn btn--primary" style={btn} disabled={busy}>{t('set.pw_submit')}</button>
       </form>
     </Section>

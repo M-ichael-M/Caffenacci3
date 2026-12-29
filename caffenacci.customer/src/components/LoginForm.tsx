@@ -17,9 +17,10 @@ interface Props {
   onSwitchToRegister: () => void
   registerSuccess?: boolean
   sessionExpired?: boolean
+  passwordChanged?: boolean
 }
 
-export default function LoginForm({ onSuccess, onSwitchToRegister, registerSuccess, sessionExpired }: Props) {
+export default function LoginForm({ onSuccess, onSwitchToRegister, registerSuccess, sessionExpired, passwordChanged }: Props) {
   const { t } = useI18n()
   const [view, setView] = useState<'login' | 'reset'>('login')
   const [resetDone, setResetDone] = useState(false)
@@ -75,6 +76,8 @@ export default function LoginForm({ onSuccess, onSwitchToRegister, registerSucce
       )}
 
       {resetDone && <div className="form-success" role="status">{t('reset.done')}</div>}
+
+      {passwordChanged && <div className="form-success" role="status">{t('set.pw_done')} {t('login.session_expired')}</div>}
 
       {sessionExpired && <div className="form-error" role="alert">{t('login.session_expired')}</div>}
 

@@ -63,8 +63,13 @@ def check_limit(db: Session, request: Request, action: str, account: str, *,
     """Reserve all applicable slots atomically per key before processing the request."""
     ip = client_ip(request)
     ip_policy, account_policy = POLICIES[action]
-    limits = [(_key(action + ":ip", ip), ip_policy),
-              (_key(action + ":account", account), account_policy)]
+    limits = [(_key(action + ":ip", ip), ip_policy)]
+    if action in ("owner_login", "client_login"):
+        # Cudze próby z innego IP nie blokują właściciela konta; drugi limit łapie ataki rozproszone.
+        limits += [(_key(action + ":account", f"{account}|{ip}"), account_policy),
+                   (_key(action + ":global", account), (50, 900))]
+    else:
+        limits.append((_key(action + ":account", account), account_policy))
     if mail:
         limits.extend([
             (_key("mail:ip", ip), MAIL_IP),
@@ -111,3 +116,9 @@ def check_limit(db: Session, request: Request, action: str, account: str, *,
     if retry:
         raise HTTPException(429, detail="Zbyt wiele prób. Spróbuj ponownie później.",
                             headers={"Retry-After": str(retry)})
+
+
+def clear_login(db: Session, request: Request, action: str, account: str) -> None:
+    key = _key(action + ":account", f"{account}|{client_ip(request)}")
+    db.execute(delete(AuthRateLimit).where(AuthRateLimit.key == key))
+    db.commit()

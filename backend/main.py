@@ -105,6 +105,9 @@ app.include_router(contact_router.router)
 if settings.app_gzip_enabled:
     app.add_middleware(SelectiveGZipMiddleware, minimum_size=500)
 
+from app.core.hardening import HardeningMiddleware
+app.add_middleware(HardeningMiddleware)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins_list,

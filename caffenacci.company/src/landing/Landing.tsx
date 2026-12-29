@@ -85,8 +85,7 @@ export default function Landing({ lang }: { lang: LandingLang }) {
 
   return (
     <div className="lp">
-      <script type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
+      <script type="application/ld+json">{JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>
 
       <header className="lp-header">
         <div className="lp-wrap lp-header__in">

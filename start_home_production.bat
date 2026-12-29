@@ -31,6 +31,11 @@ rem Wykryj adres IPv4 interfejsu z domyslna trasa.
 for /f "usebackq delims=" %%I in (`powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='SilentlyContinue'; $route=Get-NetRoute -DestinationPrefix '0.0.0.0/0' | Sort-Object RouteMetric,InterfaceMetric | Select-Object -First 1; if ($route) { $ip=Get-NetIPAddress -AddressFamily IPv4 -InterfaceIndex $route.InterfaceIndex | Where-Object { $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254.*' } | Select-Object -First 1 -ExpandProperty IPAddress }; if ($ip) { Write-Output $ip }"`) do set "LAN_IP=%%I"
 if not defined LAN_IP goto missing_lan_ip
 
+rem Keep Vite and API origins aligned with the detected LAN address.
+set "VITE_API_URL=http://%LAN_IP%:8000"
+set "VITE_COMPANY_URL=http://%LAN_IP%:5173"
+set "VITE_CUSTOMER_URL=http://%LAN_IP%:5174"
+
 echo.
 echo ============================================================
 echo  CAFFENACCI - START PRODUKCYJNY
@@ -38,6 +43,22 @@ echo ============================================================
 echo Adres LAN: %LAN_IP%
 echo.
 
+rem Konfiguracja produkcyjna dla migracji i procesu API.
+set "ENV=production"
+set "PREVIEW_ALLOW_HTTP_LAN=true"
+set "EMAIL_BACKEND=smtp"
+set "PUBLIC_SITE_URL=http://%LAN_IP%:5174"
+set "COMPANY_APP_URL=http://%LAN_IP%:5173"
+set "API_PUBLIC_URL=http://%LAN_IP%:8000"
+set "CORS_ORIGINS=http://%LAN_IP%:5173,http://%LAN_IP%:5174"
+
+pushd "%BACKEND%"
+python -c "from app.core.config import settings; assert settings.CONTACT_RECIPIENT.strip(), 'Ustaw CONTACT_RECIPIENT w .env'"
+if errorlevel 1 (
+    popd
+    goto invalid_production_config
+)
+popd
 rem Uruchom PostgreSQL.
 pushd "%BACKEND%"
 echo [1/6] Uruchamianie PostgreSQL...
@@ -75,7 +96,7 @@ set "CORS_ORIGINS=http://%LAN_IP%:5173,http://%LAN_IP%:5174"
 
 echo [4/6] Budowanie frontendu Customer...
 pushd "%CUSTOMER%"
-call npm.cmd run build
+python "%ROOT%Build-FrontendCached.py" "%CD%"
 if errorlevel 1 (
     popd
     goto customer_build_failed
@@ -84,7 +105,7 @@ popd
 
 echo [5/6] Budowanie frontendu Business...
 pushd "%COMPANY%"
-call npm.cmd run build
+python "%ROOT%Build-FrontendCached.py" "%CD%"
 if errorlevel 1 (
     popd
     goto company_build_failed
@@ -95,9 +116,11 @@ if not exist "%CUSTOMER%\dist\index.html" goto customer_dist_missing
 if not exist "%COMPANY%\dist\index.html" goto company_dist_missing
 
 echo [6/6] Uruchamianie aplikacji...
-rem Backend bez --reload. Jeden worker jest bezpiecznym domyslnym wyborem
+rem Backend lokalny bez --reload. Jeden worker jest bezpiecznym domyslnym wyborem
 rem dla Windows i domowego serwera.
-start "Caffenacci API - Production" cmd /k "cd /d ""%BACKEND%"" && set ""CORS_ORIGINS=%CORS_ORIGINS%"" && python -m uvicorn main:app --no-proxy-headers --host 0.0.0.0 --port 8000"
+start "Caffenacci API - Production" cmd /k "cd /d ""%BACKEND%"" && set ""CORS_ORIGINS=%CORS_ORIGINS%"" && python -m uvicorn main:app --host 0.0.0.0 --no-proxy-headers --limit-concurrency 100 --port 8000"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "& '%ROOT%Test-BackendReady.ps1' -ApiUrl 'http://127.0.0.1:8000' -Origins @('http://%LAN_IP%:5173','http://%LAN_IP%:5174')"
+if errorlevel 1 goto api_start_failed
 
 rem Vite preview serwuje zbudowane pliki z katalogu dist.
 start "Caffenacci Customer - Production" cmd /k "cd /d ""%CUSTOMER%"" && npm.cmd run preview -- --host 0.0.0.0 --port 5174 --strictPort"
@@ -109,7 +132,7 @@ echo  CAFFENACCI URUCHOMIONE
 echo ============================================================
 echo Customer: http://%LAN_IP%:5174
 echo Business: http://%LAN_IP%:5173
-echo API docs: http://%LAN_IP%:8000/docs
+echo API lokalnie: http://127.0.0.1:8000
 echo.
 echo Frontendy korzystaja z produkcyjnego buildu w katalogach dist.
 echo Aby wdrozyc zmiany w kodzie, uruchom skrypt ponownie.
@@ -151,6 +174,10 @@ goto startup_error
 echo ERROR: Brak Business\dist\index.html po buildzie.
 goto startup_error
 
+:invalid_production_config
+echo ERROR: Niepoprawna konfiguracja produkcyjna backendu. Sprawdz .env i SMTP.
+goto startup_error
+
 :missing_env
 echo ERROR: Brak backend\.env.
 goto startup_error
@@ -180,6 +207,9 @@ goto startup_error
 echo ERROR: Nie udalo sie wykryc adresu IPv4 sieci lokalnej.
 goto startup_error
 
+:api_start_failed
+echo ERROR: API or CORS is unavailable. Check the Caffenacci API window and backend logs.
+goto startup_error
 :startup_error
 echo.
 echo Uruchomienie przerwane. Sprawdz komunikat powyzej.

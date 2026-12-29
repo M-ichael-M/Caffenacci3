@@ -1,10 +1,10 @@
 from __future__ import annotations
-from fastapi import Depends, HTTPException, status
+from fastapi import Request, Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.security import decode_access_token
+from app.core.security import request_token_payload
 from app.models.cafe import Cafe
 from app.models.cafe_profile import CafeProfile, ProfileEmployee
 
@@ -12,13 +12,14 @@ bearer_scheme = HTTPBearer()
 
 
 def get_current_cafe_id(
+    request: Request,
     credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
     db: Session = Depends(get_db),
 ) -> str:
     """Zwraca cafe_id niezależnie od tego, czy żąda właściciel czy pracownik
     z ważnym dostępem. Używane w endpointach współdzielonych między panelem
     właściciela a aplikacją pracowniczą (odczyt/decyzje, nie ustawienia)."""
-    payload = decode_access_token(credentials.credentials)
+    payload = request_token_payload(request, credentials.credentials)
     if not payload:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

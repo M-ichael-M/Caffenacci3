@@ -29,6 +29,11 @@ rem Wybierz lokalny adres IPv4 wedlug domyslnej trasy (preferuje Wi-Fi).
 for /f "usebackq delims=" %%I in (`powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='SilentlyContinue'; $route=Get-NetRoute -DestinationPrefix '0.0.0.0/0' | Sort-Object RouteMetric,InterfaceMetric | Select-Object -First 1; if ($route) { $ip=Get-NetIPAddress -AddressFamily IPv4 -InterfaceIndex $route.InterfaceIndex | Where-Object { $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254.*' } | Select-Object -First 1 -ExpandProperty IPAddress }; if (-not $ip) { $ip=Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.IPAddress -like '192.168.*' -or $_.IPAddress -like '10.*' -or $_.IPAddress -like '172.16.*' -or $_.IPAddress -like '172.17.*' -or $_.IPAddress -like '172.18.*' -or $_.IPAddress -like '172.19.*' -or $_.IPAddress -like '172.2*.*' -or $_.IPAddress -like '172.30.*' -or $_.IPAddress -like '172.31.*' } | Select-Object -First 1 -ExpandProperty IPAddress }; if ($ip) { Write-Output $ip }"`) do set "LAN_IP=%%I"
 if not defined LAN_IP goto missing_lan_ip
 
+rem Keep Vite and API origins aligned with the detected LAN address.
+set "VITE_API_URL=http://%LAN_IP%:8000"
+set "VITE_COMPANY_URL=http://%LAN_IP%:5173"
+set "VITE_CUSTOMER_URL=http://%LAN_IP%:5174"
+
 pushd "%BACKEND%"
 echo Starting PostgreSQL...
 docker compose -f docker-compose.dev.yml up -d
@@ -60,7 +65,9 @@ rem Vite .env files override inherited environment variables; .env.local wins.
 rem Zezwol na zapytania z domowych frontendow w trybie developerskim.
 set "CORS_ORIGINS=http://%LAN_IP%:5173,http://%LAN_IP%:5174"
 
-start "Caffenacci API - Wi-Fi" cmd /k "cd /d ""%BACKEND%"" && uvicorn main:app --no-proxy-headers --reload --host 0.0.0.0 --port 8000"
+start "Caffenacci API - Wi-Fi" cmd /k "cd /d ""%BACKEND%"" && python -m uvicorn main:app --host 0.0.0.0 --no-proxy-headers --limit-concurrency 100 --port 8000"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "& '%ROOT%Test-BackendReady.ps1' -ApiUrl 'http://127.0.0.1:8000' -Origins @('http://%LAN_IP%:5173','http://%LAN_IP%:5174')"
+if errorlevel 1 goto api_start_failed
 start "Caffenacci Customer - Wi-Fi" cmd /k "cd /d ""%CUSTOMER%"" && npm run dev -- --host 0.0.0.0 --port 5174 --strictPort"
 start "Caffenacci Business - Wi-Fi" cmd /k "cd /d ""%COMPANY%"" && npm run dev -- --host 0.0.0.0 --port 5173 --strictPort"
 
@@ -123,6 +130,9 @@ echo ERROR: Nie udalo sie wykryc adresu IPv4 dla sieci lokalnej.
 echo Sprawdz polaczenie Wi-Fi i uruchom skrypt ponownie.
 goto startup_error
 
+:api_start_failed
+echo ERROR: API or CORS is unavailable. Check the Caffenacci API window and backend logs.
+goto startup_error
 :startup_error
 pause
 exit /b 1

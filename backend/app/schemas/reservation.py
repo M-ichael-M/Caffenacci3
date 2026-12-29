@@ -54,8 +54,8 @@ class ReservationSettingsIn(BaseModel):
     mode:                  str   = Field("simple", pattern=r"^(simple|advanced)$")
     slot_duration_minutes: int   = Field(60, ge=15, le=480)
     cancel_affected:       bool  = False
-    tables:                List[CafeTableIn]  = []
-    hours:                 List[DayHoursIn]   = []
+    tables:                List[CafeTableIn]  = Field([], max_length=100)
+    hours:                 List[DayHoursIn]   = Field([], max_length=7)
 
 
 class ReservationSettingsOut(BaseModel):

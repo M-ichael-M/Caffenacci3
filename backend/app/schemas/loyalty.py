@@ -33,7 +33,7 @@ class LoyaltySettingsIn(BaseModel):
     migration:          Optional[str] = Field(None, pattern=r"^(reset|convert)$")
     # Ile punktów = 1 pieczątka (używane przy migration="convert")
     convert_rate:       Optional[int] = Field(None, ge=1, le=1_000_000)
-    rewards:            List[LoyaltyRewardIn] = []
+    rewards:            List[LoyaltyRewardIn] = Field([], max_length=50)
 
 
 class LoyaltySettingsOut(BaseModel):

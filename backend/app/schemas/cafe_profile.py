@@ -161,11 +161,11 @@ class CafeProfileIn(BaseModel):
     weekly_hours: List[WeeklyHoursIn] = Field(..., min_length=7, max_length=7)
 
     # Social media i pracownicy — opcjonalne listy
-    social_links: List[SocialLinkIn] = []
-    employees:    List[EmployeeIn]   = []
+    social_links: List[SocialLinkIn] = Field([], max_length=20)
+    employees:    List[EmployeeIn]   = Field([], max_length=100)
 
     # Plakietki — opcjonalne, maks. MAX_FEATURED_BADGES wyróżnionych
-    badges: List[BadgeIn] = []
+    badges: List[BadgeIn] = Field([], max_length=30)
 
     # ── Lokalizacja ──────────────────────────────────────────────────────
     latitude: Optional[float] = Field(None, ge=-90, le=90)

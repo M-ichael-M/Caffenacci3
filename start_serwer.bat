@@ -47,7 +47,15 @@ alembic upgrade head
 if errorlevel 1 goto migration_failed
 popd
 
+rem Local development overrides LAN settings left by start_home_serwer.bat.
+set "ENV=development"
+set "VITE_API_URL=http://localhost:8000"
+set "VITE_COMPANY_URL=http://localhost:5173"
+set "VITE_CUSTOMER_URL=http://localhost:5174"
+set "CORS_ORIGINS=http://localhost:5173,http://localhost:5174"
 start "Caffenacci API" cmd /k "cd /d ""%BACKEND%"" && uvicorn main:app --no-proxy-headers --reload --port 8000"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "& '%ROOT%Test-BackendReady.ps1' -ApiUrl 'http://127.0.0.1:8000' -Origins @('http://localhost:5173','http://localhost:5174')"
+if errorlevel 1 goto api_start_failed
 start "Caffenacci Customer" cmd /k "cd /d ""%CUSTOMER%"" && npm run dev -- --host localhost --port 5174 --strictPort"
 start "Caffenacci Business" cmd /k "cd /d ""%COMPANY%"" && npm run dev -- --host localhost --port 5173 --strictPort"
 
@@ -103,6 +111,9 @@ goto startup_error
 echo ERROR: npm was not found on PATH.
 goto startup_error
 
+:api_start_failed
+echo ERROR: API or CORS is unavailable. Check the Caffenacci API window and backend logs.
+goto startup_error
 :startup_error
 pause
 exit /b 1

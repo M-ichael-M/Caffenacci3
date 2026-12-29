@@ -201,7 +201,7 @@ export default function QrShareCard({
       <div className="qr-main">
         <div className="qr-thumb" aria-label={t('qr.previewAria')}>
           {qrSvg ? (
-            <div className="qr-thumb__svg" dangerouslySetInnerHTML={{ __html: qrSvg }} />
+            <div className="qr-thumb__svg"><img alt="" src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(qrSvg)}`} /></div>
           ) : (
             <div className="qr-thumb__loading" />
           )}
@@ -269,7 +269,7 @@ export default function QrShareCard({
                   {subtitle.trim() && <div className="qr-a6__sub">{subtitle}</div>}
                   <div className="qr-a6__qr-frame">
                     {qrSvg ? (
-                      <div className="qr-a6__qr" dangerouslySetInnerHTML={{ __html: qrSvg }} />
+                      <div className="qr-a6__qr"><img alt="" src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(qrSvg)}`} /></div>
                     ) : (
                       <div className="qr-a6__qr qr-thumb__loading" />
                     )}

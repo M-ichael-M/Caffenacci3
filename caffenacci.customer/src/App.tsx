@@ -69,6 +69,7 @@ export default function App() {
   const [registerSuccess, setRegisterSuccess] = useState(false)
   const [checkingSession, setCheckingSession] = useState(true)
   const [sessionExpired, setSessionExpired] = useState(false)
+  const [passwordChanged, setPasswordChanged] = useState(false)
 
   useEffect(() => { viewRef.current = view }, [view])
 
@@ -97,8 +98,9 @@ export default function App() {
   useEffect(() => {
     const onExpired = (event: Event) => {
       setAuth(null)
+      setPasswordChanged(event instanceof CustomEvent && !!event.detail?.passwordChanged)
       if (viewRef.current === 'account') {
-        setSessionExpired(!(event instanceof CustomEvent && event.detail?.blocked))
+        setSessionExpired(!(event instanceof CustomEvent && (event.detail?.blocked || event.detail?.passwordChanged)))
         setView('login')
       }
     }
@@ -132,6 +134,7 @@ export default function App() {
     }
     saveClientAuth(state)
     setSessionExpired(false)
+    setPasswordChanged(false)
     setAuth(state)
     openAccount(readAccountNavigation().account ? readAccountNavigation().tab : 'overview')
   }
@@ -201,6 +204,7 @@ export default function App() {
                 onSwitchToRegister={() => { setRegisterSuccess(false); setView('register') }}
                 registerSuccess={registerSuccess}
                 sessionExpired={sessionExpired}
+                passwordChanged={passwordChanged}
               />
             </Suspense>
             {backHome}

@@ -22,6 +22,16 @@ export default function App() {
 
   const api = useCallback(async (path: string, body?: object) => {
     const res = await fetch('/api' + path, { method: body ? 'POST' : 'GET', headers: { 'X-Admin-Token': token, 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) })
+    if (res.status === 413 || res.status === 429) {
+      const retry = Number(res.headers.get('Retry-After'))
+      window.dispatchEvent(new CustomEvent('caffenacci:api-limit', { detail: {
+        status: res.status, retryAfter: retry > 0 ? retry : null,
+      } }))
+    }
+    if (res.status === 401) {
+      setToken(''); setRows([]); setDetail('')
+      throw new Error('Sesja wygasła lub token jest nieprawidłowy. Zaloguj się ponownie.')
+    }
     const data = await res.json().catch(() => null)
     if (!res.ok) {
       const detail = data?.detail
@@ -56,8 +66,9 @@ export default function App() {
   }
 
   if (!token) return (
-    <form className="login" onSubmit={e => { e.preventDefault(); setToken(new FormData(e.currentTarget).get('t') as string) }}>
+    <form className="login" onSubmit={e => { e.preventDefault(); setMsg(''); setToken(new FormData(e.currentTarget).get('t') as string) }}>
       <h1>Caffenacci admin</h1>
+      {msg && <p role="alert">{msg}</p>}
       <input name="t" type="password" placeholder="Token administratora" autoFocus required />
       <button>Wejdź</button>
     </form>
@@ -67,7 +78,7 @@ export default function App() {
       <nav>
         <b>Caffenacci</b>
         {(Object.keys(TABS) as Tab[]).map(t => <button key={t} aria-current={t === tab} onClick={() => { setTab(t); setRows([]); setQ(''); setPage(0); setDetail('') }}>{TABS[t]}</button>)}
-        <button onClick={() => { setToken(''); setRows([]); setDetail('') }}>Wyloguj</button>
+        <button onClick={() => { setToken(''); setRows([]); setDetail(''); setMsg('') }}>Wyloguj</button>
       </nav>
       <main>
         <h1>{TABS[tab]}</h1>

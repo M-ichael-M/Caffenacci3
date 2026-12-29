@@ -84,7 +84,7 @@ class MenuSectionIn(BaseModel):
     id: Optional[str] = None
     name: str = Field(..., min_length=1, max_length=150)
     position: int = Field(0, ge=0)
-    items: List[MenuItemIn] = []
+    items: List[MenuItemIn] = Field([], max_length=200)
 
 
 class MenuSectionOut(BaseModel):
@@ -99,7 +99,7 @@ class MenuSectionOut(BaseModel):
 # ── Full menu save (replace-all) ───────────────────────────────────────
 
 class MenuSaveIn(BaseModel):
-    sections: List[MenuSectionIn]
+    sections: List[MenuSectionIn] = Field(..., max_length=50)
 
 
 class MenuOut(BaseModel):

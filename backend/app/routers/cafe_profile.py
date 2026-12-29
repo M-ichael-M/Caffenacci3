@@ -15,7 +15,8 @@ from app.core.images import (
 )
 from app.core.og_image import ensure_og_image, og_file_response
 
-from app.core.auth import get_current_cafe
+from app.core.auth import get_current_cafe, is_valid_preview_token
+from app.core.access import is_site_live
 from app.core.database import get_db
 from app.core.cafe_time import cafe_tz, cafe_today
 from app.core.hour_exception_cleanup import week_start
@@ -582,7 +583,10 @@ def delete_hour_exception(
 
 @router.get("/public/{cafe_id}", response_model=PublicCafeProfileOut,
             summary="Publiczny widok profilu kawiarni (wizytówka)")
-def get_public_profile(cafe_id: str, db: Session = Depends(get_db)):
+def get_public_profile(cafe_id: str, request: Request, db: Session = Depends(get_db)):
+    if not is_site_live(cafe_id, db) and not is_valid_preview_token(
+            request.cookies.get(app_settings.PREVIEW_COOKIE_NAME), cafe_id):
+        raise HTTPException(404, detail="Kawiarnia nie istnieje.")
     cafe = db.query(Cafe).filter(Cafe.id == cafe_id).first()
     if not cafe:
         raise HTTPException(404, detail="Kawiarnia nie istnieje.")

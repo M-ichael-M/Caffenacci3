@@ -67,6 +67,7 @@ export default function App() {
   const [registerSuccess, setRegisterSuccess] = useState(false)
   const [resetSuccess, setResetSuccess] = useState(false)
   const [sessionExpired, setSessionExpired] = useState(false)
+  const [passwordChanged, setPasswordChanged] = useState(false)
 
   function goTo(v: 'landing' | 'login' | 'register' | 'reset') {
     const url = v === 'landing' ? (landingLang() === 'en' ? '/en' : '/') : authPath(v)
@@ -97,7 +98,8 @@ export default function App() {
       setAuth(null)
       setProfile(null)
       goTo('login')
-      setSessionExpired(!(event instanceof CustomEvent && event.detail?.blocked))
+      setPasswordChanged(event instanceof CustomEvent && !!event.detail?.passwordChanged)
+      setSessionExpired(!(event instanceof CustomEvent && (event.detail?.blocked || event.detail?.passwordChanged)))
     }
     window.addEventListener(SESSION_EXPIRED_EVENT, onExpired)
     return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired)
@@ -161,6 +163,7 @@ export default function App() {
     }
     saveAuth(state)
     setSessionExpired(false)
+    setPasswordChanged(false)
     setAuth(state)
     const requestedTab = tabFromLocation()
     const destination = landingLang() === 'en' ? '/en' : '/'
@@ -256,6 +259,7 @@ export default function App() {
                 registerSuccess={registerSuccess}
                 resetSuccess={resetSuccess}
                 sessionExpired={sessionExpired}
+                passwordChanged={passwordChanged}
               />
             ) : view === 'reset' ? (
               <ForgotPasswordForm onDone={handleResetDone} onBack={() => goTo('login')} />

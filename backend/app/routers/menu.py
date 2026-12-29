@@ -1,7 +1,8 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session, selectinload
 
-from app.core.auth import get_current_cafe
+from app.core.auth import get_current_cafe, is_valid_preview_token
+from app.core.access import is_site_live
 from app.core.database import get_db
 from app.core.employee_access import get_current_cafe_id
 from app.models.cafe import Cafe
@@ -56,7 +57,10 @@ def set_item_availability(
 # ══════════════════════════════════════════════════════════════════════════════
 
 @router.get("/public/{cafe_id}", response_model=MenuOut, summary="Pobierz menu kawiarni (publiczne)")
-def get_public_menu(cafe_id: str, db: Session = Depends(get_db)):
+def get_public_menu(cafe_id: str, request: Request, db: Session = Depends(get_db)):
+    if not is_site_live(cafe_id, db) and not is_valid_preview_token(
+            request.cookies.get(settings.PREVIEW_COOKIE_NAME), cafe_id):
+        raise HTTPException(404, detail="Kawiarnia nie istnieje.")
     cafe = db.query(Cafe).filter(Cafe.id == cafe_id).first()
     if not cafe:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Kawiarnia nie istnieje.")

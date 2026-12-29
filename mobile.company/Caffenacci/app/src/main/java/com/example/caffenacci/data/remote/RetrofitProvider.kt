@@ -15,6 +15,8 @@ import kotlinx.serialization.json.jsonPrimitive
 object RetrofitProvider {
     private val blockedChannel = Channel<String>(Channel.CONFLATED)
     val blockedTokens = blockedChannel.receiveAsFlow()
+    private val expiredChannel = Channel<String>(Channel.CONFLATED)
+    val expiredTokens = expiredChannel.receiveAsFlow()
 
     private val json = Json {
         ignoreUnknownKeys = true
@@ -32,12 +34,15 @@ object RetrofitProvider {
         .addInterceptor { chain ->
             val request = chain.request()
             val response = chain.proceed(request)
+            val authorization = request.header("Authorization")
+            if (response.code == 401 && authorization?.startsWith("Bearer ") == true) {
+                expiredChannel.trySend(authorization.removePrefix("Bearer "))
+            }
             if (response.code == 403) {
                 val blocked = runCatching {
                     json.parseToJsonElement(response.peekBody(8192).string())
                         .jsonObject["code"]?.jsonPrimitive?.content == "blocked"
                 }.getOrDefault(false)
-                val authorization = request.header("Authorization")
                 if (blocked && authorization?.startsWith("Bearer ") == true) {
                     blockedChannel.trySend(authorization.removePrefix("Bearer "))
                 }

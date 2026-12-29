@@ -43,13 +43,6 @@ interface Props {
 
 const DAYS = 7
 
-async function getJson<T>(path: string, token: string): Promise<T | null> {
-  try {
-    const res = await fetch(`${API_URL}${path}`, { headers: { Authorization: `Bearer ${token}` } })
-    return res.ok ? await res.json() : null
-  } catch { return null }
-}
-
 // ── Małe komponenty ────────────────────────────────────────────────────────
 
 function Stars({ rating, size = '1rem' }: { rating: number; size?: string }) {
@@ -113,35 +106,48 @@ export default function OverviewTab({ token, cafeId, cafeName, ownerName, hasMen
   const [todayReservations, setTodayReservations] = useState(0)
   const [previewReady, setPreviewReady] = useState(false)
 
-  const load = useCallback(async () => {
-    const [p, s, a, r, b, reservationSettings, todayReservationList] = await Promise.all([
-      getJson<ProfileLite>('/profile', token),
-      getJson<PublishStatus>('/site/publish-status', token),
-      getJson<Summary>(`/analytics/summary?days=${DAYS}`, token),
-      getJson<ReviewSummary>('/reviews/summary', token),
-      getJson<Subscription>('/billing/status', token),
-      getJson<ReservationSettingsLite>('/reservations/settings', token),
-      getJson<ReservationListLite>(`/reservations?date=${todayInTz(timeZone)}&status=pending&status=confirmed&limit=500`, token),
-    ])
-    if (p) setLogoUrl(p.logo_url ?? null)
-    if (s) setPub(s)
-    if (a) setStats(a)
-    if (r) setReviews(r)
-    if (b) setSub(b)
-    if (reservationSettings) setReservationMode(reservationSettings.mode)
-    if (todayReservationList) setTodayReservations(todayReservationList.reservations.length)
-    if (s && !(s.is_published && s.slug)) {
-      setPreviewReady(await ensurePreviewSession(token))
-    } else {
-      setPreviewReady(false)
+  const load = useCallback(() => {
+    let active = true
+    const controller = new AbortController()
+    const timeout = window.setTimeout(() => controller.abort(), 15000)
+    const read = async <T,>(path: string, apply: (data: T) => void) => {
+      try {
+        const res = await fetch(`${API_URL}${path}`, {
+          headers: { Authorization: `Bearer ${token}` }, signal: controller.signal,
+        })
+        if (res.ok) {
+          const data = await res.json() as T
+          if (active) apply(data)
+        }
+      } catch { /* Pozostałe karty mogą działać niezależnie. */ }
     }
+    const tasks = [
+      read<ProfileLite>('/profile', p => setLogoUrl(p.logo_url ?? null)),
+      read<PublishStatus>('/site/publish-status', s => {
+        setPub(s)
+        if (!(s.is_published && s.slug)) {
+          void ensurePreviewSession(token).then(ok => { if (active) setPreviewReady(ok) })
+        } else setPreviewReady(false)
+      }),
+      read<Summary>(`/analytics/summary?days=${DAYS}`, setStats),
+      read<ReviewSummary>('/reviews/summary', setReviews),
+      read<Subscription>('/billing/status', setSub),
+      read<ReservationSettingsLite>('/reservations/settings', r => setReservationMode(r.mode)),
+      read<ReservationListLite>(`/reservations?date=${todayInTz(timeZone)}&status=pending&status=confirmed&limit=500`, r => {
+        setTodayReservations(r.reservations?.length ?? 0)
+      }),
+    ]
     setLoaded(true)
+    void Promise.allSettled(tasks).then(() => window.clearTimeout(timeout))
+    return () => { active = false; controller.abort(); window.clearTimeout(timeout) }
   }, [timeZone, token])
 
-  useEffect(() => { void load() }, [load])
+  useEffect(() => load(), [load])
   useEffect(() => {
-    window.addEventListener('caffenacci:profile-saved', load)
-    return () => window.removeEventListener('caffenacci:profile-saved', load)
+    let cancel: (() => void) | undefined
+    const refresh = () => { cancel?.(); cancel = load() }
+    window.addEventListener('caffenacci:profile-saved', refresh)
+    return () => { cancel?.(); window.removeEventListener('caffenacci:profile-saved', refresh) }
   }, [load])
 
   const greeting = (() => {

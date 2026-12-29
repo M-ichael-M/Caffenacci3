@@ -3,7 +3,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 from app.core.config import settings
 from app.core.database import SessionLocal
-from app.core.security import decode_access_token
+from app.core.security import request_token_payload
 from app.models.cafe_profile import CafeProfile, ProfileEmployee
 from app.models.moderation import Block
 
@@ -11,10 +11,10 @@ def _blocked(request: Request) -> bool:
     auth = request.headers.get("authorization", "")
     path = request.url.path
     if auth.lower().startswith("bearer "):
-        p = decode_access_token(auth[7:])
+        p = request_token_payload(request, auth[7:])
     elif path.startswith(("/preview/", "/site/preview/")):
         cookie = request.cookies.get(settings.PREVIEW_COOKIE_NAME)
-        p = decode_access_token(cookie) if cookie else None
+        p = request_token_payload(request, cookie) if cookie else None
     else:
         p = None
     ordering = request.method == "POST" and path.startswith(("/orders/client/", "/reservations/client/"))

@@ -34,6 +34,14 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         viewModelScope.launch {
+            RetrofitProvider.expiredTokens.collect { token ->
+                if (employeePrefs.sessionFlow.first()?.token == token) {
+                    repository.logout()
+                    _state.value = SessionState.LoggedOut
+                }
+            }
+        }
+        viewModelScope.launch {
             RetrofitProvider.blockedTokens.collect { token ->
                 if (employeePrefs.sessionFlow.first()?.token == token) {
                     _blocked.value = true

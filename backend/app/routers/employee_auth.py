@@ -14,7 +14,7 @@ from app.core.database import get_db
 from app.core.config import settings
 from app.core.cafe_time import cafe_tz_name
 from app.core.currency import cafe_currency
-from app.core.security import create_access_token, decode_access_token
+from app.core.security import request_token_payload, create_access_token, decode_access_token
 from app.core.time import utcnow
 from app.core.emailer import send_employee_invite_email, email_lang_for_country
 from app.models.cafe import Cafe
@@ -121,7 +121,7 @@ def employee_login(payload: EmployeeLoginIn, request: Request, db: Session = Dep
                 cafe_code=payload.cafe_code)
     cafe = db.query(Cafe).filter(Cafe.staff_code == payload.cafe_code.strip().upper()).first()
     if not cafe:
-        raise HTTPException(401, detail="Nieprawidłowy kod kawiarni.")
+        raise HTTPException(401, detail="Nieprawidłowy kod kawiarni lub pracownika.")
 
     employee = (
         db.query(ProfileEmployee)
@@ -161,10 +161,11 @@ def employee_login(payload: EmployeeLoginIn, request: Request, db: Session = Dep
 @router.get("/verify", response_model=EmployeeVerifyOut,
             summary="Sprawdź czy pracownik nadal ma dostęp (wywoływane przy każdym otwarciu aplikacji)")
 def employee_verify(
+    request: Request,
     credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
     db: Session = Depends(get_db),
 ):
-    payload = decode_access_token(credentials.credentials)
+    payload = request_token_payload(request, credentials.credentials)
     if not payload or payload.get("role") != "employee":
         raise HTTPException(401, detail="Nieprawidłowy lub wygasły token.")
 

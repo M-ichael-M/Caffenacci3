@@ -11,9 +11,9 @@ from sqlalchemy.exc import IntegrityError
 
 from app.core.country_languages import country_from_phone, country_from_request, remember_country
 from app.core.database import get_db
-from app.core.security import create_access_token, decode_access_token, hash_password, verify_password
+from app.core.security import request_token_payload, create_access_token, decode_access_token, hash_password, verify_password, session_start, DUMMY_HASH
 from app.core import email_challenges as ec
-from app.core.auth_rate import check_limit
+from app.core.auth_rate import check_limit, clear_login
 from app.core.emailer import (
     send_password_reset_email, send_verification_code_email, email_lang_for_phone,
 )
@@ -51,10 +51,11 @@ def _generate_loyalty_code(db: Session) -> str:
 #    rezerwacje, opinie, zamówienia — żeby automatycznie dołączać client_id) ──────
 
 def get_current_client(
+    request: Request,
     credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
     db: Session = Depends(get_db),
 ) -> Client:
-    payload = decode_access_token(credentials.credentials)
+    payload = request_token_payload(request, credentials.credentials)
     if not payload or payload.get("role") != "client":
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -72,7 +73,8 @@ def refresh(request: Request, current_client: Client = Depends(get_current_clien
             db: Session = Depends(get_db)):
     remember_country(current_client, request, db)
     token = create_access_token(
-        data={"sub": current_client.id, "email": current_client.email, "role": "client"}
+        data={"sub": current_client.id, "role": "client",
+              "sst": session_start(request.headers.get("authorization"))}
     )
     return ClientTokenOut(
         access_token=token,
@@ -202,15 +204,16 @@ def login(payload: ClientLoginIn, request: Request, db: Session = Depends(get_db
     check_limit(db, request, "client_login", payload.email)
     client = db.query(Client).filter(func.lower(Client.email) == payload.email.lower()).first()
 
-    if not client or not verify_password(payload.password, client.password_hash):
+    if not verify_password(payload.password, client.password_hash if client else DUMMY_HASH) or not client:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Nieprawidłowy email lub hasło.",
             headers={"WWW-Authenticate": "Bearer"},
         )
 
+    clear_login(db, request, "client_login", payload.email)
     remember_country(client, request, db)
-    token = create_access_token(data={"sub": client.id, "email": client.email, "role": "client"})
+    token = create_access_token(data={"sub": client.id, "role": "client"})
 
     return ClientTokenOut(
         access_token=token,

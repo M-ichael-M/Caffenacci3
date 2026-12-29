@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
+import ApiLimitNotice from './ApiLimitNotice'
 import BlockedNotice from './components/BlockedNotice'
 import { I18nProvider } from './i18n'
 import { ToastProvider } from './components/Toast'
@@ -45,7 +46,7 @@ createRoot(document.getElementById('root')!).render(
     <I18nProvider>
       <ToastProvider>
         <BlockedNotice />
-        <App />
+        <ApiLimitNotice /><App />
       </ToastProvider>
     </I18nProvider>
   </StrictMode>,

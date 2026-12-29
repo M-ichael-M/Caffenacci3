@@ -1,3 +1,4 @@
+import { securityHeadersPlugin } from './vite-security.js'
 import { defineConfig, type PluginOption, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { visualizer } from 'rollup-plugin-visualizer'
@@ -35,6 +36,7 @@ export default defineConfig(() => {
   return {
     plugins: [
       react(),
+      securityHeadersPlugin(),
       // Tekst podstawowy. latin-ext = polskie znaki (ą, ę, ł…); przy ruchu głównie EN można go usunąć.
       preloadFonts(['inter-latin-400-normal.woff2', 'inter-latin-ext-400-normal.woff2']),
       analyze && visualizer({ filename: 'stats.html', template: 'treemap', gzipSize: true, brotliSize: true, open: true }),

@@ -23,7 +23,7 @@ from app.models.contact_rate import ContactRateLimit
 
 router = APIRouter(prefix="/public", tags=["contact"])
 log = logging.getLogger(__name__)
-RECIPIENT = "michalmaleczek@gmail.com"
+RECIPIENT = settings.CONTACT_RECIPIENT
 WINDOW = 3600
 _global_lock = threading.Lock()
 _global_attempts: deque[float] = deque()

@@ -2,6 +2,7 @@ import { API_URL } from './config'
 
 export const ACCOUNT_BLOCKED_EVENT = 'caffenacci:account-blocked'
 export const SESSION_EXPIRED_EVENT = 'caffenacci:session-expired'
+export const API_LIMIT_EVENT = 'caffenacci:api-limit'
 export const SESSION_TOKEN_UPDATED_EVENT = 'caffenacci:session-token-updated'
 
 interface Adapter {
@@ -27,21 +28,34 @@ function tokenExpiry(token: string): number | null {
 }
 
 let installed = false
+let endCurrentSession: ((passwordChanged?: boolean) => void) | undefined
+
+export function endSessionAfterPasswordChange() {
+  endCurrentSession?.(true)
+}
+
+function notifyLimit(response: Response) {
+  if (response.status !== 413 && response.status !== 429) return
+  const retry = Number(response.headers.get('Retry-After'))
+  window.dispatchEvent(new CustomEvent(API_LIMIT_EVENT, {
+    detail: { status: response.status, retryAfter: Number.isFinite(retry) && retry > 0 ? retry : null },
+  }))
+}
 
 export function installSessionGuard(adapter: Adapter) {
   if (installed) return
   installed = true
 
   const nativeFetch = window.fetch.bind(window)
-  let lastExpired = 0
   let refreshInFlight: Promise<void> | null = null
 
-  const expire = () => {
-    if (Date.now() - lastExpired < 2000) return
-    lastExpired = Date.now()
+  const expire = (passwordChanged = false) => {
+    if (!adapter.load()) return
     adapter.clear()
-    window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT))
+    window.dispatchEvent(new CustomEvent(SESSION_EXPIRED_EVENT, { detail: { passwordChanged } }))
   }
+
+  endCurrentSession = expire
 
   const isApiRequest = (target: string) => target === API_URL || target.startsWith(`${API_URL}/`)
 
@@ -53,9 +67,18 @@ export function installSessionGuard(adapter: Adapter) {
         : input.url
     if (!isApiRequest(target)) return nativeFetch(input, init)
 
+    // Ciasteczko HttpOnly udostępnia nieopublikowane menu i profil w podglądzie.
+    if (/^\/preview\//.test(window.location.pathname) && /\/(?:menu|profile)\/public(?:\/|\?|$)/.test(target)) {
+      init = { ...init, credentials: 'include' }
+    }
+
     const headers = new Headers(input instanceof Request ? input.headers : undefined)
     new Headers(init?.headers).forEach((value, key) => headers.set(key, value))
-    if (!headers.has('Authorization')) return nativeFetch(input, init)
+    if (!headers.has('Authorization')) {
+      const response = await nativeFetch(input, init)
+      notifyLimit(response)
+      return response
+    }
 
     const currentToken = adapter.load()?.token
     if (currentToken) headers.set('Authorization', `Bearer ${currentToken}`)
@@ -70,7 +93,8 @@ export function installSessionGuard(adapter: Adapter) {
         window.dispatchEvent(new CustomEvent(SESSION_EXPIRED_EVENT, { detail: { blocked: true } }))
       }
     }
-    if (response.status === 401) expire()
+    notifyLimit(response)
+    if (response.status === 401 && currentToken && adapter.load()?.token === currentToken) expire()
     return response
   }
 
@@ -93,9 +117,11 @@ export function installSessionGuard(adapter: Adapter) {
           method: 'POST',
           headers: { Authorization: `Bearer ${stored.token}` },
         })
+        if (adapter.load()?.token !== stored.token) return
+        notifyLimit(response)
         if (response.ok) {
           const data = await response.json() as { access_token?: unknown }
-          if (typeof data.access_token === 'string' && data.access_token) {
+          if (adapter.load()?.token === stored.token && typeof data.access_token === 'string' && data.access_token) {
             adapter.setToken(data.access_token)
           }
         } else if (response.status === 403 && (await response.json().catch(() => null))?.code === 'blocked') {
@@ -114,6 +140,12 @@ export function installSessionGuard(adapter: Adapter) {
     return refreshInFlight
   }
 
+  void maybeRefresh()
+  window.addEventListener('storage', event => {
+    if (event.key === 'caffenacci_client_token' && event.oldValue && !event.newValue && !adapter.load()) {
+      window.dispatchEvent(new CustomEvent(SESSION_EXPIRED_EVENT, { detail: {} }))
+    }
+  })
   window.setInterval(() => { void maybeRefresh() }, CHECK_EVERY_MS)
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') void maybeRefresh()

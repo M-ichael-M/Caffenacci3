@@ -18,6 +18,7 @@ interface Props {
   registerSuccess?: boolean
   resetSuccess?: boolean
   sessionExpired?: boolean
+  passwordChanged?: boolean
 }
 
 export default function LoginForm({
@@ -27,6 +28,7 @@ export default function LoginForm({
   registerSuccess,
   resetSuccess,
   sessionExpired,
+  passwordChanged,
 }: Props) {
   const { t, tApi } = useI18n()
   const [email, setEmail] = useState('')
@@ -76,6 +78,8 @@ export default function LoginForm({
       {resetSuccess && (
         <div className="form-success" role="status">{t('login.passwordReset')}</div>
       )}
+
+      {passwordChanged && <div className="form-success" role="status">{t('credentials.passwordDone')} {t('login.sessionExpired')}</div>}
 
       {sessionExpired && (
         <div className="form-error" role="alert">{t('login.sessionExpired')}</div>

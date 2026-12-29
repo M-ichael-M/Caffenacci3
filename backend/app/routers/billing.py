@@ -3,13 +3,15 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 from types import SimpleNamespace
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import or_, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.auth import get_current_cafe
 from app.core.database import get_db
+from app.core.config import settings as app_settings
+from app.core.auth_rate import check_limit
 from app.core.time import utcnow
 from app.models.cafe import Cafe
 from app.models.billing import Subscription
@@ -181,6 +183,8 @@ def subscribe(
     current_cafe: Cafe    = Depends(get_current_cafe),
     db:           Session = Depends(get_db),
 ):
+    if app_settings.is_production and not app_settings.ALLOW_SIMULATED_PAYMENTS:
+        raise HTTPException(503, detail="Płatności nie są jeszcze dostępne.")
     existing = _get_effective_subscription(current_cafe.id, db, sync=True)
     now = utcnow()
     if existing and now < existing.period_end and not _is_promo(existing):
@@ -227,9 +231,11 @@ def subscribe(
              summary="Aktywuj kod promocyjny")
 def redeem_promo(
     payload:      PromoRedeemIn,
+    request:      Request,
     current_cafe: Cafe    = Depends(get_current_cafe),
     db:           Session = Depends(get_db),
 ):
+    check_limit(db, request, "account_password", f"promo:{current_cafe.id}")
     code = payload.code.strip().upper()
     existing = _get_effective_subscription(current_cafe.id, db, sync=True)
     now = utcnow()

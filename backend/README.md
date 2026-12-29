@@ -43,12 +43,14 @@ pip install -r requirements.txt
 ```bash
 cp .env.example .env
 # Edytuj .env i ustaw SECRET_KEY na losowy, długi string
+# Ustaw CONTACT_RECIPIENT na adres odbiorcy formularza.
+# W produkcji ustaw EMAIL_BACKEND=smtp i dane SMTP.
 ```
 
 ### 4. Uruchom serwer
 
 ```bash
-uvicorn main:app --no-proxy-headers --reload
+uvicorn main:app --host 127.0.0.1 --no-proxy-headers --limit-concurrency 100
 ```
 
 API będzie dostępne pod adresem: **http://localhost:8000**
@@ -190,7 +192,7 @@ adresie i limit rozmiaru żądania w ustawieniach strefy.
    Jeśli raport nie zawiera błędów, uruchom tę samą komendę z `--apply`.
    Skrypt niczego nie usuwa ze źródła i odmawia kopiowania, gdy tabele celu
    nie są puste. Zrób kopię pliku SQLite przed uruchomieniem.
-5. Uruchom `uvicorn main:app --no-proxy-headers --reload`; sprawdź `http://localhost:8000/health`
+5. Uruchom `uvicorn main:app --host 127.0.0.1 --no-proxy-headers --limit-concurrency 100`; sprawdź `http://localhost:8000/health`
    i wykonaj kontrolną rejestrację, logowanie, zapis menu, zamówienie,
    rezerwację, opinię, punkty lojalnościowe i publikację strony.
 

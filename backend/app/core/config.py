@@ -32,10 +32,11 @@ class Settings(BaseSettings):
     SECRET_KEY: str = ""
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
+    PREVIEW_ALLOW_HTTP_LAN: bool = False
     PREVIEW_COOKIE_NAME: str = "caffenacci_preview"
     PREVIEW_COOKIE_DOMAIN: str | None = None
     PREVIEW_COOKIE_SAMESITE: Literal["lax", "strict", "none"] = "lax"
-    EMPLOYEE_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 3650
+    EMPLOYEE_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 30
     # Immediate proxy peers allowed to supply CF-Connecting-IP.
     TRUSTED_CF_PROXY_NETWORKS: str = "127.0.0.1/32,::1/128"
 
@@ -49,6 +50,8 @@ class Settings(BaseSettings):
     # Lista po przecinku: https://a.pl,https://b.pl
     # (puste = wartości z URL-i poniżej / dev)
     CORS_ORIGINS: str = ""
+    ALLOW_SIMULATED_PAYMENTS: bool = False
+    CONTACT_RECIPIENT: str = ""
     PUBLIC_SITE_URL: str = "http://localhost:5174"   # caffenacci.customer
     COMPANY_APP_URL: str = "http://localhost:5173"   # caffenacci.company (panel)
     API_PUBLIC_URL: str = "http://localhost:8000"
@@ -88,6 +91,25 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.ENV == "production"
+
+    @property
+    def preview_cookie_secure(self) -> bool:
+        if self.PREVIEW_COOKIE_SAMESITE == "none":
+            return True
+        if self.PREVIEW_ALLOW_HTTP_LAN:
+            urls = [urlparse(u) for u in (self.PUBLIC_SITE_URL, self.COMPANY_APP_URL, self.API_PUBLIC_URL)]
+            hosts = {u.hostname for u in urls}
+            if len(hosts) == 1 and all(u.scheme == "http" for u in urls):
+                host = next(iter(hosts))
+                if host == "localhost":
+                    return False
+                try:
+                    address = ipaddress.ip_address(host or "")
+                    if address.is_private or address.is_loopback:
+                        return False
+                except ValueError:
+                    pass
+        return self.is_production
 
     @property
     def preview_cookie_domain(self) -> str | None:
@@ -174,6 +196,11 @@ class Settings(BaseSettings):
                     "SECRET_KEY jest za krotki (<32) "
                     "lub wyglada na przykladowy."
                 )
+
+            if self.EMAIL_BACKEND != "smtp":
+                problems.append("EMAIL_BACKEND=console zapisuje kody e-mail w logach - ustaw smtp.")
+            if "*" in self.CORS_ORIGINS:
+                problems.append("CORS_ORIGINS nie moze zawierac '*'.")
 
             urls = [
                 *self.cors_origins_list,

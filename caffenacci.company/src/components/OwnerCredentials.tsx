@@ -1,5 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Check, KeyRound, Mail, X } from 'lucide-react'
+import { endSessionAfterPasswordChange } from '../sessionGuard'
 import { API_URL } from '../config'
 import { useI18n } from '../i18n'
 import { useCountdown } from '../hooks/useCountdown'
@@ -107,10 +108,9 @@ function PasswordSection({ token }: { token: string }) {
   const [confirm, setConfirm] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [done, setDone] = useState(false)
   const checks = checkPassword(next)
   const submit = async (e: FormEvent) => {
-    e.preventDefault(); setError(null); setDone(false)
+    e.preventDefault(); setError(null)
     if (!current) { setError(t('credentials.currentRequired')); return }
     if (isPasswordTooLong(next)) { setError(t('register.err.passwordLong')); return }
     if (!isPasswordValid(next)) { setError(t('register.err.passwordWeak')); return }
@@ -119,7 +119,7 @@ function PasswordSection({ token }: { token: string }) {
     try {
       const { res, data } = await post(token, 'password', { current_password: current, new_password: next })
       if (!res.ok) { setError(tApi(data?.detail)); return }
-      setCurrent(''); setNext(''); setConfirm(''); setDone(true)
+      setCurrent(''); setNext(''); setConfirm(''); endSessionAfterPasswordChange()
     } catch { setError(t('common.genericError')) } finally { setBusy(false) }
   }
   return <Card icon={<KeyRound size={20} />} title={t('credentials.passwordTitle')}>
@@ -145,7 +145,6 @@ function PasswordSection({ token }: { token: string }) {
           value={confirm} onChange={e => setConfirm(e.target.value)} />
       </div>
       {error && <div className="form-error" role="alert">{error}</div>}
-      {done && <div className="form-success" role="status">{t('credentials.passwordDone')}</div>}
       <button className="btn btn--primary" style={{ width: 'auto', alignSelf: 'flex-start' }} disabled={busy}>{t('credentials.changePassword')}</button>
     </form>
   </Card>

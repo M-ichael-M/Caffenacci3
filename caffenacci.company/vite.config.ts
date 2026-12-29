@@ -1,3 +1,4 @@
+import { securityHeadersPlugin } from './vite-security.js'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 
@@ -57,7 +58,7 @@ export default defineConfig(({ command, mode }) => {
   }
 
   return {
-    plugins: [react(), seoFiles(origin)],
+    plugins: [react(), seoFiles(origin), securityHeadersPlugin()],
     optimizeDeps: {
       exclude: ['maplibre-gl'],
     },
