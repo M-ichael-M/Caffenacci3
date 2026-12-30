@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 
+const IDLE_MS = 15 * 60 * 1000
 const TABS = { reports: 'Zgłoszenia', cafes: 'Kawiarnie', clients: 'Użytkownicy', reviews: 'Opinie', promos: 'Kody', audit: 'Dziennik' }
 type Tab = keyof typeof TABS
 type Row = Record<string, string | number | boolean | null>
@@ -12,7 +13,8 @@ const actions = (t: Tab, r: Row) =>
   : t === 'promos' ? ['toggle'] : []
 
 export default function App() {
-  const [token, setToken] = useState('')
+  // Tylko w pamięci karty: odświeżenie lub zamknięcie = wylogowanie.
+  const [session, setSession] = useState('')
   const [tab, setTab] = useState<Tab>('reports')
   const [q, setQ] = useState('')
   const [page, setPage] = useState(0)
@@ -20,19 +22,24 @@ export default function App() {
   const [detail, setDetail] = useState('')
   const [msg, setMsg] = useState('')
 
+  const clear = useCallback((message = '') => {
+    setSession(''); setRows([]); setDetail(''); setQ(''); setPage(0); setMsg(message)
+  }, [])
+
   const api = useCallback(async (path: string, body?: object) => {
-    const res = await fetch('/api' + path, { method: body ? 'POST' : 'GET', headers: { 'X-Admin-Token': token, 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) })
-    if (res.status === 413 || res.status === 429) {
+    const res = await fetch('/api' + path, { method: body ? 'POST' : 'GET', headers: { 'X-Admin-Session': session, 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) })
+    const data = await res.json().catch(() => null)
+    if (res.status === 401 && path !== '/login') {
+      const message = 'Sesja wygasła. Zaloguj się ponownie.'
+      clear(message)
+      throw new Error(message)
+    }
+    if ((res.status === 413 || res.status === 429) && path !== '/login') {
       const retry = Number(res.headers.get('Retry-After'))
       window.dispatchEvent(new CustomEvent('caffenacci:api-limit', { detail: {
         status: res.status, retryAfter: retry > 0 ? retry : null,
       } }))
     }
-    if (res.status === 401) {
-      setToken(''); setRows([]); setDetail('')
-      throw new Error('Sesja wygasła lub token jest nieprawidłowy. Zaloguj się ponownie.')
-    }
-    const data = await res.json().catch(() => null)
     if (!res.ok) {
       const detail = data?.detail
       const validation = Array.isArray(detail) ? detail.map((item: { loc?: string[]; type?: string; msg?: string }) => {
@@ -43,13 +50,34 @@ export default function App() {
       throw new Error(typeof detail === 'string' ? detail : validation || `Błąd ${res.status}`)
     }
     return data
-  }, [token])
+  }, [session, clear])
+
+  const logout = useCallback((message = '') => {
+    api('/logout', {}).catch(() => {})
+    clear(message)
+  }, [api, clear])
+
+  useEffect(() => {
+    if (!session) return
+    let timer = window.setTimeout(() => logout('Wylogowano po 15 minutach bezczynności.'), IDLE_MS)
+    const reset = () => {
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => logout('Wylogowano po 15 minutach bezczynności.'), IDLE_MS)
+    }
+    const events = ['pointerdown', 'keydown']
+    events.forEach(e => window.addEventListener(e, reset))
+    return () => { window.clearTimeout(timer); events.forEach(e => window.removeEventListener(e, reset)) }
+  }, [session, logout])
 
   const load = useCallback(() => {
     api(`/list/${tab}?q=${encodeURIComponent(q)}&offset=${page * 100}`).then(d => { setRows(d); setMsg('') }).catch(e => { setRows([]); setMsg(e.message) })
   }, [api, tab, q, page])
-  useEffect(() => { if (token) load() }, [token, load])
+  useEffect(() => { if (session) load() }, [session, load])
 
+  async function login(token: string) {
+    setMsg('')
+    try { setSession((await api('/login', { token })).session) } catch (e) { setMsg((e as Error).message) }
+  }
   async function run(action: string, r: Row) {
     const entered = prompt(`${LABEL[action]}: podaj uzasadnienie (5–1000 znaków, trafi do dziennika i e-maila)`)
     if (entered === null) return
@@ -61,15 +89,20 @@ export default function App() {
     try { await api('/action', { action, kind: tab, id: r.id, reason }); load() } catch (e) { setMsg((e as Error).message) }
   }
   async function addPromo() {
-    const code = prompt('Kod'); const days = Number(prompt('Liczba dni'))
-    if (code && days) await api('/promos', { code, days }).then(load).catch(e => setMsg(e.message))
+    const code = prompt('Kod (min. 8 znaków: litery, cyfry, - _)')?.trim()
+    if (!code) return
+    const days = Number(prompt('Liczba dni'))
+    if (!days) return
+    const uses = prompt('Limit użyć (puste = bez limitu)', '1')
+    if (uses === null) return
+    await api('/promos', { code, days, max_uses: uses.trim() ? Number(uses) : null }).then(load).catch(e => setMsg(e.message))
   }
 
-  if (!token) return (
-    <form className="login" onSubmit={e => { e.preventDefault(); setMsg(''); setToken(new FormData(e.currentTarget).get('t') as string) }}>
+  if (!session) return (
+    <form className="login" onSubmit={e => { e.preventDefault(); const form = e.currentTarget; login(new FormData(form).get('t') as string); form.reset() }}>
       <h1>Caffenacci admin</h1>
       {msg && <p role="alert">{msg}</p>}
-      <input name="t" type="password" placeholder="Token administratora" autoFocus required />
+      <input name="t" type="password" placeholder="Token administratora" autoComplete="off" autoFocus required />
       <button>Wejdź</button>
     </form>
   )
@@ -78,11 +111,11 @@ export default function App() {
       <nav>
         <b>Caffenacci</b>
         {(Object.keys(TABS) as Tab[]).map(t => <button key={t} aria-current={t === tab} onClick={() => { setTab(t); setRows([]); setQ(''); setPage(0); setDetail('') }}>{TABS[t]}</button>)}
-        <button onClick={() => { setToken(''); setRows([]); setDetail(''); setMsg('') }}>Wyloguj</button>
+        <button onClick={() => logout()}>Wyloguj</button>
       </nav>
       <main>
         <h1>{TABS[tab]}</h1>
-        {['cafes', 'clients', 'reviews'].includes(tab) && <input placeholder="Szukaj" value={q} onChange={e => { setQ(e.target.value); setPage(0) }} />}
+        {['cafes', 'clients', 'reviews'].includes(tab) && <input placeholder="Szukaj" maxLength={100} value={q} onChange={e => { setQ(e.target.value); setPage(0) }} />}
         {tab === 'promos' && <button onClick={addPromo}>Dodaj kod</button>}
         {msg && <p role="alert">{msg}</p>}
         {detail && <section><button onClick={() => setDetail('')}>Zamknij szczegóły</button><pre>{detail}</pre></section>}
